@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="studio76-build" content="studio76-v7fx"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="studio76-build" content="studio76-v7fx2"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#121c21;color:#fff9df;font:15px system-ui,-apple-system,sans-serif}#room{position:fixed;inset:0;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}canvas{width:100%;height:100%;display:block;cursor:grab}header,footer{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;pointer-events:none;padding:12px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left))}header{top:0;padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(#10181af7,transparent)}header b{font:italic 900 24px Georgia;letter-spacing:-1.2px;text-shadow:1px 2px #112}header span{margin-left:auto;font-weight:850;color:#d9fa82;white-space:nowrap}button{background:#23322e;color:#fcf4d9;border:1px solid #fce8b646;border-radius:12px;font:inherit;font-weight:700;padding:11px 13px;touch-action:manipulation;cursor:pointer;pointer-events:auto}header button{font-size:24px;line-height:1;width:45px;height:45px;padding:0}footer{bottom:0;padding-bottom:max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#101818ed 38%);padding-top:40px}footer div{flex:1}small{color:#d6f986;font:700 13px monospace;letter-spacing:1px}#hint{display:block;font-size:clamp(14px,4.1vw,19px);margin-top:4px;line-height:1.35;text-shadow:0 1px 4px #000}#drop{background:#e7fa9f;color:#193127}#toast{pointer-events:none;position:absolute;top:calc(env(safe-area-inset-top) + 65px);left:50%;transform:translateX(-50%);max-width:94%;width:max-content;background:#102523de;padding:8px 14px;border-radius:16px}#toast:empty{display:none}dialog{background:#162823;color:#f6ead3;border:1px solid #f0db9a50;width:min(90vw,410px);max-height:83dvh;border-radius:20px;padding:20px}dialog::backdrop{background:#071311ae}dialog h2{font-size:19px;margin:0 0 10px}dialog button{width:100%;margin-top:8px}p{line-height:1.55;font-size:14px}#status{color:#d4ec80}#close{background:#caf177;color:#122a20}button:disabled{opacity:.5}#receipt{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);width:min(85%,350px);background:#fff2cf;color:#332921;box-shadow:0 6px 18px #0005;padding:16px;border-radius:3px}#receipt h2{margin:0;font:900 30px Georgia}#receipt button{width:100%}#receipt p{margin:8px 0}#receipt strong{float:right;color:#25634a;font:800 24px Georgia}#err{position:absolute;top:65px;width:100%;text-align:center;background:#6d2618;font-size:14px;pointer-events:none}
 @media (max-height:480px){header,footer{padding-top:5px;padding-bottom:6px}#receipt{bottom:6%;padding:10px}#receipt p{margin:4px 0}header b{font-size:21px}#toast{top:52px}#hint{font-size:14px}}
@@ -36,11 +36,11 @@ const $=id=>document.getElementById(id),c=$('desk'),g=c.getContext('2d'),PI=Math
  ],KEY='rw76.table.v3',count=todo.length,keys=Object.keys(layout);
 function craft(step=0){return {grind:step>3?1.5:0,switches:0,dir:0,fill:step>=8?.58:0,folds:0,tip:step>=6?1:0,roll:0,lean:0,taps:0,style:0,top:0,twist:step>=16?1:0}}
 function validCraft(f){if(f===undefined)return true;const cap={grind:20,switches:100,dir:1,fill:1,folds:6,tip:1,roll:4,lean:1,taps:16,style:1,top:1,twist:1};return f&&Object.keys(cap).every(k=>Number.isFinite(f[k])&&Math.abs(f[k])<=cap[k]&&((k==='lean'||k==='dir')||f[k]>=0))}
-function normalize(x){if(x.craft)return x;let c=craft(x.step);if(x.step===3)c.grind=x.p*1.5;if(x.step===11)c.roll=x.p*.5;return {...x,craft:c}}
-function fresh(coins=0,no=0){return {v:3,coins,no,step:0,held:'',pos:JSON.parse(JSON.stringify(layout)),pan:[0,0],p:0,quality:[0,0,0],last:0,craft:craft()}}
-let s=fresh(),W,H,u,X,Y,drag=null,hand=null,grinderAngle=0,jointAngle=0,shake=0,timer,disabled=false;
+function normalize(x){if(x.craft)return {...x,grinderAngle:x.grinderAngle||0,jointAngle:x.jointAngle||0};let c=craft(x.step);if(x.step===3)c.grind=x.p*1.5;if(x.step===11)c.roll=x.p*.5;return {...x,craft:c,grinderAngle:x.grinderAngle||0,jointAngle:x.jointAngle||0}}
+function fresh(coins=0,no=0){return {v:3,coins,no,step:0,held:'',pos:JSON.parse(JSON.stringify(layout)),pan:[0,0],p:0,quality:[0,0,0],last:0,grinderAngle:0,jointAngle:0,craft:craft()}}
+let s=fresh(),W,H,u,X,Y,drag=null,hand=null,shake=0,timer,disabled=false;
 function valid(v){let n=(x,a,b)=>Number.isFinite(x)&&a<=x&&x<=b,integer=(x,a,b)=>Number.isSafeInteger(x)&&n(x,a,b),pair=(x,a,b)=>Array.isArray(x)&&x.length===2&&n(x[0],-a,a)&&n(x[1],-b,b);
- return v?.v===3&&validCraft(v.craft)&&integer(v.coins,0,9e15)&&integer(v.no,0,1e9)&&integer(v.step,0,count)&&(!v.held&&v.held===''||keys.includes(v.held))&&keys.every(k=>pair(v.pos?.[k],145,145))&&pair(v.pan,116,94)&&n(v.p,0,3)&&Array.isArray(v.quality)&&v.quality.length===3&&v.quality.every(x=>n(x,0,100))&&integer(v.last,0,500)}
+ return v?.v===3&&(v.grinderAngle===undefined||n(v.grinderAngle,-PI,PI))&&(v.jointAngle===undefined||n(v.jointAngle,-PI,PI))&&validCraft(v.craft)&&integer(v.coins,0,9e15)&&integer(v.no,0,1e9)&&integer(v.step,0,count)&&(!v.held&&v.held===''||keys.includes(v.held))&&keys.every(k=>pair(v.pos?.[k],145,145))&&pair(v.pan,116,94)&&n(v.p,0,3)&&Array.isArray(v.quality)&&v.quality.length===3&&v.quality.every(x=>n(x,0,100))&&integer(v.last,0,500)}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(s));$('err').textContent='';$('status').textContent='端末に保存済み'}catch{$('status').textContent=$('err').textContent='自動保存できません。ファイルに書き出してください。'}}
 function legacy(s){
  const num=(v,lo,hi)=>Number.isFinite(v)&&v>=lo&&v<=hi, int=(v,lo,hi)=>Number.isSafeInteger(v)&&num(v,lo,hi);
@@ -175,7 +175,7 @@ function tool(k,x,y,m,tilt=0,at=null){
  let P=basis(x,y,m,yaw*(at?1:.34),isHeld?-.125+cl(-dy*.002,-.12,.1):0,tilt+drift*.08,at);
  if(k==='mill'){
  
- let spin=st===3&&isHeld?grinderAngle:0;
+ let spin=st===3&&isHeld?s.grinderAngle:0;
  let lift=(st===2||st===4)?1:0;
  if(lidTween&&isHeld){
    const q=cl((lastDraw-lidTween.start)/320,0,1);
@@ -284,7 +284,7 @@ function tool(k,x,y,m,tilt=0,at=null){
    let a=seed(j+81)*1.5-1,b=seed(j+4)*1.88-.95;
    line([...surface(a,b),...surface(a+.18,b+.033)],'#825f2828',.6*m)
   }
-  let ang=st===15&&isHeld?jointAngle:0;
+  let ang=st===15&&isHeld?s.jointAngle:0;
   for(let j=0;j<5;j++){
     let q=ang+j*1.25;
     line([...P(57,4*sn(q),5+3*cs(q)),...P(68,4*(1-twist)*sn(q+twist),5+3*(1-twist)*cs(q+twist))],'#9d875966',m)
@@ -332,23 +332,23 @@ function render(now){
   const dp=drag?.action?cl((drag.sy-drag.y)/(u*156),0,.46):0,wanted=cl(f().roll+dp,0,.98);
   if(Math.abs(wanted-rollVisual)>.003){rollVisual=mix(rollVisual,wanted,.12);draw()}else rollVisual=wanted;
  }else rollVisual=0;
- const moving=planted?'':motion?.k||h,carry=drag?.moved&&!h&&drag.id&&drag.id!=='boss'?drag.id:'';
- let list=keys.filter(k=>visible(k)&&k!==moving&&(planted||k!==h)&&k!==carry&&!(k==='bud'&&h==='mill'&&s.step===2)).sort((a,b)=>s.pos[a][1]-s.pos[b][1]);
+ const moving=planted?'':motion?.k||h,carry=drag?.moved&&!drag.action&&!drag.transport&&drag.id&&drag.id!=='boss'?drag.id:'';
+ let list=keys.filter(k=>visible(k)&&k!==moving&&(planted||k!==h)&&!(k==='bud'&&h==='mill'&&s.step===2)).sort((a,b)=>(a===carry?dragSpot(drag,drag.x,drag.y):s.pos[a])[1]-(b===carry?dragSpot(drag,drag.x,drag.y):s.pos[b])[1]);
  if(t&&list.includes(t))list=list.filter(k=>k!==t).concat(t);
  for(const k of list){
-  let [x,y]=point(k),size=({bag:[41,51],tray:[53,48],mill:[42,44],bud:[20,22],tip:[26,20],book:[51,24],paper:[77,29]})[k];
+  let pos=k===carry?dragSpot(drag,drag.x,drag.y):s.pos[k], [x,y]=project(...pos),size=({bag:[41,51],tray:[53,48],mill:[42,44],bud:[20,22],tip:[26,20],book:[51,24],paper:[77,29]})[k];
   let [w,d]=size;
   g.save();g.translate(x,y);g.scale(u,u);
   for(let j=0;j<5;j++)oval(1+j,3+j,w*(k==='bag'?.66:.86)+j*1.5,d*(k==='tip'&&s.step>=6?.22:.73)+j,'#10080119');
   if(k===t){
    g.strokeStyle='#e0f99ddd';g.lineWidth=1.35;g.setLineDash([6,6]);g.beginPath();g.ellipse(0,0,w+6,d+6,0,0,TAU);g.stroke();
    let b=-d-9;poly([-6,b-7,6,b-7,0,b],'#e4ffa2')
-  }g.restore();tool(k,x,y,u,0,s.pos[k])
+  }g.restore();tool(k,x,y,u,0,pos)
  }
  let [x,y]=grip(),z=1.23*u,tilt=0,move=drag?.action&&held()?drag:null;
  let du=move?cl((move.x-move.sx)/u,-88,88):0,dv=move?cl((move.y-move.sy)/u,-65,65):0;
  x+=du*u*.14;y+=dv*u*.18-shake*u;
- if(carry||drag?.transport){x=drag.x;y=drag.y;z=1.07*u}
+ if(drag?.transport){x=drag.x;y=drag.y;z=1.07*u}
  if(motion&&!planted){
   const a=motion,travel=ease(cl(phase/.43,0,1)),back=ease(cl((phase-.69)/.31,0,1)),[gx,gy]=a.from||grip();
   let [tx,ty]=a.to;
@@ -371,7 +371,7 @@ function render(now){
   }
   draw()
  }
- const item=carry||moving;
+ const item=moving;
  if(planted){
   const [mx,my]=point('mill'),p=move?cl((move.y-move.sy)/(u*50),0,1):0;
   const lx=mx-45*u,ly=my+2*u,rx=mx+mix(-29,7,p)*u,ry=my+mix(-1,30,p)*u;
@@ -381,12 +381,12 @@ function render(now){
   handImage(lx,ly,-1,true,true);handImage(rx,ry,1,true,true);
  }else if(item){
   const span=({paper:73,tip:20,mill:37,bag:32,book:39,tray:50,bud:15})[item]*z;
-  let both=!carry&&held()&&['spin','side','down','up'].includes(mode()),ly=y,ry=y,lx=x-span+6*u,rx=x+span-6*u;
+  let both=held()&&['spin','side','down','up'].includes(mode()),ly=y,ry=y,lx=x-span+6*u,rx=x+span-6*u;
   
-  if(item==='mill'&&s.step===3){ly-=20*u+sn(grinderAngle)*10*u;lx+=(6+6*cs(grinderAngle))*u}
+  if(item==='mill'&&s.step===3){ly-=20*u+sn(s.grinderAngle)*10*u;lx+=(6+6*cs(s.grinderAngle))*u}
   if(item==='paper'&&s.step===11){ly-=rollVisual*23*u;ry-=rollVisual*23*u;lx+=rollVisual*7*u;rx-=rollVisual*7*u}
   if(item==='paper'&&s.step>=12){ry-=6*u;ly-=6*u;rx-=6*u;lx+=6*u}
-  if(item==='paper'&&s.step===15){ry+=sn(jointAngle)*6*u;rx+=cs(jointAngle)*3*u}
+  if(item==='paper'&&s.step===15){ry+=sn(s.jointAngle)*6*u;rx+=cs(s.jointAngle)*3*u}
   if(move&&mode()==='side'){rx=x+du*.65*u;ry-=item==='bag'?46*u:0}
   if(move&&mode()==='up'&&item!=='paper'){lx=x-22*u;ly=y+dv*u-24*u}
   if(both)handImage(lx,ly,-1,true);else handImage(X-92*u,Y+225*u,-1,false);
@@ -444,7 +444,7 @@ function ui(){
 function score(i,v){s.quality[i]=Math.round(cl(v,0,100))}
 function finish(from){if(s.step===2||s.step===3)lidTween={open:s.step===3,start:performance.now()};
  if([4,7,8,9,13,16].includes(s.step))motion={from,k:s.held,step:s.step,to:point(mode()),time:performance.now(),duration:530};
- let prev=s.step++;if(prev===15)f().twist=s.p;s.p=jointAngle=0;if(prev===3)grinderAngle=0;
+ let prev=s.step++;if(prev===15)f().twist=s.p;s.p=s.jointAngle=0;if(prev===3)s.grinderAngle=0;
  if(![0,2,3,7,10,11,12,13,14,15].includes(prev))s.held='';
  if(prev===4&&f().tip)s.step=6;
  if(prev===7&&!f().fill)f().fill=.58;
@@ -472,19 +472,21 @@ function tap(id){
  if(id&&id!=='boss'){motion={k:id,step:-1,to:point(id),time:performance.now(),duration:205};s.held=id;if(!held())flash(names[id]+'を手に取った');save();ui();return}
  if(s.held&&(!held()||names[mode()]))flash('光っている場所をタップ');
 }
-function cancel(){drag=null;draw()}
+function cancel(){const changed=drag?.action&&drag.moved&&(s.step===3||s.step===15);drag=null;if(changed)save();draw()}
+function dragSpot(d,x,y){return dropAt(x-d.offset[0],y-d.offset[1])}
 c.onpointerdown=e=>{
  if(s.step===count||!e.isPrimary||drag)return;motion=lidTween=null;e.preventDefault();c.setPointerCapture(e.pointerId);
  let x=e.clientX,y=e.clientY,[a,b]=grip(),onGrip=s.held&&Math.abs(x-a)<91*u&&Math.abs(y-b)<61*u,id=onGrip?'':hit(x,y);
  let action=(tipWork()||held()&&(!names[mode()]||s.step===8))&&(onGrip||id==='bud'||(!id&&Math.abs(x-a)<120*u&&Math.abs(y-b)<86*u));
- drag={x,y,sx:x,sy:y,id,action,transport:onGrip&&held()&&!!names[mode()],ptr:e.pointerId,pan:s.pan.slice(),time:e.timeStamp,phase:s.step,r:Math.atan2(y-b,x-a),spin:0,back:0}
+ const p=id&&id!=='boss'?point(id):[x,y];
+ drag={x,y,sx:x,sy:y,offset:[x-p[0],y-p[1]],id,action,transport:onGrip&&held()&&!!names[mode()],ptr:e.pointerId,pan:s.pan.slice(),time:e.timeStamp,phase:s.step,r:Math.atan2(y-b,x-a),spin:0,back:0}
 };
 c.onpointermove=e=>{
  let d=drag;if(!d||e.pointerId!==d.ptr)return;
  d.x=e.clientX;d.y=e.clientY;let dx=d.x-d.sx,dy=d.y-d.sy;if(!d.moved&&len(dx,dy)<6)return;d.moved=true;
  if(d.action&&(mode()==='spin'||tipWork())){
  let [x,y]=grip(),r=Math.atan2(d.y-y,d.x-x),dr=Math.atan2(Math.sin(r-d.r),Math.cos(r-d.r));d.r=r;
- if(len(d.x-x,d.y-y)>9*u){if(s.step===3)grinderAngle+=dr;else if(s.step===15)jointAngle+=dr;d.spin+=Math.abs(dr);
+ if(len(d.x-x,d.y-y)>9*u){if(s.step===3)s.grinderAngle=Math.atan2(sn(s.grinderAngle+dr),cs(s.grinderAngle+dr));else if(s.step===15)s.jointAngle=Math.atan2(sn(s.jointAngle+dr),cs(s.jointAngle+dr));d.spin+=Math.abs(dr);
  if(s.step===3&&held()){const dir=Math.sign(dr);if(Math.abs(dr)>.045&&dir!==f().dir){if(f().dir)f().switches=cl(f().switches+1,0,100);f().dir=dir}f().grind=cl(f().grind+Math.abs(dr)/TAU,0,20);s.p=grain();const size=sizeName();if(d.liveGrain!==size){d.liveGrain=size;$('hint').textContent=showGuide?'好きなだけ回す → トレーへ / 粒：'+size:'粒：'+size}draw();return}
  if(tipWork()){draw();return}
  if(d.dir&&Math.sign(dr)!==d.dir)d.back+=Math.abs(dr);if(Math.abs(dr)>.01)d.dir=Math.sign(dr);
@@ -518,16 +520,17 @@ c.onpointerup=e=>{
  if(s.step===10){s.p=cl(s.p+.37,0,1.85);save();ui();return}if(++s.p>=active()[4]){finish();return}
  }else if(m!=='spin')flash('手元で、もう少し大きく動かしてみよう')
  }else if(d.id&&d.id!=='boss'){
- s.pos[d.id]=dropAt(x,y)
+ s.pos[d.id]=dragSpot(d,x,y)
  }
  save();ui()
 };
-c.onpointercancel=cancel;
+c.onpointercancel=e=>{if(drag?.ptr===e.pointerId)cancel()};
+c.onlostpointercapture=e=>{if(drag?.ptr===e.pointerId)cancel()};
 $('drop').onclick=clear;$('center').onclick=()=>{s.pan=[0,0];s.pos=fresh().pos;clear()};$('next').onclick=()=>{motion=null;s=fresh(s.coins,s.no);save();ui()};
 $('menu').onclick=()=>{cancel();save();$('settings').showModal()};$('close').onclick=()=>$('settings').close();
 $('backup').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='rolling-weed-save.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),15000)};
 $('restore').onclick=()=>$('file').click();$('file').onchange=async e=>{let file=e.target.files[0];e.target.value='';if(!file)return;let obj;try{if(file.size>20000)throw Error();obj=JSON.parse(await file.text());if(!valid(obj)&&!legacy(obj))throw Error()}catch{$('status').textContent='読込失敗。今のデータは変えていません。';return}
- if(confirm(legacy(obj)?'旧版の売上と納品数だけを移します。作りかけはリセットされます。よろしいですか？':'現在のセーブを選択したデータで置き換えますか？')){s=legacy(obj)?fresh(obj.coins,obj.no):normalize(obj);grinderAngle=jointAngle=0;save();ui();$('settings').close()}};
+ if(confirm(legacy(obj)?'旧版の売上と納品数だけを移します。作りかけはリセットされます。よろしいですか？':'現在のセーブを選択したデータで置き換えますか？')){s=legacy(obj)?fresh(obj.coins,obj.no):normalize(obj);save();ui();$('settings').close()}};
 for(let t of ['gesturestart','gesturechange','gestureend','dblclick','contextmenu'])$('room').addEventListener(t,e=>e.preventDefault(),{passive:false});
 for(let t of ['touchstart','touchmove'])$('room').addEventListener(t,e=>{if(e.touches.length>1){e.preventDefault();cancel()}},{passive:false});
 addEventListener('resize',resize);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden){cancel();save()}else draw()});
