@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v12papers"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v13garden"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#121c21;color:#fff9df;font:15px system-ui,-apple-system,sans-serif}#room{position:fixed;inset:0;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}canvas{width:100%;height:100%;display:block;cursor:grab}header,footer{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;pointer-events:none;padding:12px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left))}header{top:0;padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(#10181af7,transparent)}header b{font:italic 900 24px Georgia;letter-spacing:-1.2px;text-shadow:1px 2px #112}header span{margin-left:auto;font-weight:850;color:#d9fa82;white-space:nowrap}button{background:#23322e;color:#fcf4d9;border:1px solid #fce8b646;border-radius:12px;font:inherit;font-weight:700;padding:11px 13px;touch-action:manipulation;cursor:pointer;pointer-events:auto}header button{font-size:24px;line-height:1;width:45px;height:45px;padding:0}footer{bottom:0;padding-bottom:max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#101818ed 38%);padding-top:40px}footer div{flex:1}small{color:#d6f986;font:700 13px monospace;letter-spacing:1px}#hint{display:block;font-size:clamp(14px,4.1vw,19px);margin-top:4px;line-height:1.35;text-shadow:0 1px 4px #000}#drop{background:#e7fa9f;color:#193127}#toast{pointer-events:none;position:absolute;top:calc(env(safe-area-inset-top) + 65px);left:50%;transform:translateX(-50%);max-width:94%;width:max-content;background:#102523de;padding:8px 14px;border-radius:16px}#toast:empty{display:none}dialog{background:#162823;color:#f6ead3;border:1px solid #f0db9a50;width:min(90vw,410px);max-height:83dvh;border-radius:20px;padding:20px}dialog::backdrop{background:#071311ae}dialog h2{font-size:19px;margin:0 0 10px}dialog button{width:100%;margin-top:8px}p{line-height:1.55;font-size:14px}#status{color:#d4ec80}#close{background:#caf177;color:#122a20}button:disabled{opacity:.5}#receipt{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);width:min(85%,350px);background:#fff2cf;color:#332921;box-shadow:0 6px 18px #0005;padding:16px;border-radius:3px}#receipt h2{margin:0;font:900 30px Georgia}#receipt button{width:100%}#receipt p{margin:8px 0}#receipt strong{float:right;color:#25634a;font:800 24px Georgia}#err{position:absolute;top:65px;width:100%;text-align:center;background:#6d2618;font-size:14px;pointer-events:none}
 @media (max-height:480px){header,footer{padding-top:5px;padding-bottom:6px}#receipt{bottom:6%;padding:10px}#receipt p{margin:4px 0}header b{font-size:21px}#toast{top:52px}#hint{font-size:14px}}
@@ -45,7 +45,7 @@
 <h2><span id="stockTitle">保管庫</span><button id="stockClose" autofocus>閉じる</button></h2>
 <p id="stockStatus" role="status"></p><div id="stockList"></div>
 <button id="sellStock">まとめて納品</button></dialog>
-<dialog id="settings"><h2>セーブ・ホーム画面</h2><p>机の余白をスワイプで見回す。物をタップで選択し、そのままスワイプで使う。机の上で物を直接ドラッグすると移動。「配置」では作業中でも移動でき、「微調整」で動きが1/10になります。「整頓」なら進み具合を保ったまま元の配置に戻る。</p>
+<dialog id="settings"><h2>セーブ・ホーム画面</h2><button id="nursery">部屋移動 ・ 栽培／トリミング／乾燥</button><p>机の余白をスワイプで見回す。物をタップで選択し、そのままスワイプで使う。机の上で物を直接ドラッグすると移動。「配置」では作業中でも移動でき、「微調整」で動きが1/10になります。「整頓」なら進み具合を保ったまま元の配置に戻る。</p>
 <p>ヒントをオフにしても作業はそのまま。クラッチは最初から準備できます。選択して横スワイプで折り目を足せます。</p><p>iPhone：Safariの共有 → ホーム画面に追加 →「ウェブアプリとして開く」をオンにして追加。</p>
 <p>自動セーブはこの端末内のみ。Safariとホーム画面で続きが出ない時は、元の画面で書き出してから読み込んでね。</p><p id="status"></p><button id="backup">セーブを書き出す</button><button id="restore">セーブを読み込む</button><input hidden id="file" type="file" accept="application/json,.json"><button id="guide" aria-pressed="true">ヒント：ON</button><button id="appUpdate">最新版に更新</button><p id="updateStatus" role="status" hidden></p><button id="close">机に戻る</button></dialog>
 <dialog id="materialsTray" aria-labelledby="trayTitle">
@@ -791,7 +791,7 @@ c.onlostpointercapture=e=>{if(drag?.ptr===e.pointerId)cancel()};
 $('arrange').onclick=()=>{if(drag)return;motion=lidTween=null;arranging=!arranging;selected='';fine=false;ui()};
 $('fine').onclick=()=>{if(!drag){fine=!fine;ui()}};
 $('drop').onclick=clear;$('center').onclick=()=>{if(drag)return;s.pan=[0,0];s.pos=fresh().pos;save();ui()};$('next').onclick=()=>{motion=null;s=nextOrder();save();ui()};
-function nextOrder(){return {...fresh(s.coins,s.no),pos:s.pos,...picks(s),king:s.king,stock:s.stock}}
+function nextOrder(){return {...fresh(s.coins,s.no),pos:s.pos,...picks(s),king:s.king,stock:s.stock,garden:s.garden}}
 function validStock(items){
  if(items===undefined)return true;
  return Array.isArray(items)&&items.length<=1000&&items.every(t=>{
@@ -951,4 +951,337 @@ $('appUpdate').onclick=async()=>{
   status.textContent='更新できませんでした。通信が安定してからもう一度お試しください。作業は保存済みです。';
  }finally{clearTimeout(timer);updating=false;button.disabled=false}
 };
-</script></html>
+</script>
+<style>
+#nursery,#plotGo,.pAccent{background:#c7e890;color:#172a22}
+#plot{padding:0;max-width:100vw;max-height:none;width:min(100vw,580px);height:100dvh;overflow:auto;background:#11241f;border:0;border-radius:0;overscroll-behavior:none}
+#plot[open]{display:flex;flex-direction:column;padding:max(9px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));gap:8px}
+#plot button,#plot select{width:auto;margin:0;font-size:14px;min-height:43px;padding:8px 11px}
+#plot select{font-size:16px;min-width:0;flex:1;background:#1b372f;color:#fff6de;border-radius:10px;border:1px solid #ceaf7244}
+#plot [hidden]{display:none!important}
+#plot section{display:flex;align-items:center;gap:6px}
+#plot b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#plot small{color:#b4ccbc;text-align:center}
+#plotStage{position:relative;flex:1;min-height:175px;border-radius:18px;overflow:hidden;background:#163732}
+#plotCanvas{position:absolute;inset:0;touch-action:none;-webkit-touch-callout:none;user-select:none}
+#plotZoom{position:absolute;bottom:8px;right:8px}
+#plotZoom button{min-width:42px;background:#132a24db}
+#plotBar{height:3px;background:#c7e890;position:absolute;top:0;pointer-events:none}
+#plotGo{flex:1}
+#plot #plotGo:disabled{opacity:1;background:#24463d;color:#d4e2d4}
+#plotStage i{pointer-events:none;position:absolute;width:26px;height:26px;border:2px solid #ecff9e;border-radius:50%;margin:-13px 0 0 -13px}
+#plotStage i.picked{background:#d6a457;border-color:#f9df95}
+#plotError{color:#ffc7a1}
+#plotJars select{max-width:100%}
+#plotName{font-size:13px;color:#fcce7f}
+#plot #roomTabs{display:grid;grid-template-columns:1fr 1fr 1.4fr 1fr;gap:3px}
+#plot #roomTabs button{font-size:12px;line-height:1.1;padding:4px 1px;letter-spacing:-.4px;border-radius:9px}
+#plot #roomTabs button[aria-current=true]{color:#c7e890;border-color:#c7e890;background:#244d3d}
+#plot #plotClose{font-size:13px}
+</style>
+<dialog id="plot" aria-label="栽培室">
+<section><b id="plotTitle"></b><button id="jarToggle"></button></section>
+<section id="roomTabs"><button id="plotClose">巻く部屋</button><button>育てる部屋</button><button>トリミング部屋</button><button>乾燥室</button></section>
+<section><select id="plotSeed" aria-label="種を選択"></select><b id="plotName"></b></section>
+<div id="plotStage"><canvas id="plotCanvas" aria-label="株をスワイプで回して、ピンチで拡大"></canvas><div id="plotBar"></div>
+<section id="plotZoom"><button id="plotOut">−</button><button id="plotHome">全体</button><button id="plotIn">＋</button></section></div>
+<small id="plotHint"></small>
+<section><button id="plotUndo">1つ戻す</button><button id="plotGo"></button></section>
+<section id="plotJars" hidden><select id="jarType" aria-label="保存ポット"></select><button id="jarUse" class="pAccent">机で使う</button></section>
+<small id="plotError" hidden></small>
+</dialog>
+<script>
+(()=>{
+ const dlg=$('plot'),cv=$('plotCanvas'),ctx=cv.getContext('2d'),seedList=$('plotSeed'),jars=$('jarType'),go=$('plotGo'),undo=$('plotUndo');
+ const leaves=18,flowers=6,full=(1<<leaves)-1,all=(1<<flowers)-1,growMs=360000,dryMs=25000;
+ const countBits=n=>n.toString(2).split('1').length-1,range=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max;
+ const roomNames=['巻く部屋','育てる部屋','トリミング部屋','乾燥室'];
+ const activeRoom=()=>[1,1,2,3,2][a.stage];
+ let view=1;
+ function visit(i){view=i;pointers.clear();resetView();update()}
+ Array.from($('roomTabs').children).forEach((el,i)=>{if(i)el.onclick=()=>visit(i)});
+ let a,tick,yaw,pitch,zoom,dx,dy,w,h,frame,hit=[],moved=false,pointers=new Map(),history=[];
+ const resetView=()=>{yaw=.35;pitch=.52;zoom=1;dx=dy=0};
+ function loadGarden(v){
+  const out={stage:0,id:s.budId,at:0,cut:0,off:0,jars:BUDS.map((_,i)=>range(v?.jars?.[i],9999)?v.jars[i]:0)};
+  if(v&&range(v.stage,4)&&v.stage&&range(v.id,BUDS.length-1)&&range(v.at,Number.MAX_SAFE_INTEGER)&&range(v.cut,full)&&range(v.off,all))
+    Object.assign(out,{stage:v.stage,id:v.id,at:Math.min(Date.now(),v.at),cut:v.cut,off:v.off});
+  return out
+ }
+ function store(){
+  s.garden=a;const ok=save();
+  $('plotError').hidden=ok;
+  $('plotError').textContent=ok?'':'保存できません。端末の空きを確認してください。'
+ }
+ function refreshJars(){
+  const before=jars.value;jars.replaceChildren();
+  a.jars.forEach((n,i)=>{if(n)jars.add(new Option(BUDS[i].name+' ×'+n,i))});
+  if(a.jars[before])jars.value=before;
+  const sum=a.jars.reduce((x,y)=>x+y,0);
+  $('jarToggle').textContent='ポット '+sum;$('jarToggle').disabled=!sum;
+  if(!sum)$('plotJars').hidden=true;
+  $('jarUse').disabled=!!s.step;$('jarUse').textContent=s.step?'作業中':'机で使う'
+ }
+ $('jarToggle').onclick=()=>{$('plotJars').hidden=!$('plotJars').hidden};
+ $('jarUse').onclick=()=>{
+  const i=+jars.value;if(s.step||!a.jars[i])return;
+  s.budId=i;a.jars[i]--;store();dlg.close();ui();flash(BUDS[i].name+' を机へ')
+ };
+ $('nursery').onclick=()=>{
+  $('settings').close();a=loadGarden(s.garden);
+  if(!seedList.length)BUDS.forEach(b=>seedList.add(new Option(b.name,b.id)));
+  seedList.value=a.id;history=[];resetView();refreshJars();$('plotJars').hidden=true;
+  dlg.showModal();visit(activeRoom())
+ };
+ $('plotClose').onclick=()=>dlg.close();
+ dlg.onclose=()=>{clearTimeout(tick);pointers.clear();cancelAnimationFrame(frame);frame=0};
+ seedList.onchange=()=>{if(!a.stage){a.id=+seedList.value;update()}};
+ const progress=()=>cl((Date.now()-a.at)/(a.stage===1?growMs:dryMs),0,1);
+ function update(){
+  if(!dlg.open)return;
+  clearTimeout(tick);
+  const st=a.stage,p=progress(),waiting=(st===1||st===3)&&p<1,
+   sec=Math.ceil((1-p)*(st===1?growMs:dryMs)/1000),time=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+  const here=activeRoom();
+  Array.from($('roomTabs').children).forEach((el,i)=>el.setAttribute('aria-current',i===view));
+  $('plotTitle').textContent=roomNames[view];
+  if(view!==here){
+   seedList.hidden=undo.hidden=$('plotZoom').hidden=true;$('plotName').hidden=false;
+   $('plotName').textContent=st?BUDS[a.id].name+' ・ '+(waiting?time:'作業中'):'準備中';
+   $('plotBar').style.width='0%';$('plotHint').textContent=['','鉢は空です','作業台は空です','ラックは空です'][view];
+   go.disabled=false;go.textContent=roomNames[here]+'へ戻る';
+   if(waiting&&!document.hidden)tick=setTimeout(update,500);request();return
+  }
+  $('plotZoom').hidden=false;
+  seedList.hidden=!!st;$('plotName').hidden=!st;$('plotName').textContent=BUDS[a.id].name;
+  $('plotBar').style.width=100*([0,p,countBits(a.cut)/leaves,p,countBits(a.off)/flowers][st])+'%';
+  $('plotHint').textContent=['品種を選択 ・ 机に戻っても育ちます','スワイプで回転 ・ ピンチで拡大','葉をタップで切る ・ 回転＆ピンチで細部へ','机に戻っても進みます','バッズをタップで1つずつ外す'][st];
+  go.textContent=['種を植える  ·  6:00',waiting?'成長中  '+time:'収穫する',a.cut===full?'乾燥室へ':'残り '+(leaves-countBits(a.cut))+' 枚',waiting?'乾燥中  '+time:'乾燥室から出す',a.off===all?'ポットに保存':'残り '+(flowers-countBits(a.off))+' 個'][st];
+  go.disabled=waiting||(st===2&&a.cut!==full)||(st===4&&a.off!==all);
+  if(st===0&&a.jars[a.id]>9999-flowers){go.disabled=true;go.textContent='ポットがいっぱいです'}
+  undo.hidden=st!==2&&st!==4;undo.disabled=!history.length;
+  if(waiting&&!document.hidden)tick=setTimeout(update,500);
+  request()
+ }
+ go.onclick=()=>{
+  if(go.disabled)return;
+  if(view!==activeRoom())return visit(activeRoom());
+  if(a.stage===4){a.jars[a.id]+=flowers;a.cut=a.off=0;$('plotJars').hidden=false;refreshJars()}
+  a.stage=(a.stage+1)%5;a.at=Date.now();history=[];store();visit(activeRoom())
+ };
+ undo.onclick=()=>{if(history.length){a[a.stage===2?'cut':'off']=history.pop();store();update()}};
+ document.addEventListener('visibilitychange',()=>{if(dlg.open){pointers.clear();update()}});
+ function request(){if(dlg.open&&!frame)frame=requestAnimationFrame(()=>{frame=0;if(dlg.open)render()})}
+ new ResizeObserver(request).observe(cv);
+ function scale(k,x=w/2,y=h/2){
+  const z=cl(zoom*k,1,4),r=z/zoom;
+  dx=(x-w/2)*(1-r)+dx*r;dy=(y-h/2)*(1-r)+dy*r;zoom=z;request()
+ }
+ $('plotIn').onclick=()=>scale(1.35);$('plotOut').onclick=()=>scale(.74);$('plotHome').onclick=()=>{resetView();request()};
+ const point=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+ const gesture=()=>{const [[x,y],[u,v]]=[...pointers.values()];return [(x+u)/2,(y+v)/2,Math.max(5,len(x-u,y-v))]};
+ let start;
+ cv.onpointerdown=e=>{
+  cv.setPointerCapture(e.pointerId);start=point(e);pointers.set(e.pointerId,start);moved=pointers.size>1
+ };
+ const potMin=()=>a.stage<2?-.36:-1.25,potMax=()=>a.stage<2?.75:1.25;
+ cv.onpointermove=e=>{
+  const old=pointers.get(e.pointerId);if(!old)return;
+  const [x,y]=point(e);
+  if(pointers.size>=2){
+   const [u,v,d]=gesture();pointers.set(e.pointerId,[x,y]);
+   const [cx,cy,dist]=gesture();scale(dist/d,u,v);dx+=cx-u;dy+=cy-v
+  }else{
+   if(!moved&&len(x-start[0],y-start[1])<6)return;
+   moved=true;yaw+=(x-old[0])*.015;pitch=cl(pitch+(y-old[1])*.012,potMin(),potMax());pointers.set(e.pointerId,[x,y]);request()
+  }
+ };
+ cv.onpointercancel=cv.onlostpointercapture=e=>{if(pointers.delete(e.pointerId))moved=true};
+ cv.onpointerup=e=>{
+  if(!pointers.delete(e.pointerId)||moved)return;
+  const [x,y]=point(e);if(len(x-start[0],y-start[1])>6)return;
+  if(view!==activeRoom()||a.stage!==2&&a.stage!==4)return;
+  const target=hit.find(t=>{if(!t.stroke)return ctx.isPointInPath(t.path,x,y);ctx.lineWidth=t.stroke;return ctx.isPointInStroke(t.path,x,y)});
+  const key=a.stage===2?'cut':'off';
+  if(!target||target.key!==key||a[key]&(1<<target.id)){
+   $('plotHint').textContent=key==='cut'?'葉の面をタップ ・ ピンチで拡大':'バッズの表面をタップ';return
+  }
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&Element.prototype.animate){
+   const mark=document.createElement('i');mark.style.left=x+'px';mark.style.top=y+'px';$('plotStage').append(mark);
+   const travel=key==='off';if(travel)mark.className='picked';
+   mark.animate([{transform:'scale(.45)',opacity:1},{transform:travel?'translate('+(58-x)+'px,'+(h-40-y)+'px) scale(.65)':'translateY(13px) scale(1.7)',opacity:0}],{duration:travel?350:230,easing:'ease-out'}).onfinish=()=>mark.remove()
+  }
+  history.push(a[key]);a[key]|=1<<target.id;store();update()
+ };
+ // Orthographic orbit. The hit stack uses the exact opaque silhouettes in reverse draw order.
+ function render(){
+  w=cv.clientWidth;h=cv.clientHeight;if(!w||!h)return;
+  const dpr=Math.min(devicePixelRatio,2);
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.lineJoin=ctx.lineCap='round';
+  const empty=view!==activeRoom(),st=empty?0:a.stage,pot=view===1,dry=view===3,progression=st===0?0:st===1?.14+.86*progress():1,colors=BUDS[a.id].colors;
+  const lamp=ctx.createRadialGradient(.46*w,.32*h,0,.48*w,.4*h,Math.max(w,h)*.72);
+  lamp.addColorStop(0,dry?'#a06436':pot?'#466d54':'#66767a');lamp.addColorStop(1,dry?'#1f1419':pot?'#091918':'#101e28');
+  ctx.fillStyle=lamp;ctx.fillRect(0,0,w,h);
+  function path(points){
+   const t=new Path2D();points.forEach(([x,y],i)=>i?t.lineTo(x,y):t.moveTo(x,y));t.closePath();return t
+  }
+  function paint(t,col,line,width=1){ctx.fillStyle=col;ctx.fill(t);if(line){ctx.strokeStyle=line;ctx.lineWidth=width;ctx.stroke(t)}}
+  function disc(x,y,r,k,col,line){
+   const t=new Path2D();t.ellipse(x,y,r,k,0,0,TAU);paint(t,col,line);return t
+  }
+  function rod(v,b,size,col){ctx.beginPath();ctx.moveTo(v[0],v[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=col;ctx.lineWidth=size;ctx.stroke()}
+  const cx=w/2,cy=h/2;
+  function panel(x,y,b,d,c,r=4,line){
+   const t=new Path2D();t.roundRect(x,y,b,d,r);paint(t,c,line)
+  }
+  const shelf=h*.82,shadow='#030d11a1';
+  if(pot){
+   for(let i=0;i<6;i++){
+    const x=i*w/6;
+    panel(x,0,w/6,h,'#2b4e3633',2,'#91bf8921');
+    rod([x+3,4],[x+3,shelf],1,'#b7e49122')
+   }
+   for(const side of [0,1]){
+    const x=side?w-13:13;
+    for(let i=0;i<3;i++){
+     const y=(.23+i*.215)*h;
+     panel(x-27,y,54,7,'#10251e');panel(x-27,y,54,2,'#647154');
+     panel(x-15,y-21,30,21,'#553d2c');panel(x-17,y-24,34,5,'#986848');
+     for(let k=0;k<11;k++){
+      const u=x+14*Math.sin(k*17+i),v=y-36-13*Math.sin(k*8+i);
+      rod([x,y-23],[u,v],1,'#52643b');disc(u,v,3.6,6,k%3?'#344b2e':'#668145')
+     }
+    }
+   }
+   panel(-1,shelf,w+2,h-shelf,'#483b2c');rod([0,shelf],[w,shelf],3,'#a4895b');
+   for(let i=-4;i<=4;i++)rod([cx+i*w*.17,shelf],[cx+i*w*.23,h],2,'#261f19');
+   for(let i=0;i<30;i++)rod([w*(i*7%23)/23,shelf+4+i*3],[w*(i*7%23)/23+32,shelf+4+i*3],1,'#bc945a1f')
+  }else if(dry){
+   for(let x=0;x<w;x+=38){panel(x,0,36,h,'#24161355');rod([x+2,0],[x+2,h],1,'#cc825930')}
+   for(let i=0;i<3;i++){
+    const y=h*(.27+.31*i);
+    panel(7,y,w-14,9,shadow);panel(7,y,w-14,3,'#976343');
+    for(let x=25;x<w-22;x+=29){rod([x,y+4],[x,y+18],2,'#be896644');disc(x,y+17,2,3,'#be896655')}
+   }
+   for(let x of [8,w-12])panel(x,0,6,h,'#946242',3,'#1f1009')
+  }else{
+   panel(7,31,w-14,h-41,'#10202b',18,'#819395');panel(11,35,w-22,h-50,'#415157',15,'#0d2022');
+   panel(17,40,w-34,h-61,'#1b2c34',12,'#97acaa');
+   for(let x=25;x<w-25;x+=10)rod([x,44],[x,x%50===25?56:49],1,'#bcdcd778');
+   for(let y=72;y<h-36;y+=24)rod([26,y],[w-26,y],1,'#7faba51c');
+   for(let x=30;x<w-26;x+=24)rod([x,64],[x,h-28],1,'#7faba51c');
+   const x=w-46,y=h-103;
+   for(let sign of [-1,1]){
+    disc(x+sign*9,y+21,7,10,'#17292e','#a1b2ae');
+    paint(path([[x+sign*8,y+14],[x-sign*8,y-29],[x-sign*3,y+1]]),'#becac5')
+   }
+   disc(x,y,3,3,'#b79752');
+   if(!empty&&st===2)for(let i=0;i<countBits(a.cut);i++){
+    const x=33+i%6*10,y=h-45-Math.floor(i/6)*16;
+    paint(path([[x,y],[x+3,y-13],[x-4,y-7]]),i%2?'#556532':'#8b9a52')
+   }
+  }
+  for(let i=0;i<3;i++)rod([.2*w,14],[.8*w,14],[24,10,3][i],['#ffd18114','#ffdf973d','#fff1ca'][i]);
+  if(dry){rod([18,32],[w-18,32],5,'#ae754d');for(let i=0;i<6;i++)rod([w-34,52+i*6],[w-13,52+i*6],3,'#241d19')}
+  const size=Math.min(w/3.15,h/(pot?3.95:3.6))*zoom;
+  dx=cl(dx,-w*(zoom-1)*.48,w*(zoom-1)*.48);dy=cl(dy,-h*(zoom-1)*.48,h*(zoom-1)*.48);
+  const Y=pot?shelf+dy-.43*size:cy+dy+(st===4?-.14:0)*size;
+  const project=([x,y,z])=>{
+   const X=x*Math.cos(yaw)-z*Math.sin(yaw),Z=x*Math.sin(yaw)+z*Math.cos(yaw);
+   if(pot)y=(y+1.14)*progression
+   if(dry)y=-y;
+   return [cx+dx+X*size*(pot?progression:1),Y+(Z*Math.sin(pitch)*(pot?progression:1)-y*Math.cos(pitch))*size,Z*Math.cos(pitch)+y*Math.sin(pitch)]
+  };
+  hit=[];
+  if(pot){
+   const x=cx+dx,r=size*.58;
+   const clay=ctx.createLinearGradient(x-r,0,x+r,0);
+   ['#854332','#db9261','#b96546','#542d26'].forEach((c,i)=>clay.addColorStop(i/3,c));
+   disc(x,Y+1.1*r,1.4*r,.26*r,'#0e18196e');
+   paint(path([[x-r,Y],[x+r,Y],[x+.78*r,Y+1.1*r],[x,Y+1.2*r],[x-.78*r,Y+1.1*r]]),clay);
+   disc(x,Y+.14*r,1.06*r,.3*r,clay);disc(x,Y,1.06*r,.3*r,'#df9065');
+   disc(x,Y,.94*r,.22*r,'#312721');
+   for(let i=0;i<36;i++)disc(x+Math.sin(i*26)*r*.77,Y+Math.cos(i*7)*.106*r,.03*r,.018*r,i%2?'#775445':'#553d32');
+   if(!st&&!empty)disc(x,Y-.04*r,.105*r,.08*r,'#f0c178')
+  }
+  const objects=[];
+  function branch(u,v,width){
+   const A=project(u),B=project(v),r=size*width*(pot?.30+.70*progression:1);
+   objects.push({z:(A[2]+B[2])/2,draw(){
+    const l=new Path2D();l.moveTo(A[0],A[1]);l.lineTo(B[0],B[1]);
+    rod(A,B,r,'#405031');rod(A,B,r*.58,'#91a453');
+    hit.push({path:l,stroke:r})
+   }})
+  }
+  function flower([x,y,z],id,r){
+   const distance=st===1?cl((progression-.58)*2.38,0,1):1;
+   if(a.off&(1<<id)||!distance)return;
+   const A=project([x,y,z]),radius=size*r*distance;
+   objects.push({z:A[2]+.06,draw(){ cluster(A[0],A[1],radius,id,true) }})
+  }
+  function cluster(x,y,r,id,pick){
+   const base=disc(x,y,r,r*1.35,colors[0],'#111d18');
+   if(pick)hit.push({path:base,key:'off',id});
+   for(let i=0;i<32;i++){
+    const u=i*2.4+id+Math.cos(yaw+i)*.08,v=Math.sqrt(i/35),X=x+Math.cos(u)*r*.94*v,Y=y+Math.sin(u)*r*1.35*v;
+    const t=disc(X,Y,r*(.22+.1*Math.sin(i)),r*.265,colors[i%4],'#13241b44');
+    if(pick)hit.push({path:t,key:'off',id});
+    rod([X-r*.09,Y],[X,Y-r*.12],r*.065,colors[4+i%2])
+   }
+   if(st>=3)disc(x,y,r,r*1.35,'rgba(192,121,44,'+((dry?progress():1)*.2)+')')
+  }
+  function fan(origin,t,id,L){
+   const [x,y,z]=origin,A=project(origin);
+   for(let j=-2;j<=2;j++){
+    const angle=t+j*.52,span=L*(1-.15*Math.abs(j)),mid=[],left=[],right=[];
+    for(let n=0;n<=14;n++){
+     const f=n/14,R=span*f,wide=(n%2?.161:.109)*span*Math.sin(f*PI);
+     const pt=k=>project([x+R*Math.cos(angle)-k*wide*Math.sin(angle),y+R*(.91-.7*f-.14*Math.abs(j))+wide*k*.33,z+R*Math.sin(angle)+k*wide*Math.cos(angle)]);
+     mid.push(pt(0));left.push(pt(1));right.push(pt(-1))
+    }
+    objects.push({z:mid[7][2],draw(){
+     const t=path(left.concat(right.slice().reverse()));
+     paint(t,id%3===0?'#63933c':'#407834','#183d26',size*.009);
+     paint(path(mid.concat(right.reverse())),id%3===0?'#98c44a':'#79ab4c');
+     for(let i=0;i<14;i+=2)rod(mid[i],mid[i+2],size*.007,'#bdd879');
+     hit.push({path:t,key:'cut',id})
+    }})
+   }
+  }
+  if(st){
+   if(pot&&progression<.35){
+    const start=[0,-1.14,0],end=[0,-.13,0];
+    branch(start,end,.055);fan(end,.25,0,.95);fan(end,PI+.25,1,.95)
+   }else{
+   const stem=[0,-1.14,0],top=[0,1.02,0];branch(stem,top,.042);
+   if(dry)rod([cx+dx,32],project(stem),3,'#dac296');
+   flower(top,5,.205);
+   for(let i=0;i<5;i++){
+    const angle=2.4*i,r=.83-i*.082,y=-.92+i*.295;
+    const tip=[Math.cos(angle)*r,y+.54,Math.sin(angle)*r];
+    branch([0,y,0],tip,.031);flower(tip,i,.155);
+    for(let j=0;j<3;j++){
+     const id=i*3+j;if((a.cut&(1<<id))||progression<.1+i*.095)continue;
+     const t=angle+(j-1)*1.26,l=j===1?.72:.45;
+     const start=[tip[0]*l,y+l*.54,tip[2]*l],end=[start[0]+.12*Math.cos(t),start[1]+.08,start[2]+.12*Math.sin(t)];
+     branch(start,end,.018);fan(end,t,id,.70-i*.038)
+    }
+   }
+   for(let j=0;j<3;j++)if(!(a.cut&(1<<(15+j)))&&progression>.57)fan([0,.81,0],2.1*j,15+j,.47);
+   }
+   objects.sort((x,y)=>x.z-y.z).forEach(o=>o.draw());hit.reverse()
+  }
+  if(st===4){
+   const x=58,y=h-40;
+   ctx.fillStyle='#294338';ctx.fillRect(x-43,y-27,86,51);
+   for(let i=0;i<countBits(a.off);i++)cluster(x-26+i%3*26,y+11-21*Math.floor(i/3),9,i,false);
+   const glass=new Path2D();glass.rect(x-43,y-27,86,51);paint(glass,'#b7edec24','#bbe2ce',2);hit.unshift({path:glass});
+   disc(x,y-27,43,6,'#253b37','#bbe2ce');rod([x-36,y-17],[x-36,y+17],3,'#dff6e874')
+  }
+  ctx.resetTransform()
+ }
+})();
+</script>
+
+</html>
