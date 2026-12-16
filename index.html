@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v18tray"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v19vis"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#121c21;color:#fff9df;font:15px system-ui,-apple-system,sans-serif}#room{position:fixed;inset:0;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}canvas{width:100%;height:100%;display:block;cursor:grab}header,footer{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;pointer-events:none;padding:12px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left))}header{top:0;padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(#10181af7,transparent)}header b{font:italic 900 24px Georgia;letter-spacing:-1.2px;text-shadow:1px 2px #112}header span{margin-left:auto;font-weight:850;color:#d9fa82;white-space:nowrap}button{background:#23322e;color:#fcf4d9;border:1px solid #fce8b646;border-radius:12px;font:inherit;font-weight:700;padding:11px 13px;touch-action:manipulation;cursor:pointer;pointer-events:auto}header button{font-size:24px;line-height:1;width:45px;height:45px;padding:0}footer{bottom:0;padding-bottom:max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#101818ed 28%);padding-top:10px}footer div{flex:1}small{color:#d6f986;font:700 13px monospace;letter-spacing:1px}#hint{display:block;font-size:clamp(14px,4.1vw,19px);margin-top:4px;line-height:1.35;text-shadow:0 1px 4px #000}#drop{background:#e7fa9f;color:#193127}#toast{pointer-events:none;position:absolute;top:calc(env(safe-area-inset-top) + 65px);left:50%;transform:translateX(-50%);max-width:94%;width:max-content;background:#102523de;padding:8px 14px;border-radius:16px}#toast:empty{display:none}dialog{background:#162823;color:#f6ead3;border:1px solid #f0db9a50;width:min(90vw,410px);max-height:83dvh;border-radius:20px;padding:20px}dialog::backdrop{background:#071311ae}dialog h2{font-size:19px;margin:0 0 10px}dialog button{width:100%;margin-top:8px}p{line-height:1.55;font-size:14px}#status{color:#d4ec80}#close{background:#caf177;color:#122a20}button:disabled{opacity:.5}#receipt{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);width:min(85%,350px);background:#fff2cf;color:#332921;box-shadow:0 6px 18px #0005;padding:16px;border-radius:3px}#receipt h2{margin:0;font:900 30px Georgia}#receipt button{width:100%}#receipt p{margin:8px 0}#receipt strong{float:right;color:#25634a;font:800 24px Georgia}#err{position:absolute;top:65px;width:100%;text-align:center;background:#6d2618;font-size:14px;pointer-events:none}
 @media (max-height:480px){header,footer{padding-top:5px;padding-bottom:6px}#receipt{bottom:6%;padding:10px}#receipt p{margin:4px 0}header b{font-size:21px}#toast{top:52px}#hint{font-size:14px}}
@@ -69,7 +69,7 @@
 <script>
 'use strict';
 const $=id=>document.getElementById(id),c=$('desk'),g=c.getContext('2d'),PI=Math.PI,TAU=2*PI,cl=(v,a,b)=>Math.max(a,Math.min(v,b)),len=Math.hypot,
- layout={bag:[-124,-98],mill:[8,112],tray:[63,-63],bud:[-58,-4],tip:[-118,107],book:[4,-88],paper:[4,35]},
+ layout={bag:[-124,-98],mill:[8,112],tray:[63,-63],bud:[-58,-4],tip:[-45,-47],book:[4,-132],paper:[4,35]},
  names={bag:'パケ',mill:'グラインダー',tray:'トレー',bud:'バッズ',tip:'クラッチ',book:'ペーパーケース',paper:'ペーパー',boss:'DJ PALM'},
  todo=[
  ['bag','パケをタップで選択','口を横にスワイプして開ける','side',1],
@@ -211,8 +211,13 @@ function normalize(x){x={stock:[],paperReverse:false,trim:0,...x,...picks(x),kin
   if(x.pos.tip.join()==='-124,112')x.pos.tip=layout.tip.slice();
   x.deskRev=1
  }
+ if(x.deskRev===1){
+  if(x.pos.tip[0]===-118&&x.pos.tip[1]===107)x.pos.tip=layout.tip.slice();
+  if(x.pos.book[0]===4&&x.pos.book[1]===-88)x.pos.book=layout.book.slice();
+  x.deskRev=2
+ }
  if(x.craft)return {...x,grinderAngle:x.grinderAngle||0,jointAngle:x.jointAngle||0};let c=craft(x.step);if(x.step===3)c.grind=x.p*1.5;if(x.step===11)c.roll=x.p*.5;return {...x,craft:c,grinderAngle:x.grinderAngle||0,jointAngle:x.jointAngle||0}}
-function fresh(coins=0,no=0){return {v:3,stock:[],layoutRev:1,deskRev:1,coins,no,paperId:0,tipId:0,budId:0,king:false,step:0,held:'',pos:JSON.parse(JSON.stringify(layout)),pan:[0,0],p:0,quality:[0,0,0],last:0,paperReverse:false,trim:0,grinderAngle:0,jointAngle:0,craft:craft()}}
+function fresh(coins=0,no=0){return {v:3,stock:[],layoutRev:1,deskRev:2,coins,no,paperId:0,tipId:0,budId:0,king:false,step:0,held:'',pos:JSON.parse(JSON.stringify(layout)),pan:[0,0],p:0,quality:[0,0,0],last:0,paperReverse:false,trim:0,grinderAngle:0,jointAngle:0,craft:craft()}}
 let arranging=false,fine=false,selected="",s=fresh(),W,H,u,X,Y,drag=null,shake=0,timer,disabled=false;
 function valid(v){let n=(x,a,b)=>Number.isFinite(x)&&a<=x&&x<=b,integer=(x,a,b)=>Number.isSafeInteger(x)&&n(x,a,b),pair=(x,a,b)=>Array.isArray(x)&&x.length===2&&n(x[0],-a,a)&&n(x[1],-b,b);
  return v?.v===3&&validStock(v.stock)&&(v.paperReverse===undefined||typeof v.paperReverse==='boolean')&&(v.trim===undefined||n(v.trim,0,1))&&(v.grinderAngle===undefined||n(v.grinderAngle,-PI,PI))&&(v.jointAngle===undefined||n(v.jointAngle,-PI,PI))&&validCraft(v.craft)&&integer(v.coins,0,9e15)&&integer(v.no,0,1e9)&&integer(v.step,0,count)&&(!v.held&&v.held===''||keys.includes(v.held))&&keys.every(k=>pair(v.pos?.[k],145,145))&&pair(v.pan,116,94)&&n(v.p,0,3)&&Array.isArray(v.quality)&&v.quality.length===3&&v.quality.every(x=>n(x,0,100))&&integer(v.last,0,500)}
@@ -337,8 +342,8 @@ function fluff(P,fill,press=0){
   near.push(P(x,rad*r*(.86+seed(j+37)*.2),1.75));
  }
  for(let j=0;j<N;j++){
-  face([far[j],far[j+1],crest[j+1],crest[j]],BUDS[s.budId].colors[1+j%3]);
-  face([crest[j],crest[j+1],near[j+1],near[j]],BUDS[s.budId].colors[j%3]);
+  face([far[j],far[j+1],crest[j+1],crest[j]],BUDS[s.budId].colors[2]);
+  face([crest[j],crest[j+1],near[j+1],near[j]],BUDS[s.budId].colors[1]);
  }
  for(let j=0;j<n;j++){
   const x=(seed(j+6)-.5)*2*half,a=(seed(j+91)-.5)*1.8,r=ridge(x),z=a*rad*r;
@@ -384,8 +389,8 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  const st=s.step,isHeld=k===s.held&&!at,act=isHeld&&held()&&drag?.action?drag:null;
  const dx=act?(act.x-act.sx)/u:0,dy=act?(act.y-act.sy)/u:0;
  let drift=cl(dx/130,-1,1),progress=cl(mode()==='side'?Math.abs(dx)/85:mode()==='up'?-dy/74:dy/39,0,1);
- const yaw=scoop?scoop[0]:({bag:-.14,book:.09,tip:-.28,tray:.085,paper:-.035})[k]||0;
- let P=basis(x,y,m,yaw*(at||scoop?1:.34),scoop?.[1]?-.33:isHeld?-.125+cl(-dy*.002,-.12,.1):0,tilt+drift*.08,at);
+ const yaw=scoop?scoop.yaw:({bag:-.14,book:.09,tip:-.28,tray:.085,paper:-.035})[k]||0;
+ let P=basis(x,y,m,yaw*(at||scoop?1:.34),scoop?scoop.pitch:isHeld?-.125+cl(-dy*.002,-.12,.1):0,tilt+drift*.08,at);
  if(s.king&&(k==='book'||k==='paper')){
   const map=P;P=(x,z,h)=>map(x*1.21,z,h)
  }
@@ -455,20 +460,30 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  });
  }
  }else if(k==='book'){
- let corners=h=>[P(-45,-21,h),P(45,-21,h),P(45,21,h),P(-45,21,h)];
+ // One local frame for the card, the lip and each carried fragment.
+ const origin=P(0,0,0),ex=P(1,0,0),ez=P(0,1,0),eh=P(0,0,1);
+ P=(a,b,h=0)=>origin.map((o,i)=>o+a*(ex[i]-o)+b*(ez[i]-o)+h*(eh[i]-o));
  
  const paper=PAPERS[s.paperId];
  if(st===6){let q=progress*55;face([P(-41,-21-q,2),P(41,-21-q,2),P(41,3,2),P(-41,3,2)],'hsl('+paper.hue+','+paper.sat+'%,'+(86+paper.value)+'%)','#bdac82')}
  decal('book',P(-49,-21,3),P(49,-21,3),P(-49,21,3));
- if(scoop||st===8){
-  const Q=scoop?(a,b,h)=>[x+u*(cs(scoop[0])*a-sn(scoop[0])*b),y+u*(sn(scoop[0])*a+cs(scoop[0])*b)*.84-h*u]:P;
-  const leading=scoop?1:-1;
-  const a=(a,b,h)=>Q(leading*(44+a),b,h);
+ if(scoop||st===8||motion?.step===8){
+  const a=(a,b,h)=>P(-(44+a),b,h);
   face([a(-15,-17,5),a(8,-17,0),a(8,17,0),a(-15,17,5)],'#d0bb88','#f5ddb0');
   face([a(-13,-15,5),a(5,-15,1),a(5,15,1),a(-13,15,5)],'#514432','#bba071');
   for(const z of [-17,17])face([a(-15,z,5),a(8,z,0),a(7,z,3),a(-15,z,8)],'#9a7748');
-  const n=scoop?scoop[1]:f().fill;
-  particles().forEach((q,i)=>{if(seed(i+923)<n)fleck(a,q,q.x*7-3,q.z*13,3+q.y*.6)});
+  const n=scoop?scoop.amount:f().fill;
+  const phase=motion?.step===8?cl((lastDraw-motion.time)/motion.duration,0,1):0;
+  const base=s.pos.paper,targetP=basis(0,0,u,-.035,0,0,base);
+  particles().forEach((q,i)=>{
+   if(seed(i+923)>=n)return;
+   const t=cl((phase-.33-.19*seed(i))/.29,0,1);
+   if(t===1)return;
+   if(!t){fleck(a,q,q.x*7-3,q.z*13,4+q.y*.6);return}
+   const A=a(q.x*7-3,q.z*13,4+q.y*.6);
+   const B=targetP(q.x*(33+n*20)*(s.king?1.21:1),q.z*(8+5*n),2+q.y);
+   fleck((x,z,h)=>[mix(A[0],B[0],t)+x*u,mix(A[1],B[1],t*t)+(z*.84-h*.55)*u],q,0,0,0)
+  });
  }
  }else if(k==='bud'){g.save();g.translate(x,y);g.scale(m,m);bud(0,0,20-3*s.p);g.restore()}
  else if(k==='tip'){
@@ -518,28 +533,47 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
   r*=taper(p);
   if(p> .84)r*=1-twist*.83*(p-.84)/.16;
   let v=a+(p>.84?(p-.84)*twist*10:0);
-  return P(half*p,mix(t*depth,r*sn(v),wrap)+(p*f().lean*3),1+bend+mix(t*t*5,r*(1-cs(v)),wrap))
+  return P(half*p,mix(t*depth,r*sn(v),wrap)+(p*f().lean*3),1+bend+(1-wrap)*(.57*sn(p*6+t)+.38*cs(p*10-2*t))*Math.abs(t)+mix(t*t*5,r*(1-cs(v)),wrap))
  }
  
- let strips=16,grid=tip.flare>1?[-1,-.71,-.36,0,.32,.6,.84,.94,1]:[-1,-.71,.84,.94,1];
- for(let i=0;i<strips;i++){
-  if(i===8&&wrap<.97){
-   if(st>=9){
-    const fill=f().fill*(motion?.step===8?cl((lastDraw-motion.time-150)/285,0,1):1);
-    const press=st===11?rollVisual:st===10?cl((s.p+progress)*.22,0,.38):0;
-    if(fill>.015)fluff(P,fill,press);
-   }
-   if(st>=10&&motion?.step!==9)face([P(-66,-6,5),P(-44,-6*taper(-.71),5),P(-44,6*taper(-.71),5),P(-66,6,5)],tip.color,'#a47b50')
+ // Two continuous translucent surfaces: never paint adjacent semitransparent strips.
+ const grid=[-1,-.86,-.71,-.56,-.36,-.18,0,.16,.32,.48,.6,.73,.84,.94,1];
+ function skin(front){
+  const span=front?[0,1]:[-1,0];
+  const light=(...values)=>values.map(v=>'hsl('+paper.hue+','+paper.sat+'%,'+cl(v+paper.value-(s.paperReverse?5:0),12,99)+'%)');
+  const lineAt=(t,pts)=>pts.map(p=>surface(t,p));
+  // Retain the curved silhouette as the near lip rolls behind its outer contour.
+  const offsets=Array.from({length:13},(_,j)=>mix(...span,j/12));
+  const edge=front?offsets.reduce((a,b)=>surface(b,0)[1]>surface(a,0)[1]?b:a):0;
+  const color=front?light(91,94,92,88,84):light(98,96,92,91,91);
+  const paint=(pts,floor,ceiling,col)=>{
+   const side=p=>offsets.slice(1,-1).map(t=>surface(t,p));
+   let path=[...lineAt(floor,pts),...side(pts.at(-1)),...lineAt(ceiling,pts).reverse(),...side(pts[0]).reverse()];
+   face(path,col)
+  };
+  const pts=st>=10?grid.slice(2):grid;
+  const shade=grad(...surface(span[0],0),...surface(front?edge:0,0),...color);
+  g.save();g.globalAlpha=.79+.21*wrap;
+  paint(pts,...span,shade);
+  if(st>=10)paint(grid.slice(0,3),...span,tip.color);
+  if(front&&edge<1&&wrap>.5){
+   g.globalAlpha=1;
+   face([...lineAt(edge,grid),...lineAt(1,grid).reverse()],grad(...surface(1,0),...surface(edge,0),...light(85,96,87,73)))
   }
-  let a=i/8-1,b=(i+1)/8-1;
-  for(let j=1;j<grid.length;j++){
-   let left=grid[j-1],right=grid[j],col=j===1&&st>=10?tip.color:'#f1e6c8';
-   let light=Math.round((s.paperReverse?76:81)+13*cs((a+.3)*3.36*wrap)-7*a);
-   if(!(j===1&&st>=10))col='hsl('+paper.hue+','+paper.sat+'%,'+cl(light+paper.value,17,99)+'%)';
-   let corners=[surface(a,left),surface(a,right),surface(b,right),surface(b,left)];
-   if(wrap<.8&&i>=8){g.globalAlpha=.86+.14*wrap;face(corners,col)}else face(corners,col,col);g.globalAlpha=1
-  }
+  g.globalAlpha=.52;
+  line(lineAt(front?1:-1,grid).flat(),front?'#e8d5aa':'#fff6d6',m*.74);
+  g.restore()
  }
+ skin(false);
+ if(wrap<.97){
+  if(st>=9){
+   const fill=f().fill*(motion?.step===8?cl((lastDraw-motion.time-295)/146,0,1):1);
+   const press=st===11?rollVisual:st===10?cl((s.p+progress)*.22,0,.38):0;
+   if(fill>.015){g.save();g.globalAlpha=cl(fill/Math.max(.01,f().fill)*1.5,0,1);fluff(P,fill,press);g.restore()}
+  }
+  if(st>=10&&motion?.step!==9)face([P(-66,-6,5),P(-44,-6*taper(-.71),5),P(-44,6*taper(-.71),5),P(-66,6,5)],tip.color,'#a47b50')
+ }
+ skin(true);
  // Embossed motifs projected onto the sheet rather than a flat overlay.
  if(wrap<.04||wrap>.91){
   const color=paper.value < -24?'#fbebc577':'#79552e48';
@@ -599,10 +633,16 @@ function render(now){
  let list=keys.filter(k=>visible(k)&&k!==moving&&(planted||k!==h)).sort((a,b)=>(a===carry?dragSpot(drag,drag.x,drag.y):s.pos[a])[1]-(b===carry?dragSpot(drag,drag.x,drag.y):s.pos[b])[1]);
  for(const top of [t,carry])if(top&&list.includes(top))list=list.filter(k=>k!==top).concat(top);
  for(const k of list){
-  let pos=k==='tray'?[63,-63]:k===carry?dragSpot(drag,drag.x,drag.y):s.pos[k], [x,y]=project(...pos),size=({bag:[41,51],tray:[31,18],mill:[42,44],bud:[20,22],tip:f().tip?[25,21]:[27,54],book:[s.king?62:51,24],paper:[s.king?93:77,29]})[k];
+  let pos=k==='tray'?[63,-63]:k===carry?dragSpot(drag,drag.x,drag.y):s.pos[k], [x,y]=project(...pos),size=({bag:[41,51],tray:[31,18],mill:[42,44],bud:[20,22],tip:[25,21],book:[s.king?62:51,24],paper:[s.king?93:77,29]})[k];
   let [w,d]=size;
-  g.save();g.translate(x,y);g.scale(u,u);
-  for(let j=0;j<(k==='tray'?0:5);j++)oval(1+j,3+j,w*(k==='bag'?.66:.86)+j*1.5,d*(k==='tip'&&f().tip?.22:.73)+j,'#10080119');
+  const card=k==='tip'&&!f().tip&&s.step<6?flatCard(pos):null;
+  g.save();
+  if(card){w=card.w;d=14;g.translate(card.x,card.y);g.rotate(card.angle)}
+  else g.translate(x,y);
+  g.scale(u,u);
+  if(card){
+   for(let j=0;j<3;j++)box(-w-j+1,-10+j,w*2+j*2,23+j,2,'#170c062b')
+  }else for(let j=0;j<(k==='tray'?0:5);j++)oval(1+j,3+j,w*(k==='bag'?.66:.86)+j*1.5,d*(k==='tip'&&f().tip?.22:.73)+j,'#10080119');
   if(k===t){
    g.strokeStyle='#e0f99ddd';g.lineWidth=1.35;g.setLineDash([6,6]);g.beginPath();g.ellipse(0,0,w+6,d+6,0,0,TAU);g.stroke();
    let b=-d-9;poly([-6,b-7,6,b-7,0,b],'#e4ffa2')
@@ -613,14 +653,19 @@ function render(now){
  let du=move?cl((move.x-move.sx)/u,-88,88):0,dv=move?cl((move.y-move.sy)/u,-65,65):0;
  x+=du*u*.14;y+=dv*u*.18-shake*u;
  if(drag?.scoop&&drag.moved){
-  const {x,y,a}=scoopPose(drag);
-  tool('book',x,y,u,0,null,[a,drag.scoop.amount]);
+  const q=scoopPose(drag);
+  tool('book',q.x,q.y,u*q.scale,0,null,q);
   return
  }
  if(drag?.transport&&drag.moved){
   const pos=dragSpot(drag,drag.x,drag.y);
   [x,y]=project(...pos);z=u;
   if(!motion){tool(moving,x,y,u,0,pos);return}
+ }
+ if(motion?.step===-2){
+  const q=motion.pose,t=ease(phase);
+  tool('book',mix(q.x,x,t),mix(q.y,y,t)-u*12*sn(phase*PI),u*mix(q.scale,1.23,t),0,null,
+   {yaw:mix(q.yaw,.0306,t),pitch:mix(q.pitch,-.125,t),amount:q.amount});draw();return
  }
  if(motion&&!planted){
   const a=motion,travel=ease(cl(phase/.43,0,1)),back=ease(cl((phase-.69)/.31,0,1)),[gx,gy]=a.from||grip();
@@ -630,11 +675,12 @@ function render(now){
   }else{
    let [ex,ey]=h===moving?[gx,gy]:point(moving);
    const sign=tx>gx?1:-1,reach=[4,7,8,13].includes(a.step);
-   let ax=tx-(reach?sign*31*u:0),ay=ty-(reach?57:2)*u;
+   
+   let ax=tx+(a.step===8?34*u:reach?-sign*31*u:0),ay=ty-(reach?57:2)*u;
    x=mix(mix(gx,ax,travel),ex,back);y=mix(mix(gy,ay,travel),ey,back)-12*u*sn(PI*phase);
    z=mix(z,(h===moving?1.2:1)*u,travel);
-   tilt=reach?-sign*.91*sn(PI*ease(cl((phase-.16)/.78,0,1))):0;
-   if(reach){
+   tilt=reach?(a.step===8?1:-sign)*.91*sn(PI*ease(cl((phase-.16)/.78,0,1))):0;
+   if(reach&&a.step!==8){
     for(let i=0;i<(a.step===4?particles().length:52);i++){
      let p=(phase-.28-.25*seed(i))/.29;if(p<=0||p>=1)continue;
      if(a.step===7||a.step===13)p=1-p;
@@ -798,9 +844,20 @@ function finish(from,store=false){
  if(s.step===5||s.step===7||s.step===9||s.step===16)flash(['','','','','','トレーに移した','','紙を広げた','','紙にのせた','','','','','','','完成！'][s.step]);
  if(!save()&&reserving){s=reserving;flash("保存できなかったので素材は消費していません")}ui()
 }
+// The unfolded strip lies across the table. Use the projected long axis
+// for the contact patch, target and touch test, even with a custom position.
+function flatCard(pos){
+ const z=42-1.5*f().folds,P=basis(0,0,1,1.42,0,0,pos),a=P(0,z,2),b=P(0,-42,2);
+ return {x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,angle:Math.atan2(b[1]-a[1],b[0]-a[0]),w:len(b[0]-a[0],b[1]-a[1])/(2*u)}
+}
 function hit(x,y,skip=''){
  let order=arranging?keys.slice().sort((a,b)=>len(x-point(a)[0],y-point(a)[1])-len(x-point(b)[0],y-point(b)[1])):[target(),...keys.slice().reverse()].filter(Boolean);
- for(let k of order){if(k==='tray'&&(arranging||!(target()==='tray'||held()&&s.step===3))||k===skip||(!arranging&&k===s.held&&!(s.step===2&&k==='mill'))||!visible(k))continue;let [a,b]=point(k),[w,h]=({bag:[42,48],tray:[31,20],mill:[45,44],bud:[24,24],tip:f().tip?[25,21]:[25,54],book:[s.king?59:49,29],paper:[s.king?86:71,27],boss:[60,53]})[k];
+ for(let k of order){if(k==='tray'&&(arranging||!(target()==='tray'||held()&&s.step===3))||k===skip||(!arranging&&k===s.held&&!(s.step===2&&k==='mill'))||!visible(k))continue;let [a,b]=point(k),[w,h]=({bag:[42,48],tray:[31,20],mill:[45,44],bud:[24,24],tip:[25,21],book:[s.king?59:49,29],paper:[s.king?86:71,27],boss:[60,53]})[k];
+ if(k==='tip'&&!f().tip&&s.step<6){
+  const q=flatCard(s.pos.tip),dx=x-q.x,dy=y-q.y;
+  if(Math.abs(dx*cs(q.angle)+dy*sn(q.angle))<=Math.max(23,u*(q.w+6))&&Math.abs(dy*cs(q.angle)-dx*sn(q.angle))<=Math.max(22,18*u))return k;
+  continue
+ }
  if(k==='mill'&&((x-a)/Math.max(23,u*42))**2+((y-b)/Math.max(23,u*41))**2>1)continue;
  if(Math.abs(x-a)<=Math.max(23,u*w)&&Math.abs(y-b)<=Math.max(23,u*h))return k}
  return ''
@@ -823,9 +880,26 @@ function tap(id,onObject){
  if(s.held&&(!held()||names[mode()]))flash('光っている場所をタップ');
 }
 function cancel(){const changed=drag?.action&&drag.moved&&(s.step===3||s.step===15);drag=null;if(changed)save();draw()}
+// Keep the approaching edge on the same side even when a finger overshoots.
 function scoopPose(d){
- const [tx,ty]=point('tray'),x=d.x-d.offset[0],y=d.y-d.offset[1],a=Math.atan2(ty-y,tx-x);
- return {x,y,a,edge:[x+cs(a)*38*u,y+sn(a)*38*u]}
+ const [tx,ty]=point('tray'),x=d.x-d.offset[0],y=d.y-d.offset[1];
+ const k=d.scoop,dx=tx-x,dy=(ty-y)/.835,size=s.king?1.21:1;
+ const t=ease(cl(len(d.x-d.sx,d.y-d.sy)/(66*u),0,1));
+ const yaw=k.yaw??mix(.0306,Math.atan2(-dy,-dx),t);
+ const scale=mix(1.23,1,t),r=43*u*size*scale;
+ const slide=k.yaw==null?0:Math.max(0,r-8*u+dx*cs(yaw)+dy*sn(yaw));
+ const cx=x+slide*cs(yaw),cy=y+slide*sn(yaw)*.835;
+ return {x:cx,y:cy,yaw,pitch:-.125*(1-t),scale,amount:k.amount,edge:[cx-cs(yaw)*r,cy-sn(yaw)*r*.835]}
+}
+function sweepScoop(d){
+ const k=d.scoop,[tx,ty]=point('tray'),x=k.x??d.sx,y=k.y??d.sy;
+ const steps=Math.min(96,Math.ceil(len(d.x-x,d.y-y)/(5*u)));
+ for(let j=1;j<=steps;j++){
+  const q=scoopPose({...d,x:mix(x,d.x,j/steps),y:mix(y,d.y,j/steps)});
+  const gap=len((q.edge[0]-tx)/u,(q.edge[1]-ty)/u*1.28);
+  if(gap<20){k.yaw=q.yaw;k.amount=Math.max(k.amount,cl((20-gap)/29,0,.67))}
+ }
+ k.x=d.x;k.y=d.y
 }
 function dragSpot(d,x,y){if(arranging&&fine){x=mix(d.sx,x,.1);y=mix(d.sy,y,.1)}return dropAt(x-d.offset[0],y-d.offset[1])}
 c.onpointerdown=e=>{
@@ -852,8 +926,7 @@ c.onpointermove=e=>{
  if(d.initialGrain)d.path+=len(e.clientX-d.x,e.clientY-d.y);
  d.x=e.clientX;d.y=e.clientY;let dx=d.x-d.sx,dy=d.y-d.sy;if(!d.moved&&len(dx,dy)<(arranging&&d.id?.1:6))return;d.moved=true;
  if(d.scoop){
-  const q=scoopPose(d),[tx,ty]=point('tray'),gap=len((q.edge[0]-tx)/u,(q.edge[1]-ty)/u*1.28);
-  if(gap<20)d.scoop.amount=Math.max(d.scoop.amount,cl((20-gap)/29,0,.67));draw();return
+  sweepScoop(d);draw();return
  }
  if(s.step===11&&d.action){
   const lift=Math.max(0,-dy/u/100)+f().roll;
@@ -893,11 +966,11 @@ c.onpointerup=e=>{
   else if(Math.abs(dx)>28)f().folds=cl(f().folds+1,0,6);
   save();ui();return
  }
- if(d.scoop&&d.scoop.amount>.16){f().scooped=f().fill=cl(d.scoop.amount,.16,.67);s.step++;s.p=0;save();ui();return}
+ if(d.scoop&&d.scoop.amount>.16){motion={k:'book',step:-2,time:performance.now(),pose:scoopPose(d),duration:310};f().scooped=f().fill=cl(d.scoop.amount,.16,.67);s.step++;s.p=0;save();ui();return}
  if(d.transport){
   if(d.scoop&&target()==='tray'&&hit(x,y)==='tray'){draw();return}
   if(held()&&hit(x,y)===mode()){if(s.step===13){f().top=1;f().fill=cl(f().fill+.12,0,1)}finish([x,y]);return}
-  if(d.action&&s.step===8&&Math.abs(dy)>19){f().fill=cl(f().fill-dy*.005,.15,1);save();ui();return}
+  if(d.action&&s.step===8&&Math.abs(dy)>19){f().scooped=f().fill=cl(f().fill-dy*.005,.15,1);save();ui();return}
   if(!d.action&&surfaceAt(x,y)&&!hit(x,y)){
    s.pos[s.held]=dragSpot(d,x,y);return clear()
   }
