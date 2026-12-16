@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="studio76-build" content="studio76-v7backroll"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="studio76-build" content="studio76-v8update"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#121c21;color:#fff9df;font:15px system-ui,-apple-system,sans-serif}#room{position:fixed;inset:0;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}canvas{width:100%;height:100%;display:block;cursor:grab}header,footer{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;pointer-events:none;padding:12px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left))}header{top:0;padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(#10181af7,transparent)}header b{font:italic 900 24px Georgia;letter-spacing:-1.2px;text-shadow:1px 2px #112}header span{margin-left:auto;font-weight:850;color:#d9fa82;white-space:nowrap}button{background:#23322e;color:#fcf4d9;border:1px solid #fce8b646;border-radius:12px;font:inherit;font-weight:700;padding:11px 13px;touch-action:manipulation;cursor:pointer;pointer-events:auto}header button{font-size:24px;line-height:1;width:45px;height:45px;padding:0}footer{bottom:0;padding-bottom:max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#101818ed 38%);padding-top:40px}footer div{flex:1}small{color:#d6f986;font:700 13px monospace;letter-spacing:1px}#hint{display:block;font-size:clamp(14px,4.1vw,19px);margin-top:4px;line-height:1.35;text-shadow:0 1px 4px #000}#drop{background:#e7fa9f;color:#193127}#toast{pointer-events:none;position:absolute;top:calc(env(safe-area-inset-top) + 65px);left:50%;transform:translateX(-50%);max-width:94%;width:max-content;background:#102523de;padding:8px 14px;border-radius:16px}#toast:empty{display:none}dialog{background:#162823;color:#f6ead3;border:1px solid #f0db9a50;width:min(90vw,410px);max-height:83dvh;border-radius:20px;padding:20px}dialog::backdrop{background:#071311ae}dialog h2{font-size:19px;margin:0 0 10px}dialog button{width:100%;margin-top:8px}p{line-height:1.55;font-size:14px}#status{color:#d4ec80}#close{background:#caf177;color:#122a20}button:disabled{opacity:.5}#receipt{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);width:min(85%,350px);background:#fff2cf;color:#332921;box-shadow:0 6px 18px #0005;padding:16px;border-radius:3px}#receipt h2{margin:0;font:900 30px Georgia}#receipt button{width:100%}#receipt p{margin:8px 0}#receipt strong{float:right;color:#25634a;font:800 24px Georgia}#err{position:absolute;top:65px;width:100%;text-align:center;background:#6d2618;font-size:14px;pointer-events:none}
 @media (max-height:480px){header,footer{padding-top:5px;padding-bottom:6px}#receipt{bottom:6%;padding:10px}#receipt p{margin:4px 0}header b{font-size:21px}#toast{top:52px}#hint{font-size:14px}}
@@ -9,7 +9,7 @@
 <article id="receipt" hidden><strong id="pay"></strong><h2 id="grade"></h2><p id="remark"></p><p id="detail"></p><button id="next">次の依頼</button></article></main>
 <dialog id="settings"><h2>セーブ・ホーム画面</h2><p>机の余白をスワイプで見回す。物をタップで手に取り、そのままスワイプで使う。机の上で物を直接ドラッグすると移動。「整頓」なら進み具合を保ったまま元の配置に戻る。</p>
 <p>ヒントをオフにしても作業はそのまま。クラッチは最初から準備できます。手に取って横スワイプで折り目を足せます。</p><p>iPhone：Safariの共有 → ホーム画面に追加 →「ウェブアプリとして開く」をオンにして追加。</p>
-<p>自動セーブはこの端末内のみ。Safariとホーム画面で続きが出ない時は、元の画面で書き出してから読み込んでね。</p><p id="status"></p><button id="backup">セーブを書き出す</button><button id="restore">セーブを読み込む</button><input hidden id="file" type="file" accept="application/json,.json"><button id="guide" aria-pressed="true">ヒント：ON</button><button id="close">机に戻る</button></dialog>
+<p>自動セーブはこの端末内のみ。Safariとホーム画面で続きが出ない時は、元の画面で書き出してから読み込んでね。</p><p id="status"></p><button id="backup">セーブを書き出す</button><button id="restore">セーブを読み込む</button><input hidden id="file" type="file" accept="application/json,.json"><button id="guide" aria-pressed="true">ヒント：ON</button><button id="appUpdate">最新版に更新</button><p id="updateStatus" role="status" hidden></p><button id="close">机に戻る</button></dialog>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),c=$('desk'),g=c.getContext('2d'),PI=Math.PI,TAU=2*PI,cl=(v,a,b)=>Math.max(a,Math.min(v,b)),len=Math.hypot,
@@ -41,7 +41,7 @@ function fresh(coins=0,no=0){return {v:3,coins,no,step:0,held:'',pos:JSON.parse(
 let s=fresh(),W,H,u,X,Y,drag=null,hand=null,shake=0,timer,disabled=false;
 function valid(v){let n=(x,a,b)=>Number.isFinite(x)&&a<=x&&x<=b,integer=(x,a,b)=>Number.isSafeInteger(x)&&n(x,a,b),pair=(x,a,b)=>Array.isArray(x)&&x.length===2&&n(x[0],-a,a)&&n(x[1],-b,b);
  return v?.v===3&&(v.paperReverse===undefined||typeof v.paperReverse==='boolean')&&(v.trim===undefined||n(v.trim,0,1))&&(v.grinderAngle===undefined||n(v.grinderAngle,-PI,PI))&&(v.jointAngle===undefined||n(v.jointAngle,-PI,PI))&&validCraft(v.craft)&&integer(v.coins,0,9e15)&&integer(v.no,0,1e9)&&integer(v.step,0,count)&&(!v.held&&v.held===''||keys.includes(v.held))&&keys.every(k=>pair(v.pos?.[k],145,145))&&pair(v.pan,116,94)&&n(v.p,0,3)&&Array.isArray(v.quality)&&v.quality.length===3&&v.quality.every(x=>n(x,0,100))&&integer(v.last,0,500)}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(s));$('err').textContent='';$('status').textContent='端末に保存済み'}catch{$('status').textContent=$('err').textContent='自動保存できません。ファイルに書き出してください。'}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(s));$('err').textContent='';$('status').textContent='端末に保存済み';return true}catch{$('status').textContent=$('err').textContent='自動保存できません。ファイルに書き出してください。';return false}}
 function legacy(s){
  const num=(v,lo,hi)=>Number.isFinite(v)&&v>=lo&&v<=hi, int=(v,lo,hi)=>Number.isSafeInteger(v)&&num(v,lo,hi);
  if(!s||s.v!==1||!valid(fresh(s.coins,s.no))||!int(s.coins,0,Number.MAX_SAFE_INTEGER-500)||!int(s.no,0,999999999)||!int(s.step,0,3)||!num(s.angle,-1e10,1e10)||!num(s.turn,0,576)||!num(s.errors,0,1e10)||![100,120,85,110].includes(s.goal)||!num(s.sel,0,100)||!Array.isArray(s.bins)||s.bins.length!==5||!s.bins.every(v=>int(v,0,5))||!Array.isArray(s.roll)||s.roll.length>3||!s.roll.every(v=>num(v,0,100)))return false;
@@ -555,5 +555,52 @@ for(let t of ['gesturestart','gesturechange','gestureend','dblclick','contextmen
 for(let t of ['touchstart','touchmove'])$('room').addEventListener(t,e=>{if(e.touches.length>1){e.preventDefault();cancel()}},{passive:false});
 addEventListener('resize',resize);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden){cancel();save()}else draw()});
 resize();ui();save();if(!s.step&&!s.held)flash('机の余白をスワイプで見回す');
-if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+const appMarker='meta[name="studio76-build"]',appVersion=document.querySelector(appMarker).content;
+const swApi=/^https?:$/.test(location.protocol)?navigator.serviceWorker:null;
+const install=swApi?swApi.register('./sw.js',{updateViaCache:'none'}).catch(()=>null):Promise.resolve(null);
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+let updating=false;
+async function activeBuild(controller){
+ if(!controller)return '';
+ const ch=new MessageChannel();
+ try{return await Promise.race([new Promise(resolve=>{ch.port1.onmessage=e=>resolve(e.data);controller.postMessage('studio76:build',[ch.port2])}),pause(270).then(()=> '')])}
+ catch{return ''}finally{ch.port1.close()}
+}
+$('appUpdate').onclick=async()=>{
+ if(updating)return;
+ const button=$('appUpdate'),status=$('updateStatus');
+ status.hidden=false;
+ if(!save()){status.textContent='セーブできないので更新していません。先にセーブを書き出してください。';return}
+ updating=true;button.disabled=true;status.textContent='最新版を確認中…';
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),6500);
+ try{
+  const probe=new URL('./index.html',location.href);probe.searchParams.set('_studio_check',Date.now());
+  const r=await fetch(probe,{cache:'no-store',signal:abort.signal,redirect:'error'});
+  if(!r.ok)throw Error('version check');
+  const fresh=new DOMParser().parseFromString(await r.text(),'text/html').querySelector(appMarker)?.content;
+  if(!fresh||!/^studio76-v[\w-]+$/.test(fresh))throw Error('invalid build');
+  clearTimeout(timer);
+  status.textContent='更新の準備中…';
+  const reg=await Promise.race([install,pause(3000).then(()=>null)]);
+  if(reg||swApi?.controller){
+   if(!reg)throw Error('worker unavailable');
+   if(await activeBuild(swApi.controller)!==fresh){
+    reg.update().catch(()=>{});
+    const limit=Date.now()+8500;
+    let ready=false;
+    while(Date.now()<limit){
+     if(await activeBuild(swApi.controller)===fresh){ready=true;break}
+     await pause(160);
+    }
+    if(!ready)throw Error('version not active');
+   }
+  }
+  if(fresh===appVersion){status.textContent='すでに最新版です。';return}
+  if(!save()){status.textContent='セーブできないので更新していません。';return}
+  status.textContent='最新版を開いています…';
+  location.reload();
+ }catch{
+  status.textContent='更新できませんでした。通信が安定してからもう一度お試しください。作業は保存済みです。';
+ }finally{clearTimeout(timer);updating=false;button.disabled=false}
+};
 </script></html>
