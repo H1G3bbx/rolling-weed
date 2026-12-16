@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v19vis"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v20desk"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#121c21;color:#fff9df;font:15px system-ui,-apple-system,sans-serif}#room{position:fixed;inset:0;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}canvas{width:100%;height:100%;display:block;cursor:grab}header,footer{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;pointer-events:none;padding:12px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left))}header{top:0;padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(#10181af7,transparent)}header b{font:italic 900 24px Georgia;letter-spacing:-1.2px;text-shadow:1px 2px #112}header span{margin-left:auto;font-weight:850;color:#d9fa82;white-space:nowrap}button{background:#23322e;color:#fcf4d9;border:1px solid #fce8b646;border-radius:12px;font:inherit;font-weight:700;padding:11px 13px;touch-action:manipulation;cursor:pointer;pointer-events:auto}header button{font-size:24px;line-height:1;width:45px;height:45px;padding:0}footer{bottom:0;padding-bottom:max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#101818ed 28%);padding-top:10px}footer div{flex:1}small{color:#d6f986;font:700 13px monospace;letter-spacing:1px}#hint{display:block;font-size:clamp(14px,4.1vw,19px);margin-top:4px;line-height:1.35;text-shadow:0 1px 4px #000}#drop{background:#e7fa9f;color:#193127}#toast{pointer-events:none;position:absolute;top:calc(env(safe-area-inset-top) + 65px);left:50%;transform:translateX(-50%);max-width:94%;width:max-content;background:#102523de;padding:8px 14px;border-radius:16px}#toast:empty{display:none}dialog{background:#162823;color:#f6ead3;border:1px solid #f0db9a50;width:min(90vw,410px);max-height:83dvh;border-radius:20px;padding:20px}dialog::backdrop{background:#071311ae}dialog h2{font-size:19px;margin:0 0 10px}dialog button{width:100%;margin-top:8px}p{line-height:1.55;font-size:14px}#status{color:#d4ec80}#close{background:#caf177;color:#122a20}button:disabled{opacity:.5}#receipt{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);width:min(85%,350px);background:#fff2cf;color:#332921;box-shadow:0 6px 18px #0005;padding:16px;border-radius:3px}#receipt h2{margin:0;font:900 30px Georgia}#receipt button{width:100%}#receipt p{margin:8px 0}#receipt strong{float:right;color:#25634a;font:800 24px Georgia}#err{position:absolute;top:65px;width:100%;text-align:center;background:#6d2618;font-size:14px;pointer-events:none}
 @media (max-height:480px){header,footer{padding-top:5px;padding-bottom:6px}#receipt{bottom:6%;padding:10px}#receipt p{margin:4px 0}header b{font-size:21px}#toast{top:52px}#hint{font-size:14px}}
@@ -275,7 +275,8 @@ function dropAt(x,y){
  const a=(x-X)/u-s.pan[0],b=(y-Y)/u-s.pan[1],z=cl(b/(.835+.55*b/760),-126,125);
  return [cl(a*(1-.55*z/760),-144,144),z]
 }
-function grip(){if(s.step===2&&s.held==='mill')return point('mill');return [X+5*u,Y+Math.min(183*u,H*.253,H-Y-Math.max(s.held==='tip'&&!f().tip?158:128,85*u))]}
+// With no hands rendered, the paper stays on the work surface through its gestures.
+function grip(){if(s.held==='paper')return project(0,39,2);if(s.step===2&&s.held==='mill')return point('mill');return [X+5*u,Y+Math.min(183*u,H*.253,H-Y-Math.max(s.held==='tip'&&!f().tip?158:128,85*u))]}
 function visible(k){return k==='bud'?s.step===2:k==='paper'?s.step>=7:k==='tip'?s.step<10:true}
 function desk(){
  let im=art.room,edge=project(0,-228)[1],w=W+90*u,x=(W-w)/2+s.pan[0]*u*.38;
@@ -353,6 +354,7 @@ function fluff(P,fill,press=0){
  }
 }
 let rollVisual=0,flipAnim=0;
+const rollDelta=dy=>dy<-16?-dy/100:0;
 function needsTrim(){return s.step===15&&s.paperReverse&&s.trim<1}
 // One stable set of fragments. Only the projection changes on transfer.
 function particles(){
@@ -626,7 +628,7 @@ function render(now){
  if(m&&phase===1)motion=null;
  const planted=h==='mill'&&s.step===2;
  if(s.step===11&&held()){
-  const dp=drag?.action?cl((drag.sy-drag.y)/(u*156),0,.46):0,wanted=cl(f().roll+dp,0,.98);
+  const dp=drag?.action?rollDelta((drag.y-drag.sy)/u):0,wanted=cl(f().roll+dp,0,.98);
   if(Math.abs(wanted-rollVisual)>.003){rollVisual=mix(rollVisual,wanted,.12);draw()}else rollVisual=wanted;
  }else rollVisual=0;
  const moving=planted?'':motion?.k||h,carry=drag?.moved&&!drag.action&&!drag.transport&&drag.id&&drag.id!=='boss'?drag.id:'';
@@ -698,14 +700,17 @@ function render(now){
   const [mx,my]=point('mill'),p=move?cl((move.y-move.sy)/(u*50),0,1):0;
   const [lx,ly]=point('bud');
   if(p>0){g.save();g.translate(mix(lx,mx,p),mix(ly,my-9*u,p));g.scale(u,u);bud(0,0,6);g.restore()}
- }else if(item)tool(item,x,y,z,tilt);
+ }else if(item){
+  if(item==='paper'&&!motion&&!drag?.transport)oval(x,y+8*u,(s.king?89:74)*u,14*u,'#12090244');
+  tool(item,x,y,z,tilt)
+ }
  if(drag?.action||drag?.transport){
   const {x:px,y:py}=drag;
   g.beginPath();g.arc(px,py,21,0,TAU);g.strokeStyle='#efffc49e';g.lineWidth=2;g.stroke();
   oval(px,py,3,3,'#eeffbc')
  }
  if(held()&&s.step<count&&s.p>0){
-  const frac=s.p/active()[4];box(X-43*u,y+58*u,86*u,5*u,2*u,'#0e1718');box(X-43*u,y+58*u,86*frac*u,5*u,2*u,'#d7f685')
+  const frac=s.p/active()[4],px=h==='paper'?grip()[0]:X,py=y+(h==='paper'?32:58)*u;box(px-43*u,py,86*u,5*u,2*u,'#0e1718');box(px-43*u,py,86*frac*u,5*u,2*u,'#d7f685')
  }
 }
 let showGuide=true;try{showGuide=localStorage.getItem('rw76.guide')!=='off'}catch{}
@@ -981,13 +986,13 @@ c.onpointerup=e=>{
   if(d.path+len(x-d.x,y-d.y)<=1.08*len(x-d.sx,y-d.sy))Object.assign(f(),d.initialGrain);
   commitCraft();finish([x,y]);return
  }
- if(s.step===11&&d.action&&dy<-16){
-  if(-dy>184||f().roll-dy/100>2.4){
+ if(s.step===11&&d.action&&rollDelta(dy)>0){
+  if(-dy>184||f().roll+rollDelta(dy)>2.4){
    Object.assign(f(),{roll:0,lean:0,style:0,slip:0,tear:1});s.p=rollVisual=0;
    save();ui();flash('紙が破れた！ 素材はそのまま、巻き直し');return
   }
   f().slip=cl((f().slip||0)+Math.max(0,(Math.abs(dx)-.25*Math.abs(dy))/54),0,1);
-  f().roll=cl(f().roll-dy/100,0,4);f().lean=cl(f().lean*.45+cl(dx/55,-1,1)*.55,-1,1);f().style=cl(f().style*.4+cl(Math.abs(dx)/47,0,1)*.6,0,1);s.p=cl(f().roll,0,1);save();ui();return}
+  f().roll=cl(f().roll+rollDelta(dy),0,4);f().lean=cl(f().lean*.45+cl(dx/55,-1,1)*.55,-1,1);f().style=cl(f().style*.4+cl(Math.abs(dx)/47,0,1)*.6,0,1);s.p=cl(f().roll,0,1);save();ui();return}
  if(s.step===15&&d.action){
   if(needsTrim()&&Math.abs(dx)>20&&Math.abs(dx)>Math.abs(dy)){s.trim=cl(s.trim+Math.abs(dx)/82,0,1);if(s.trim===1)flash('余り紙を外した')}
   save();ui();return
