@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v10touch"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v11target"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#121c21;color:#fff9df;font:15px system-ui,-apple-system,sans-serif}#room{position:fixed;inset:0;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}canvas{width:100%;height:100%;display:block;cursor:grab}header,footer{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;pointer-events:none;padding:12px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left))}header{top:0;padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(#10181af7,transparent)}header b{font:italic 900 24px Georgia;letter-spacing:-1.2px;text-shadow:1px 2px #112}header span{margin-left:auto;font-weight:850;color:#d9fa82;white-space:nowrap}button{background:#23322e;color:#fcf4d9;border:1px solid #fce8b646;border-radius:12px;font:inherit;font-weight:700;padding:11px 13px;touch-action:manipulation;cursor:pointer;pointer-events:auto}header button{font-size:24px;line-height:1;width:45px;height:45px;padding:0}footer{bottom:0;padding-bottom:max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#101818ed 38%);padding-top:40px}footer div{flex:1}small{color:#d6f986;font:700 13px monospace;letter-spacing:1px}#hint{display:block;font-size:clamp(14px,4.1vw,19px);margin-top:4px;line-height:1.35;text-shadow:0 1px 4px #000}#drop{background:#e7fa9f;color:#193127}#toast{pointer-events:none;position:absolute;top:calc(env(safe-area-inset-top) + 65px);left:50%;transform:translateX(-50%);max-width:94%;width:max-content;background:#102523de;padding:8px 14px;border-radius:16px}#toast:empty{display:none}dialog{background:#162823;color:#f6ead3;border:1px solid #f0db9a50;width:min(90vw,410px);max-height:83dvh;border-radius:20px;padding:20px}dialog::backdrop{background:#071311ae}dialog h2{font-size:19px;margin:0 0 10px}dialog button{width:100%;margin-top:8px}p{line-height:1.55;font-size:14px}#status{color:#d4ec80}#close{background:#caf177;color:#122a20}button:disabled{opacity:.5}#receipt{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);width:min(85%,350px);background:#fff2cf;color:#332921;box-shadow:0 6px 18px #0005;padding:16px;border-radius:3px}#receipt h2{margin:0;font:900 30px Georgia}#receipt button{width:100%}#receipt p{margin:8px 0}#receipt strong{float:right;color:#25634a;font:800 24px Georgia}#err{position:absolute;top:65px;width:100%;text-align:center;background:#6d2618;font-size:14px;pointer-events:none}
 @media (max-height:480px){header,footer{padding-top:5px;padding-bottom:6px}#receipt{bottom:6%;padding:10px}#receipt p{margin:4px 0}header b{font-size:21px}#toast{top:52px}#hint{font-size:14px}}
@@ -518,7 +518,7 @@ function finish(from){if(s.step===2||s.step===3)lidTween={open:s.step===3,start:
 }
 function hit(x,y){
  let order=arranging?keys.slice().sort((a,b)=>len(x-point(a)[0],y-point(a)[1])-len(x-point(b)[0],y-point(b)[1])):[target(),...keys.slice().reverse()].filter(Boolean);
- for(let k of order){if((!arranging&&k===s.held)||!visible(k))continue;let [a,b]=point(k),[w,h]=({bag:[42,48],tray:[48,48],mill:[45,44],bud:[24,24],tip:[31,23],book:[49,29],paper:[71,27],boss:[60,53]})[k];
+ for(let k of order){if((!arranging&&(k===s.held||(k==='bud'&&s.step===2&&s.held==='mill')))||!visible(k))continue;let [a,b]=point(k),[w,h]=({bag:[42,48],tray:[48,48],mill:[45,44],bud:[24,24],tip:[31,23],book:[49,29],paper:[71,27],boss:[60,53]})[k];
  if(Math.abs(x-a)<=Math.max(23,u*w)&&Math.abs(y-b)<=Math.max(23,u*h))return k}
  return ''
 }
@@ -536,23 +536,37 @@ function cancel(){const changed=drag?.action&&drag.moved&&(s.step===3||s.step===
 function dragSpot(d,x,y){if(arranging&&fine){x=mix(d.sx,x,.1);y=mix(d.sy,y,.1)}return dropAt(x-d.offset[0],y-d.offset[1])}
 c.onpointerdown=e=>{
  if(s.step===count||!e.isPrimary||drag)return;motion=lidTween=null;e.preventDefault();c.setPointerCapture(e.pointerId);
- let x=e.clientX,y=e.clientY,[a,b]=grip(),onGrip=!arranging&&s.held&&Math.abs(x-a)<Math.max(91*u,s.held==="paper"?99*u:0,24)&&Math.abs(y-b)<Math.max(68*u,24),id=onGrip?'':hit(x,y);
+ const x=e.clientX,y=e.clientY,[a,b]=grip(),dx=(x-a)/u,dy=(y-b)/u;
+ // Prioritize the actual foreground shape, not the whole forgiving gesture halo.
+ const under=hit(x,y), planted=s.step===2&&s.held==='mill';
+ const [rx,ry]=({mill:[47,49],tip:[39,26],book:[62,31],paper:[97,37],bud:[26,25],tray:[67,60],bag:[48,63]})[s.held]||[1,1];
+ const solid=s.held==='mill'?(dx/rx)**2+(dy/ry)**2<=1:Math.abs(dx)<=rx&&Math.abs(dy)<=ry;
+ const onGrip=!arranging&&s.held&&(solid||(planted&&Math.abs(dx)<91&&Math.abs(dy)<68)||(!under&&Math.abs(dx)<Math.max(91,rx)&&Math.abs(dy)<68));
+ const id=onGrip?'':under;
  if(arranging&&id){selected=id;ui()}
  let action=!arranging&&(tipWork()||held()&&(!names[mode()]||s.step===8))&&(onGrip||s.step===2&&id==='bud'||(!id&&Math.abs(x-a)<120*u&&Math.abs(y-b)<86*u));
  const p=id&&id!=='boss'?point(id):[x,y];
- drag={x,y,sx:x,sy:y,offset:[x-p[0],y-p[1]],id,action,transport:onGrip&&held()&&!!names[mode()],ptr:e.pointerId,pan:s.pan.slice(),time:e.timeStamp,phase:s.step,r:Math.atan2(y-b,x-a),spin:0,back:0}
+ drag={x,y,sx:x,sy:y,offset:[x-p[0],y-p[1]],id,action,transport:onGrip&&held()&&!!names[mode()],ptr:e.pointerId,pan:s.pan.slice(),time:e.timeStamp,phase:s.step,r:len(dx,dy)>9?Math.atan2(dy,dx):null,spin:0,back:0,path:0}
+ if(action&&held()&&s.step===3){
+  const {grind,switches,dir}=f();drag.initialGrain={grind,switches,dir}
+ }
 };
 c.onpointermove=e=>{
  let d=drag;if(!d||e.pointerId!==d.ptr)return;
+ if(d.initialGrain)d.path+=len(e.clientX-d.x,e.clientY-d.y);
  d.x=e.clientX;d.y=e.clientY;let dx=d.x-d.sx,dy=d.y-d.sy;if(!d.moved&&len(dx,dy)<(arranging&&d.id?.1:6))return;d.moved=true;
  if(d.action&&(mode()==='spin'||tipWork())){
- let [x,y]=grip(),r=Math.atan2(d.y-y,d.x-x),dr=Math.atan2(Math.sin(r-d.r),Math.cos(r-d.r));d.r=r;
- if(len(d.x-x,d.y-y)>9*u){if(s.step===3)s.grinderAngle=Math.atan2(sn(s.grinderAngle+dr),cs(s.grinderAngle+dr));else if(s.step===15)s.jointAngle=Math.atan2(sn(s.jointAngle+dr),cs(s.jointAngle+dr));d.spin+=Math.abs(dr);
+ const [x,y]=grip(),r=Math.atan2(d.y-y,d.x-x);
+ // A radial swipe has no rotation. Ignore chords that cross the pivot.
+ const dr=d.r==null?0:Math.atan2(Math.sin(r-d.r),Math.cos(r-d.r));
+ d.r=len(d.x-x,d.y-y)>9*u?r:null;
+ if(d.r===null||Math.abs(dr)<.0001||Math.abs(dr)>PI*.75){draw();return}
+ if(s.step===3&&held())s.grinderAngle=Math.atan2(sn(s.grinderAngle+dr),cs(s.grinderAngle+dr));else if(s.step===15)s.jointAngle=Math.atan2(sn(s.jointAngle+dr),cs(s.jointAngle+dr));d.spin+=Math.abs(dr);
  if(s.step===3&&held()){const dir=Math.sign(dr);if(Math.abs(dr)>.045&&dir!==f().dir){if(f().dir)f().switches=cl(f().switches+1,0,100);f().dir=dir}f().grind=cl(f().grind+Math.abs(dr)/TAU,0,20);s.p=grain();const size=sizeName();if(d.liveGrain!==size){d.liveGrain=size;$('hint').textContent=showGuide?'好きなだけ回す → トレーへ / 粒：'+size:'粒：'+size}draw();return}
  if(tipWork()){draw();return}
  if(d.dir&&Math.sign(dr)!==d.dir)d.back+=Math.abs(dr);if(Math.abs(dr)>.01)d.dir=Math.sign(dr);
  let goal=s.step===3?TAU*1.5:PI*1.22;s.p=Math.min(1,s.p+Math.abs(dr)/goal);
- if(s.step===15){s.p=Math.min(.98,s.p);draw();return}}}
+ if(s.step===15){s.p=Math.min(.98,s.p);draw();return}}
  else if(!d.action&&!d.id&&!d.transport){s.pan=[cl(d.pan[0]+dx/u,-116,116),cl(d.pan[1]+dy/u,-94,94)]}
  draw()
 };
@@ -573,7 +587,11 @@ c.onpointerup=e=>{
   if(s.step===8&&Math.abs(dy)>19){f().fill=cl(f().fill-dy*.005,.15,1);save();ui();return}
   draw();return
  }
- if(s.step===3&&d.action&&hit(x,y)==='tray'){commitCraft();finish([x,y]);return}
+ if(s.step===3&&d.initialGrain&&hit(x,y)==='tray'){
+  // A direct transfer should give the same result as a tap, even from the rim.
+  if(d.path+len(x-d.x,y-d.y)<=1.08*len(x-d.sx,y-d.sy))Object.assign(f(),d.initialGrain);
+  commitCraft();finish([x,y]);return
+ }
  if(s.step===11&&d.action&&dy<-16){f().roll=cl(f().roll-dy/100,0,4);f().lean=cl(f().lean*.45+cl(dx/55,-1,1)*.55,-1,1);f().style=cl(f().style*.4+cl(Math.abs(dx)/47,0,1)*.6,0,1);s.p=cl(f().roll,0,1);save();ui();return}
  if(s.step===15&&d.action){
   if(needsTrim()&&Math.abs(dx)>20&&Math.abs(dx)>Math.abs(dy)){s.trim=cl(s.trim+Math.abs(dx)/82,0,1);if(s.trim===1)flash('余り紙を外した')}
