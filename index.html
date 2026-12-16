@@ -1,11 +1,12 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="studio76-build" content="studio76-v2"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0b1716;color:#fff2cf;font:15px system-ui,sans-serif;user-select:none;-webkit-user-select:none}main{margin:auto;max-width:490px;padding: max(12px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at top,#254139,transparent 65%);min-height:100svh}header,section,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}header{padding:6px 0 16px}strong{font:italic 900 clamp(24px,7vw,33px) Georgia;letter-spacing:-1.5px}small,label{display:block;font:bold 11px monospace;letter-spacing:2px;color:#ffc16b}b{color:#e3fd84}section{border-block:1px solid #ffda9740;padding:8px 0;justify-content:start}svg{width:56px;flex:none}p{margin:4px 0;font-size:14px}nav{margin:14px 0 10px;font-size:13px}nav span{flex:1;padding:6px 0;text-align:center;border-bottom:3px solid #698072;color:#abc3b6}nav .on{color:#e3fd84;border-color:currentColor;font-weight:800}canvas{display:block;width:100%;aspect-ratio:400/335;touch-action:none;border-radius:20px;box-shadow:0 6px 12px #0006;cursor:grab}h2{font-size:20px;margin:12px 0 3px}#hint{color:#d5ddce;min-height:38px;font-size:13px}button{border:0;background:#29413b;color:#fff3da;border-radius:13px;font:bold 14px system-ui;padding:13px 14px;touch-action:manipulation}#go{background:#ddfa80;color:#152a1b;flex:1;font-size:16px}#go:disabled{background:#354a42;color:#97aa9d}footer{margin-top:8px}button:active{transform:translateY(2px)}#cash{text-align:right;font-size:18px}.keys{font-size:11px;text-align:center;color:#a2b6aa;margin-top:14px}@media(pointer:coarse){.keys{display:none}}@media(max-height:680px){header{padding:0 0 5px}section{padding:3px 0}svg{width:42px}nav{margin:4px 0}canvas{width:min(100%,46svh * 1.19);margin:auto}h2{margin:6px 0 0}}
+#play{touch-action:pan-y;-webkit-touch-callout:none}details{padding:12px 0;color:#e4ebdb;user-select:text;-webkit-user-select:text}summary{cursor:pointer;padding:4px 0}#settings button{margin:4px 0}#saveStatus{min-height:20px}#panelText{font-size:13px;margin:8px 0}
 </style><main><header><div><small>STUDIO 76 / NIGHT SHIFT</small><strong>Rolling Weed</strong></div><div id="cash"><small>WALLET</small><b id="wallet">0 CR</b></div></header>
 <section><svg viewBox="0 0 80 80" aria-label="上司 DJ PALM"><circle cx="40" cy="40" r="39" fill="#f29b58"/><path fill="#273433" d="M7 65Q37 38 73 65Q42 94 7 65"/><path fill="#8c482e" d="M18 27Q12 63 40 66Q67 63 62 26Z"/><path fill="#261d1e" d="M18 39Q39 70 62 39Q64 70 40 70Q17 70 18 39"/><path fill="#3e8178" d="M15 27Q13 4 39 4T65 27"/><path stroke="#def982" stroke-width="8" d="M12 25H68"/><path stroke="#ffcf65" stroke-width="2" fill="#151b29" d="M16 32H64L61 43Q45 50 41 35H39Q35 50 19 43Z"/><path stroke="#fff0bb" stroke-width="3" fill="none" d="M32 53Q42 58 50 51"/><circle cx="64" cy="46" r="3" fill="gold"/></svg><div><label id="job"></label><p id="talk"></p></div></section>
-<nav><span>01 砕く</span><span>02 配分</span><span>03 巻く</span><span>04 査定</span></nav>
+<div id="play"><nav><span>01 砕く</span><span>02 配分</span><span>03 巻く</span><span>04 査定</span></nav>
 <canvas id="tray" width="800" height="670" aria-label="作業台"></canvas>
-<h2 id="title"></h2><p id="hint"></p><footer><button id="reset">やり直す</button><button id="go"></button></footer><div class="keys">回転 ← → ／ 配分 1〜5 ／ 巻く Space ／ 決定 Enter</div></main>
+<h2 id="title"></h2><p id="hint"></p><footer><button id="reset">やり直す</button><button id="go"></button></footer></div><details id="settings"><summary>セーブ・ホーム画面</summary><p id="panelText">iPhone：Safariの共有メニュー →「ホーム画面に追加」。Safariとホーム画面版でセーブが別の場合は、ここから書き出して読み込めます。</p><button id="backup">セーブを書き出す</button> <button id="restore">セーブを読み込む</button><input id="selectSave" type="file" accept=".json,application/json" hidden><p id="saveStatus" role="status"></p></details><div class="keys">回転 ← → ／ 配分 1〜5 ／ 巻く Space ／ 決定 Enter</div></main>
 <script>
 const $=id=>document.getElementById(id),c=$('tray'),g=c.getContext('2d'),go=$('go'),pi=Math.PI,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));g.scale(2,2)
 let step,angle,turn,errors,bins,roll,drag,score,price,stars,coins=0,no=0,goal,sel,focus,ac
@@ -47,14 +48,14 @@ box(33,25,334,285,5,cream);txt('STUDIO 76     •     QUALITY CHECK',200,57,13,i
 g.save();g.translate(200,101);g.rotate(-.08);for(let i=0;i<5;i++){let h=15+bins[i]*4+Math.abs(roll[Math.floor(i*.59)]-(sel-9+[0,-12,9][Math.floor(i*.59)]))*.08;box(-132+52*i,-h/2,54,h,3,grad(0,-h/2,0,h/2,paper))}box(-132,-12,44,24,3,'#c88e50');box(-94,-12,4,24,1,ink);g.restore()
 txt(stars+'   '+score+'点',200,163,30,ink);txt('粒度 '+grades[0]+'   配分 '+grades[1]+'   巻き '+grades[2],200,194,15,ink);box(57,212,286,1,0,'#98785a');txt('納品単価',200,240,14,ink);txt('+'+price+' CR',200,282,35,'#21644c')
 }}
-let grades
+let grades,dirty=false,pending=0,loading=true
 function ui(){let left=15-bins.reduce((a,b)=>a+b)
 $('wallet').textContent=coins+' CR';$('job').textContent='DJ PALM   /   #'+String(no+(step===3?0:1)).padStart(3,'0')
 $('talk').textContent=step===3?(score>=90?'最高だ。次のセッションも頼むぜ。':score>=70?'いいね。もう少しで看板商品だな。':'今のはデモだな。次は丁寧にいこう。'):'ジョイントを1本。今日は'+goal+'%のビートで。'
 document.querySelectorAll('nav span').forEach((v,i)=>v.className=i===step?'on':'')
 $('title').textContent=['グラインダーを回す','紙の上に配る','3か所を巻き上げる','納品完了'][step]
 $('hint').textContent=['外周を時計回りになぞり、黄緑の帯で止めよう。逆回転や急な動きは減点。タップでも回せる。','5列をタップして各列3を狙おう。5の次は0。残りを使い切ったら次へ。','作業台を上にスワイプ。白い丸が黄緑の帯に入ったら離す。下に戻して調節もできる。','最も伸ばせるのは「'+['粒度','配分','巻き'][grades?.indexOf(Math.min(...(grades||[])))]+'」。次の注文で腕を試そう。'][step]
-go.textContent=['紙に移す','巻きに進む','上司に納品','次の注文 →'][step];go.disabled=[turn<150,left!==0,roll.length<3,false][step];$('reset').textContent=step===3?'同じ条件で再挑戦':'やり直す';draw()}
+go.textContent=['紙に移す','巻きに進む','上司に納品','次の注文 →'][step];go.disabled=[turn<150,left!==0,roll.length<3,false][step];if(!loading)queueSave();$('reset').textContent=step===3?'同じ条件で再挑戦':'やり直す';draw()}
 function start(retry=false){if(!retry){goal=[100,120,85,110][no%4];sel=[60,72,48,64][no%4]}step=turn=errors=angle=focus=0;bins=[0,0,0,0,0];roll=[];drag=null;ui()}
 function spin(d,dt=50){angle+=d*pi/180;if(d<0||Math.abs(d)>Math.max(35,dt*1.7))errors+=Math.abs(d)*.12;turn=clamp(turn+d,0,576);ui()}
 function add(i){if(i<0||i>4)return;bins[i]=bins[i]>=5||bins.reduce((a,b)=>a+b)>=15?0:bins[i]+1;tone(330+i*50);ui()}
@@ -68,6 +69,36 @@ c.onpointerdown=e=>{if(drag)return;c.setPointerCapture(e.pointerId);drag=xy(e);i
 c.onpointermove=e=>{if(!drag||e.pointerId!==drag.id)return;let p=xy(e);if(step===0){let d=p.a-drag.a;if(!drag.moved&&Math.abs(d)<.025)return;if(Math.hypot(p.x-200,p.y-151)>32)spin(Math.atan2(Math.sin(d),Math.cos(d))*180/pi,p.t-drag.t);drag={...p,moved:true}}else if(step===2&&roll.length<3){focus=clamp((drag.y-p.y)*.72,0,100);draw()}}
 c.onpointerup=e=>{if(!drag||e.pointerId!==drag.id)return;if(step===0&&!drag.moved)spin(36);if(step===2&&focus>0)lock();drag=null}
 c.onpointercancel=()=>{drag=null;focus=0;draw()}
-document.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go.click()}else if(step===0&&['ArrowLeft','ArrowRight'].includes(e.key))spin(e.key==='ArrowRight'?18:-18);else if(step===1&&/^[1-5]$/.test(e.key))add(+e.key-1);else if(step===2&&e.code==='Space'){e.preventDefault();focus=Math.min(100,focus+4);draw()}}
-document.onkeyup=e=>{if(step===2&&e.code==='Space'&&focus>0)lock()};start()
+document.onkeydown=e=>{if(e.target.closest('#settings')||e.target.matches('button,input,textarea'))return;if(e.key==='Enter'){e.preventDefault();go.click()}else if(step===0&&['ArrowLeft','ArrowRight'].includes(e.key))spin(e.key==='ArrowRight'?18:-18);else if(step===1&&/^[1-5]$/.test(e.key))add(+e.key-1);else if(step===2&&e.code==='Space'){e.preventDefault();focus=Math.min(100,focus+4);draw()}}
+document.onkeyup=e=>{if(step===2&&e.code==='Space'&&focus>0)lock()};
+const KEY='rw76.v1',play=$('play');
+for(const name of ['gesturestart','gesturechange','gestureend'])play.addEventListener(name,e=>e.preventDefault(),{passive:false});
+for(const name of ['touchstart','touchmove'])play.addEventListener(name,e=>{if(e.touches.length>1){if(e.cancelable)e.preventDefault();drag=null;focus=0;draw()}},{passive:false});
+play.addEventListener('dblclick',e=>e.preventDefault());
+function snapshot(){return {v:1,coins,no,step,angle,turn,errors,bins:[...bins],roll:[...roll],goal,sel,score:step===3?score:null,price:step===3?price:null,stars:step===3?stars:null,grades:step===3?[...grades]:null}}
+function valid(s){
+ const num=(v,lo,hi)=>Number.isFinite(v)&&v>=lo&&v<=hi, int=(v,lo,hi)=>Number.isSafeInteger(v)&&num(v,lo,hi);
+ if(!s||s.v!==1||!int(s.coins,0,Number.MAX_SAFE_INTEGER-500)||!int(s.no,0,999999999)||!int(s.step,0,3)||!num(s.angle,-1e10,1e10)||!num(s.turn,0,576)||!num(s.errors,0,1e10)||![100,120,85,110].includes(s.goal)||!num(s.sel,0,100)||!Array.isArray(s.bins)||s.bins.length!==5||!s.bins.every(v=>int(v,0,5))||!Array.isArray(s.roll)||s.roll.length>3||!s.roll.every(v=>num(v,0,100)))return false;
+ const n=s.bins.reduce((a,b)=>a+b);
+ return n<=15&&(s.step<2||n===15)&&(s.step===2||s.step===3||s.roll.length===0)&&(s.step!==3||(s.no>0&&s.roll.length===3&&int(s.score,0,100)&&int(s.price,20,500)&&['S','A','B','C'].includes(s.stars)&&Array.isArray(s.grades)&&s.grades.length===3&&s.grades.every(v=>int(v,0,100))))
+}
+function applySave(s){({coins,no,step,angle,turn,errors,goal,sel,score,price,stars}=s);bins=[...s.bins];roll=[...s.roll];grades=s.grades?.slice();focus=0;drag=null;ui()}
+function saveNow(){clearTimeout(pending);if(!dirty)return true;try{localStorage.setItem(KEY,JSON.stringify(snapshot()));dirty=false;return true}catch{$('saveStatus').textContent='自動保存できません。この画面を閉じる前に書き出してください。';return false}}
+function queueSave(){dirty=true;clearTimeout(pending);pending=setTimeout(saveNow,180)}
+function flush(){saveNow()}
+addEventListener('pagehide',flush);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+play.addEventListener('pointerup',flush);
+go.addEventListener('click',flush);
+$('reset').addEventListener('click',flush);
+$('backup').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='rolling-weed-save.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000)};
+$('restore').onclick=()=>$('selectSave').click();
+$('selectSave').onchange=async e=>{const input=e.target,f=input.files[0];input.value='';if(!f)return;let s;
+ try{if(f.size>16384)throw Error();s=JSON.parse(await f.text());if(!valid(s))throw Error()}catch{$('saveStatus').textContent='読み込めません。現在のセーブは変更していません。';return}
+ if(!confirm('現在のセーブを選んだファイルで置き換えますか？'))return;
+ applySave(s);if(saveNow())$('saveStatus').textContent='セーブを読み込みました。'
+};
+try{const old=localStorage.getItem(KEY),saved=old&&JSON.parse(old);if(valid(saved))applySave(saved);else start()}catch{start();$('saveStatus').textContent='セーブを読み出せませんでした。'}
+loading=false;
+if(location.protocol==='https:'&&'serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{})}
 </script></html>
