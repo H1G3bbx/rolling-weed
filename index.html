@@ -1,19 +1,19 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="studio76-build" content="studio76-v8update"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="studio76-build" content="studio76-v9layout"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#121c21;color:#fff9df;font:15px system-ui,-apple-system,sans-serif}#room{position:fixed;inset:0;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}canvas{width:100%;height:100%;display:block;cursor:grab}header,footer{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;pointer-events:none;padding:12px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left))}header{top:0;padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(#10181af7,transparent)}header b{font:italic 900 24px Georgia;letter-spacing:-1.2px;text-shadow:1px 2px #112}header span{margin-left:auto;font-weight:850;color:#d9fa82;white-space:nowrap}button{background:#23322e;color:#fcf4d9;border:1px solid #fce8b646;border-radius:12px;font:inherit;font-weight:700;padding:11px 13px;touch-action:manipulation;cursor:pointer;pointer-events:auto}header button{font-size:24px;line-height:1;width:45px;height:45px;padding:0}footer{bottom:0;padding-bottom:max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#101818ed 38%);padding-top:40px}footer div{flex:1}small{color:#d6f986;font:700 13px monospace;letter-spacing:1px}#hint{display:block;font-size:clamp(14px,4.1vw,19px);margin-top:4px;line-height:1.35;text-shadow:0 1px 4px #000}#drop{background:#e7fa9f;color:#193127}#toast{pointer-events:none;position:absolute;top:calc(env(safe-area-inset-top) + 65px);left:50%;transform:translateX(-50%);max-width:94%;width:max-content;background:#102523de;padding:8px 14px;border-radius:16px}#toast:empty{display:none}dialog{background:#162823;color:#f6ead3;border:1px solid #f0db9a50;width:min(90vw,410px);max-height:83dvh;border-radius:20px;padding:20px}dialog::backdrop{background:#071311ae}dialog h2{font-size:19px;margin:0 0 10px}dialog button{width:100%;margin-top:8px}p{line-height:1.55;font-size:14px}#status{color:#d4ec80}#close{background:#caf177;color:#122a20}button:disabled{opacity:.5}#receipt{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);width:min(85%,350px);background:#fff2cf;color:#332921;box-shadow:0 6px 18px #0005;padding:16px;border-radius:3px}#receipt h2{margin:0;font:900 30px Georgia}#receipt button{width:100%}#receipt p{margin:8px 0}#receipt strong{float:right;color:#25634a;font:800 24px Georgia}#err{position:absolute;top:65px;width:100%;text-align:center;background:#6d2618;font-size:14px;pointer-events:none}
 @media (max-height:480px){header,footer{padding-top:5px;padding-bottom:6px}#receipt{bottom:6%;padding:10px}#receipt p{margin:4px 0}header b{font-size:21px}#toast{top:52px}#hint{font-size:14px}}
-#flipPaper{background:#ead7a7;color:#392d1b;white-space:nowrap}footer:has(#flipPaper:not([hidden])){flex-wrap:wrap}footer:has(#flipPaper:not([hidden]))>div{flex-basis:100%}#commit{background:#b7d788;color:#1a2416;white-space:nowrap}footer:has(#commit:not([hidden])){flex-wrap:wrap}footer:has(#commit:not([hidden]))>div{flex-basis:100%}</style>
+#flipPaper{background:#ead7a7;color:#392d1b;white-space:nowrap}footer:has(#flipPaper:not([hidden])){flex-wrap:wrap}footer:has(#flipPaper:not([hidden]))>div{flex-basis:100%}#commit{background:#b7d788;color:#1a2416;white-space:nowrap}footer:has(#commit:not([hidden])){flex-wrap:wrap}footer:has(#commit:not([hidden]))>div{flex-basis:100%}footer.editing{flex-wrap:wrap;justify-content:center}footer.editing>div{flex-basis:100%;text-align:center}#fine[aria-pressed=true],#arrange[aria-pressed=true]{background:#dcf790;color:#132718}</style>
 <main id="room"><canvas id="desk" aria-label="作業台。空いている場所をスワイプして視点を移動。道具はタップで取る、ドラッグで移動"></canvas><header><b>Rolling Weed</b><span id="cash"></span><button id="menu" aria-label="セーブ・ホーム画面">☰</button></header>
 <div id="toast" role="status"></div><div id="err"></div>
-<footer><div aria-live="polite"><small id="phase"></small><b id="hint"></b></div><button id="flipPaper" hidden></button><button id="commit" hidden></button><button id="drop" hidden>置く</button><button id="center" aria-label="視点と道具を元の位置に戻す">整頓</button></footer>
+<footer><div aria-live="polite"><small id="phase"></small><b id="hint"></b></div><button id="flipPaper" hidden></button><button id="commit" hidden></button><button id="drop" hidden>置く</button><button id="fine" hidden aria-pressed="false">微調整</button><button id="center" hidden aria-label="視点と道具を元の位置に戻す">整頓</button><button id="arrange" aria-pressed="false">配置</button></footer>
 <article id="receipt" hidden><strong id="pay"></strong><h2 id="grade"></h2><p id="remark"></p><p id="detail"></p><button id="next">次の依頼</button></article></main>
-<dialog id="settings"><h2>セーブ・ホーム画面</h2><p>机の余白をスワイプで見回す。物をタップで手に取り、そのままスワイプで使う。机の上で物を直接ドラッグすると移動。「整頓」なら進み具合を保ったまま元の配置に戻る。</p>
+<dialog id="settings"><h2>セーブ・ホーム画面</h2><p>机の余白をスワイプで見回す。物をタップで手に取り、そのままスワイプで使う。机の上で物を直接ドラッグすると移動。「配置」では作業中でも移動でき、「微調整」で動きが1/10になります。「整頓」なら進み具合を保ったまま元の配置に戻る。</p>
 <p>ヒントをオフにしても作業はそのまま。クラッチは最初から準備できます。手に取って横スワイプで折り目を足せます。</p><p>iPhone：Safariの共有 → ホーム画面に追加 →「ウェブアプリとして開く」をオンにして追加。</p>
 <p>自動セーブはこの端末内のみ。Safariとホーム画面で続きが出ない時は、元の画面で書き出してから読み込んでね。</p><p id="status"></p><button id="backup">セーブを書き出す</button><button id="restore">セーブを読み込む</button><input hidden id="file" type="file" accept="application/json,.json"><button id="guide" aria-pressed="true">ヒント：ON</button><button id="appUpdate">最新版に更新</button><p id="updateStatus" role="status" hidden></p><button id="close">机に戻る</button></dialog>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),c=$('desk'),g=c.getContext('2d'),PI=Math.PI,TAU=2*PI,cl=(v,a,b)=>Math.max(a,Math.min(v,b)),len=Math.hypot,
- layout={bag:[-124,-98],mill:[2,-88],tray:[119,-57],bud:[-106,10],tip:[-124,112],book:[4,111],paper:[4,35]},
+ layout={bag:[-124,-98],mill:[8,112],tray:[119,-57],bud:[-106,10],tip:[-124,112],book:[4,-88],paper:[4,35]},
  names={bag:'パケ',mill:'グラインダー',tray:'トレー',bud:'バッズ',tip:'クラッチ',book:'ペーパーケース',paper:'ペーパー',boss:'DJ PALM'},
  todo=[
  ['bag','パケをタップで手に取る','口を横にスワイプして開ける','side',1],
@@ -36,9 +36,18 @@ const $=id=>document.getElementById(id),c=$('desk'),g=c.getContext('2d'),PI=Math
  ],KEY='rw76.table.v3',count=todo.length,keys=Object.keys(layout);
 function craft(step=0){return {grind:step>3?1.5:0,switches:0,dir:0,fill:step>=8?.58:0,folds:0,tip:step>=6?1:0,roll:0,lean:0,taps:0,style:0,top:0,twist:step>=16?1:0}}
 function validCraft(f){if(f===undefined)return true;const cap={grind:20,switches:100,dir:1,fill:1,folds:6,tip:1,roll:4,lean:1,taps:16,style:1,top:1,twist:1};return f&&Object.keys(cap).every(k=>Number.isFinite(f[k])&&Math.abs(f[k])<=cap[k]&&((k==='lean'||k==='dir')||f[k]>=0))}
-function normalize(x){x={paperReverse:false,trim:0,...x};if(x.craft)return {...x,grinderAngle:x.grinderAngle||0,jointAngle:x.jointAngle||0};let c=craft(x.step);if(x.step===3)c.grind=x.p*1.5;if(x.step===11)c.roll=x.p*.5;return {...x,craft:c,grinderAngle:x.grinderAngle||0,jointAngle:x.jointAngle||0}}
-function fresh(coins=0,no=0){return {v:3,coins,no,step:0,held:'',pos:JSON.parse(JSON.stringify(layout)),pan:[0,0],p:0,quality:[0,0,0],last:0,paperReverse:false,trim:0,grinderAngle:0,jointAngle:0,craft:craft()}}
-let s=fresh(),W,H,u,X,Y,drag=null,hand=null,shake=0,timer,disabled=false;
+function normalize(x){x={paperReverse:false,trim:0,...x};
+ if(!x.layoutRev){
+  const {mill,book}=x.pos;
+  if(mill[0]===2&&mill[1]===-88){
+   if(book[0]===4&&book[1]===111)x.pos.book=layout.book.slice();
+   x.pos.mill=layout.mill.slice()
+  }
+  x.layoutRev=1
+ }
+ if(x.craft)return {...x,grinderAngle:x.grinderAngle||0,jointAngle:x.jointAngle||0};let c=craft(x.step);if(x.step===3)c.grind=x.p*1.5;if(x.step===11)c.roll=x.p*.5;return {...x,craft:c,grinderAngle:x.grinderAngle||0,jointAngle:x.jointAngle||0}}
+function fresh(coins=0,no=0){return {v:3,layoutRev:1,coins,no,step:0,held:'',pos:JSON.parse(JSON.stringify(layout)),pan:[0,0],p:0,quality:[0,0,0],last:0,paperReverse:false,trim:0,grinderAngle:0,jointAngle:0,craft:craft()}}
+let arranging=false,fine=false,selected="",s=fresh(),W,H,u,X,Y,drag=null,hand=null,shake=0,timer,disabled=false;
 function valid(v){let n=(x,a,b)=>Number.isFinite(x)&&a<=x&&x<=b,integer=(x,a,b)=>Number.isSafeInteger(x)&&n(x,a,b),pair=(x,a,b)=>Array.isArray(x)&&x.length===2&&n(x[0],-a,a)&&n(x[1],-b,b);
  return v?.v===3&&(v.paperReverse===undefined||typeof v.paperReverse==='boolean')&&(v.trim===undefined||n(v.trim,0,1))&&(v.grinderAngle===undefined||n(v.grinderAngle,-PI,PI))&&(v.jointAngle===undefined||n(v.jointAngle,-PI,PI))&&validCraft(v.craft)&&integer(v.coins,0,9e15)&&integer(v.no,0,1e9)&&integer(v.step,0,count)&&(!v.held&&v.held===''||keys.includes(v.held))&&keys.every(k=>pair(v.pos?.[k],145,145))&&pair(v.pan,116,94)&&n(v.p,0,3)&&Array.isArray(v.quality)&&v.quality.length===3&&v.quality.every(x=>n(x,0,100))&&integer(v.last,0,500)}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(s));$('err').textContent='';$('status').textContent='端末に保存済み';return true}catch{$('status').textContent=$('err').textContent='自動保存できません。ファイルに書き出してください。';return false}}
@@ -322,10 +331,16 @@ function handImage(ax,ay,dir,pinch,front=false,reach=false){
  // Extending only the sleeve prevents a disconnected wrist on tall phones.
  let end=y+height,extra=Math.max(0,H-end+1),w=im.naturalWidth,h=im.naturalHeight,cut=Math.floor(.7*h);
  g.save();
+ if(reach){
+  // Aim the forearms towards the sides of the viewport instead of elongating the cuffs.
+  const angle=cl(Math.atan2(H-ay,dir>0?W-ax:ax)-.48,.16,.94);
+  g.translate(ax,ay);g.rotate(-dir*angle);g.translate(-ax,-ay);
+  extra=Math.max(extra,Math.hypot(W,H))
+ }
  if(front){g.beginPath();g.ellipse(ax+dir*.028*width,ay+height*.059,.116*width,height*.067,dir*.34,0,TAU);g.clip()}
  g.drawImage(im,0,0,w,cut,x,y,width,height*.7);
- if(reach&&!front){
-  const seam=y+height*.7,slope=dir*(dir>0?.28:.24);
+ if(reach){
+  const seam=y+height*.7,slope=dir*.2;
   g.transform(1,0,slope,1,-slope*seam,0);
  }
  g.drawImage(im,0,cut,w,h-cut,x,y+height*.7-.4,width,height*.3+extra+.4);
@@ -339,7 +354,7 @@ function render(now){
  if(now-lastDraw<1000/45-1){draw();return}
  frames++;lastDraw=now;
  g.lineJoin=g.lineCap='round';g.clearRect(0,0,W,H);desk();
- const t=target(),h=s.held,m=motion,phase=m?cl((now-m.time)/m.duration,0,1):1;
+ const t=arranging?selected:target(),h=arranging?"":s.held,m=motion,phase=m?cl((now-m.time)/m.duration,0,1):1;
  if(m&&phase===1)motion=null;
  const planted=h==='mill'&&s.step===2;
  if(s.step===11&&held()){
@@ -359,6 +374,7 @@ function render(now){
    let b=-d-9;poly([-6,b-7,6,b-7,0,b],'#e4ffa2')
   }g.restore();tool(k,x,y,u,0,pos)
  }
+ if(arranging)return;
  let [x,y]=grip(),z=1.23*u,tilt=0,move=drag?.action&&held()?drag:null;
  let du=move?cl((move.x-move.sx)/u,-88,88):0,dv=move?cl((move.y-move.sy)/u,-65,65):0;
  x+=du*u*.14;y+=dv*u*.18-shake*u;
@@ -392,7 +408,7 @@ function render(now){
   handImage(lx,ly,-1,true,false,true);handImage(rx,ry,1,true,false,true);
   g.save();g.translate(lx+2*u,ly);g.scale(u,u);bud(0,0,13-s.p*2.2);g.restore();
   if(p>.05&&p<.95)for(let j=0;j<14;j++){const t=seed(j+4);oval(mix(lx+10*u,mx,t)+(seed(j+81)-.5)*15*u,mix(ly+12*u,my-8*u,t)+p*8*u,1.5*u,1.2*u,'#b0a26a')}
-  handImage(lx,ly,-1,true,true);handImage(rx,ry,1,true,true);
+  handImage(lx,ly,-1,true,true,true);handImage(rx,ry,1,true,true,true);
  }else if(item){
   const span=({paper:73,tip:20,mill:37,bag:32,book:39,tray:50,bud:15})[item]*z;
   let both=held()&&['spin','side','down','up'].includes(mode()),ly=y,ry=y,lx=x-span+6*u,rx=x+span-6*u;
@@ -447,6 +463,17 @@ $('flipPaper').onclick=()=>{if(s.step<7||s.step>8)return;s.paperReverse=!s.paper
 $('guide').onclick=()=>{showGuide=!showGuide;try{localStorage.setItem('rw76.guide',showGuide?'on':'off')}catch{}ui()};
 function ui(){
  $('cash').textContent=s.coins.toLocaleString()+' CR';$('drop').hidden=!s.held;$('receipt').hidden=s.step!==count;
+ $('center').hidden=$('fine').hidden=!arranging;
+ $('arrange').textContent=arranging?'完了':'配置';
+ $('arrange').setAttribute('aria-pressed',String(arranging));
+ $('fine').setAttribute('aria-pressed',String(fine));
+ $('arrange').parentElement.classList.toggle('editing',arranging);
+ if(arranging){
+  $('drop').hidden=$('flipPaper').hidden=$('commit').hidden=true;
+  $('phase').textContent=selected?names[selected]:'配置';
+  $('hint').textContent=fine?'微調整：指の動きの1/10':'道具をドラッグして移動';
+  draw();return
+ }
  $('phase').textContent='ORDER '+String(s.no+(s.step<count?1:0)).padStart(2,'0')+'   /   '+(s.held?names[s.held]:'STUDIO 76');
  const canFlip=s.step===7||s.step===8;$('flipPaper').hidden=!canFlip;$('flipPaper').textContent=s.paperReverse?'裏巻き → 通常':'通常 → 裏巻き';
  const label=commitLabel();$('commit').hidden=!label;$('commit').textContent=label;
@@ -474,8 +501,8 @@ function finish(from){if(s.step===2||s.step===3)lidTween={open:s.step===3,start:
  save();ui()
 }
 function hit(x,y){
- let order=[target(),...keys.slice().reverse()].filter(Boolean);
- for(let k of order){if(k===s.held||!visible(k))continue;let [a,b]=point(k),[w,h]=({bag:[42,48],tray:[48,48],mill:[45,44],bud:[24,24],tip:[31,23],book:[49,29],paper:[71,27],boss:[60,53]})[k];
+ let order=arranging?keys.slice().sort((a,b)=>len(x-point(a)[0],y-point(a)[1])-len(x-point(b)[0],y-point(b)[1])):[target(),...keys.slice().reverse()].filter(Boolean);
+ for(let k of order){if((!arranging&&k===s.held)||!visible(k))continue;let [a,b]=point(k),[w,h]=({bag:[42,48],tray:[48,48],mill:[45,44],bud:[24,24],tip:[31,23],book:[49,29],paper:[71,27],boss:[60,53]})[k];
  if(Math.abs(x-a)<=Math.max(23,u*w)&&Math.abs(y-b)<=Math.max(23,u*h))return k}
  return ''
 }
@@ -490,17 +517,18 @@ function tap(id){
  if(s.held&&(!held()||names[mode()]))flash('光っている場所をタップ');
 }
 function cancel(){const changed=drag?.action&&drag.moved&&(s.step===3||s.step===15);drag=null;if(changed)save();draw()}
-function dragSpot(d,x,y){return dropAt(x-d.offset[0],y-d.offset[1])}
+function dragSpot(d,x,y){if(arranging&&fine){x=mix(d.sx,x,.1);y=mix(d.sy,y,.1)}return dropAt(x-d.offset[0],y-d.offset[1])}
 c.onpointerdown=e=>{
  if(s.step===count||!e.isPrimary||drag)return;motion=lidTween=null;e.preventDefault();c.setPointerCapture(e.pointerId);
- let x=e.clientX,y=e.clientY,[a,b]=grip(),onGrip=s.held&&Math.abs(x-a)<91*u&&Math.abs(y-b)<61*u,id=onGrip?'':hit(x,y);
- let action=(tipWork()||held()&&(!names[mode()]||s.step===8))&&(onGrip||id==='bud'||(!id&&Math.abs(x-a)<120*u&&Math.abs(y-b)<86*u));
+ let x=e.clientX,y=e.clientY,[a,b]=grip(),onGrip=!arranging&&s.held&&Math.abs(x-a)<91*u&&Math.abs(y-b)<61*u,id=onGrip?'':hit(x,y);
+ if(arranging&&id){selected=id;ui()}
+ let action=!arranging&&(tipWork()||held()&&(!names[mode()]||s.step===8))&&(onGrip||id==='bud'||(!id&&Math.abs(x-a)<120*u&&Math.abs(y-b)<86*u));
  const p=id&&id!=='boss'?point(id):[x,y];
  drag={x,y,sx:x,sy:y,offset:[x-p[0],y-p[1]],id,action,transport:onGrip&&held()&&!!names[mode()],ptr:e.pointerId,pan:s.pan.slice(),time:e.timeStamp,phase:s.step,r:Math.atan2(y-b,x-a),spin:0,back:0}
 };
 c.onpointermove=e=>{
  let d=drag;if(!d||e.pointerId!==d.ptr)return;
- d.x=e.clientX;d.y=e.clientY;let dx=d.x-d.sx,dy=d.y-d.sy;if(!d.moved&&len(dx,dy)<6)return;d.moved=true;
+ d.x=e.clientX;d.y=e.clientY;let dx=d.x-d.sx,dy=d.y-d.sy;if(!d.moved&&len(dx,dy)<(arranging&&d.id?.1:6))return;d.moved=true;
  if(d.action&&(mode()==='spin'||tipWork())){
  let [x,y]=grip(),r=Math.atan2(d.y-y,d.x-x),dr=Math.atan2(Math.sin(r-d.r),Math.cos(r-d.r));d.r=r;
  if(len(d.x-x,d.y-y)>9*u){if(s.step===3)s.grinderAngle=Math.atan2(sn(s.grinderAngle+dr),cs(s.grinderAngle+dr));else if(s.step===15)s.jointAngle=Math.atan2(sn(s.jointAngle+dr),cs(s.jointAngle+dr));d.spin+=Math.abs(dr);
@@ -514,6 +542,10 @@ c.onpointermove=e=>{
 };
 c.onpointerup=e=>{
  let d=drag;if(!d||e.pointerId!==d.ptr)return;drag=null;let x=e.clientX,y=e.clientY,dx=(x-d.sx)/u,dy=(y-d.sy)/u,m=mode();
+ if(arranging){
+  if(d.moved&&d.id)s.pos[d.id]=dragSpot(d,x,y);
+  save();ui();return
+ }
  if(!d.moved){tap(d.id);return}
  if(tipWork()&&d.action){
   if(d.spin>PI&&Math.abs(dx)+Math.abs(dy)<125)settleTip();
@@ -546,7 +578,9 @@ c.onpointerup=e=>{
 };
 c.onpointercancel=e=>{if(drag?.ptr===e.pointerId)cancel()};
 c.onlostpointercapture=e=>{if(drag?.ptr===e.pointerId)cancel()};
-$('drop').onclick=clear;$('center').onclick=()=>{s.pan=[0,0];s.pos=fresh().pos;clear()};$('next').onclick=()=>{motion=null;s=fresh(s.coins,s.no);save();ui()};
+$('arrange').onclick=()=>{if(drag)return;motion=lidTween=null;arranging=!arranging;selected='';fine=false;ui()};
+$('fine').onclick=()=>{if(!drag){fine=!fine;ui()}};
+$('drop').onclick=clear;$('center').onclick=()=>{if(drag)return;s.pan=[0,0];s.pos=fresh().pos;save();ui()};$('next').onclick=()=>{motion=null;s={...fresh(s.coins,s.no),pos:s.pos};save();ui()};
 $('menu').onclick=()=>{cancel();save();$('settings').showModal()};$('close').onclick=()=>$('settings').close();
 $('backup').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='rolling-weed-save.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),15000)};
 $('restore').onclick=()=>$('file').click();$('file').onchange=async e=>{let file=e.target.files[0];e.target.value='';if(!file)return;let obj;try{if(file.size>20000)throw Error();obj=JSON.parse(await file.text());if(!valid(obj)&&!legacy(obj))throw Error()}catch{$('status').textContent='読込失敗。今のデータは変えていません。';return}
