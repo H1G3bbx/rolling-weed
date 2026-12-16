@@ -1,0 +1,73 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Rolling Weed • Studio 76</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1716;color:#fff2cf;font:15px system-ui,sans-serif;user-select:none;-webkit-user-select:none}main{margin:auto;max-width:490px;padding: max(12px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at top,#254139,transparent 65%);min-height:100svh}header,section,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}header{padding:6px 0 16px}strong{font:italic 900 clamp(24px,7vw,33px) Georgia;letter-spacing:-1.5px}small,label{display:block;font:bold 11px monospace;letter-spacing:2px;color:#ffc16b}b{color:#e3fd84}section{border-block:1px solid #ffda9740;padding:8px 0;justify-content:start}svg{width:56px;flex:none}p{margin:4px 0;font-size:14px}nav{margin:14px 0 10px;font-size:13px}nav span{flex:1;padding:6px 0;text-align:center;border-bottom:3px solid #698072;color:#abc3b6}nav .on{color:#e3fd84;border-color:currentColor;font-weight:800}canvas{display:block;width:100%;aspect-ratio:400/335;touch-action:none;border-radius:20px;box-shadow:0 6px 12px #0006;cursor:grab}h2{font-size:20px;margin:12px 0 3px}#hint{color:#d5ddce;min-height:38px;font-size:13px}button{border:0;background:#29413b;color:#fff3da;border-radius:13px;font:bold 14px system-ui;padding:13px 14px;touch-action:manipulation}#go{background:#ddfa80;color:#152a1b;flex:1;font-size:16px}#go:disabled{background:#354a42;color:#97aa9d}footer{margin-top:8px}button:active{transform:translateY(2px)}#cash{text-align:right;font-size:18px}.keys{font-size:11px;text-align:center;color:#a2b6aa;margin-top:14px}@media(pointer:coarse){.keys{display:none}}@media(max-height:680px){header{padding:0 0 5px}section{padding:3px 0}svg{width:42px}nav{margin:4px 0}canvas{width:min(100%,46svh * 1.19);margin:auto}h2{margin:6px 0 0}}
+</style><main><header><div><small>STUDIO 76 / NIGHT SHIFT</small><strong>Rolling Weed</strong></div><div id="cash"><small>WALLET</small><b id="wallet">0 CR</b></div></header>
+<section><svg viewBox="0 0 80 80" aria-label="上司 DJ PALM"><circle cx="40" cy="40" r="39" fill="#f29b58"/><path fill="#273433" d="M7 65Q37 38 73 65Q42 94 7 65"/><path fill="#8c482e" d="M18 27Q12 63 40 66Q67 63 62 26Z"/><path fill="#261d1e" d="M18 39Q39 70 62 39Q64 70 40 70Q17 70 18 39"/><path fill="#3e8178" d="M15 27Q13 4 39 4T65 27"/><path stroke="#def982" stroke-width="8" d="M12 25H68"/><path stroke="#ffcf65" stroke-width="2" fill="#151b29" d="M16 32H64L61 43Q45 50 41 35H39Q35 50 19 43Z"/><path stroke="#fff0bb" stroke-width="3" fill="none" d="M32 53Q42 58 50 51"/><circle cx="64" cy="46" r="3" fill="gold"/></svg><div><label id="job"></label><p id="talk"></p></div></section>
+<nav><span>01 砕く</span><span>02 配分</span><span>03 巻く</span><span>04 査定</span></nav>
+<canvas id="tray" width="800" height="670" aria-label="作業台"></canvas>
+<h2 id="title"></h2><p id="hint"></p><footer><button id="reset">やり直す</button><button id="go"></button></footer><div class="keys">回転 ← → ／ 配分 1〜5 ／ 巻く Space ／ 決定 Enter</div></main>
+<script>
+const $=id=>document.getElementById(id),c=$('tray'),g=c.getContext('2d'),go=$('go'),pi=Math.PI,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));g.scale(2,2)
+let step,angle,turn,errors,bins,roll,drag,score,price,stars,coins=0,no=0,goal,sel,focus,ac
+try{[coins,no]=JSON.parse(localStorage.rw76||'[0,0]')}catch{}
+const green='#dfff84',ink='#142721',gold='#ffbf69',cream='#fff1d2'
+function tone(n){try{ac??=new AudioContext();if(ac.state=='suspended')ac.resume();let o=ac.createOscillator(),v=ac.createGain();o.frequency.value=n;o.connect(v);v.connect(ac.destination);v.gain.value=.035;v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.09);o.start();o.stop(ac.currentTime+.1)}catch{}}
+function box(x,y,w,h,r,col){g.fillStyle=col;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
+function disk(x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,2*pi);g.fill()}
+function txt(t,x,y,s,col=cream){g.textAlign='center';g.fillStyle=col;g.font='bold '+s+'px system-ui';g.fillText(t,x,y)}
+function grad(x,y,a,b,colors){let l=g.createLinearGradient(x,y,a,b);colors.forEach((v,i)=>l.addColorStop(i/(colors.length-1),v));return l}
+const metal=['#64412c','#fff1be','#a26836','#fcc580','#5a3423'],paper=['#a58d60','#fffcdf','#e9d7ae','#b39c76']
+let seed;function rand(){return (seed=seed*16807%2147483647)/2147483647}
+function herb(x,y,n,r){for(let i=0;i<n;i++){let a=rand()*pi*2,d=rand()*r;g.save();g.translate(x+Math.sin(a)*d,y+Math.cos(a)*d);g.rotate(a);box(-3,-2,2+rand()*5,1+rand()*4,1,['#2e4721','#799033','#b4c257','#516329','#d88b38'][i%5]);g.restore()}}
+function draw(){
+seed=976;box(0,0,400,335,0,grad(0,0,380,350,['#ae6942','#824327','#482618']))
+for(let i=0;i<510;i++){let x=rand()*440-40,y=rand()*335;box(x,y,rand()*150,.5+rand(),1,i%2?'#f9c0791b':'#210c1124')}
+box(7,7,386,321,16,'#2a0d0540');box(10,10,380,315,14,'#f3bd7022')
+if(step===0){
+let p=turn/360;disk(205,164,127,'#1c0e09a6');disk(200,151,125,grad(60,150,328,130,metal));disk(200,151,118,'#203c33')
+g.save();g.translate(200,151);g.rotate(angle);for(let i=0;i<84;i++){g.rotate(pi/42);box(-1,-123,2,6,1,'#371f1c88')}
+disk(0,0,107,grad(-78,-60,75,85,metal));disk(0,0,101,'#13241e')
+for(let i=0;i<12;i++){g.rotate(pi/6);box(-7,-91,14,26,4,grad(-7,0,7,0,metal))}
+for(let i=0;i<10;i++){g.rotate(pi/5);herb(0,48,42,13+14*p)}
+disk(0,0,34,'#10231e');disk(0,0,29,grad(-20,-15,24,14,metal));disk(0,0,25,ink);txt('76',0,8,22,gold);disk(0,-111,5,green);g.restore()
+g.strokeStyle=green;g.lineCap='round';g.lineWidth=6;g.beginPath();g.arc(200,151,131,-pi/2,pi*(2*clamp(p/1.6)-.5));g.stroke()
+box(49,291,302,12,6,ink);box(49+goal*1.85-19,291,38,12,5,green);disk(49+clamp(p/1.6)*300,297,8,cream)
+txt(Math.round(p*100)+'%  /  '+goal+'%',200,322,13)
+}else if(step===1){
+box(20,83,360,182,5,'#34190d90');box(18,75,360,181,5,grad(0,75,0,255,paper));txt('BLEND   /   '+(15-bins.reduce((a,b)=>a+b))+' LEFT',200,48,17)
+bins.forEach((n,i)=>{let x=60+i*70;box(x-30,96,60,139,8,n===3?'#78944244':'#6a452821');for(let j=0;j<n;j++)herb(x,207-j*22,90,16);txt(n+' / 3',x,124,14,ink)})
+txt('TAP   /   0 → 1 → 2 → 3 → 4 → 5 → 0',200,294,13)
+}else if(step===2){
+txt('PRESSURE   /   '+(Math.min(3,roll.length+1))+' OF 3',200,45,15)
+box(25,89,350,142,7,'#3b1c1370');box(25,85,350,138,7,grad(0,85,0,223,paper));for(let i=0;i<5;i++)herb(67+i*65,146,55*bins[i],25)
+for(let i=0;i<3;i++){let h=(roll[i]??(i===roll.length?focus:0))*1.05;box(25+i*116,222-h,117,10+h,5,grad(0,222-h,0,232,paper));txt(roll[i]===undefined?(i===roll.length?'↑':'·'):Math.round(roll[i]),83+i*116,202,23,ink)}
+box(50,265,300,17,8,ink);box(50+sel*3-27,265,54,17,7,green);disk(50+focus*3,273,10,cream);txt('力加減  '+Math.round(focus),200,307,15)
+}else{
+box(33,25,334,285,5,cream);txt('STUDIO 76     •     QUALITY CHECK',200,57,13,ink)
+g.save();g.translate(200,101);g.rotate(-.08);for(let i=0;i<5;i++){let h=15+bins[i]*4+Math.abs(roll[Math.floor(i*.59)]-(sel-9+[0,-12,9][Math.floor(i*.59)]))*.08;box(-132+52*i,-h/2,54,h,3,grad(0,-h/2,0,h/2,paper))}box(-132,-12,44,24,3,'#c88e50');box(-94,-12,4,24,1,ink);g.restore()
+txt(stars+'   '+score+'点',200,163,30,ink);txt('粒度 '+grades[0]+'   配分 '+grades[1]+'   巻き '+grades[2],200,194,15,ink);box(57,212,286,1,0,'#98785a');txt('納品単価',200,240,14,ink);txt('+'+price+' CR',200,282,35,'#21644c')
+}}
+let grades
+function ui(){let left=15-bins.reduce((a,b)=>a+b)
+$('wallet').textContent=coins+' CR';$('job').textContent='DJ PALM   /   #'+String(no+(step===3?0:1)).padStart(3,'0')
+$('talk').textContent=step===3?(score>=90?'最高だ。次のセッションも頼むぜ。':score>=70?'いいね。もう少しで看板商品だな。':'今のはデモだな。次は丁寧にいこう。'):'ジョイントを1本。今日は'+goal+'%のビートで。'
+document.querySelectorAll('nav span').forEach((v,i)=>v.className=i===step?'on':'')
+$('title').textContent=['グラインダーを回す','紙の上に配る','3か所を巻き上げる','納品完了'][step]
+$('hint').textContent=['外周を時計回りになぞり、黄緑の帯で止めよう。逆回転や急な動きは減点。タップでも回せる。','5列をタップして各列3を狙おう。5の次は0。残りを使い切ったら次へ。','作業台を上にスワイプ。白い丸が黄緑の帯に入ったら離す。下に戻して調節もできる。','最も伸ばせるのは「'+['粒度','配分','巻き'][grades?.indexOf(Math.min(...(grades||[])))]+'」。次の注文で腕を試そう。'][step]
+go.textContent=['紙に移す','巻きに進む','上司に納品','次の注文 →'][step];go.disabled=[turn<150,left!==0,roll.length<3,false][step];$('reset').textContent=step===3?'同じ条件で再挑戦':'やり直す';draw()}
+function start(retry=false){if(!retry){goal=[100,120,85,110][no%4];sel=[60,72,48,64][no%4]}step=turn=errors=angle=focus=0;bins=[0,0,0,0,0];roll=[];drag=null;ui()}
+function spin(d,dt=50){angle+=d*pi/180;if(d<0||Math.abs(d)>Math.max(35,dt*1.7))errors+=Math.abs(d)*.12;turn=clamp(turn+d,0,576);ui()}
+function add(i){if(i<0||i>4)return;bins[i]=bins[i]>=5||bins.reduce((a,b)=>a+b)>=15?0:bins[i]+1;tone(330+i*50);ui()}
+function lock(){if(roll.length===3)return;roll.push(focus);tone(Math.abs(focus-sel)<10?715:180);focus=0;if(roll.length<3)sel=[60,72,48,64][goal===100?0:goal===120?1:goal===85?2:3]+[0,-12,9][roll.length];ui()}
+go.onclick=()=>{if(go.disabled)return;drag=null;tone(455);if(step===3)return start();if(++step===3){
+grades=[100-Math.abs(turn/3.6-goal)*1.6-errors,100-bins.reduce((a,n)=>a+Math.abs(n-3),0)*8,100-roll.reduce((a,n,i)=>a+Math.abs(n-(sel-9+[0,-12,9][i])),0)*.8].map(v=>Math.round(clamp(v,0,100)))
+score=Math.round(grades.reduce((a,b)=>a+b)/3);stars=score>=95?'S':score>=85?'A':score>=70?'B':'C';price=Math.round(20+480*(score/100)**3);coins+=price;no++;try{localStorage.rw76=JSON.stringify([coins,no])}catch{}}ui()}
+$('reset').onclick=()=>{if(step===3){start(true);sel=[60,72,48,64][[100,120,85,110].indexOf(goal)];ui()}else{if(step===0)turn=errors=angle=0;if(step===1)bins.fill(0);if(step===2){roll=[];focus=0;sel=[60,72,48,64][[100,120,85,110].indexOf(goal)]}ui()}}
+function xy(e){let b=c.getBoundingClientRect(),x=(e.clientX-b.left)*400/b.width,y=(e.clientY-b.top)*335/b.height;return{x,y,a:Math.atan2(y-151,x-200),t:e.timeStamp,id:e.pointerId}}
+c.onpointerdown=e=>{if(drag)return;c.setPointerCapture(e.pointerId);drag=xy(e);if(step===1)add(Math.floor((drag.x-25)/70));if(step===0)tone(165)}
+c.onpointermove=e=>{if(!drag||e.pointerId!==drag.id)return;let p=xy(e);if(step===0){let d=p.a-drag.a;if(!drag.moved&&Math.abs(d)<.025)return;if(Math.hypot(p.x-200,p.y-151)>32)spin(Math.atan2(Math.sin(d),Math.cos(d))*180/pi,p.t-drag.t);drag={...p,moved:true}}else if(step===2&&roll.length<3){focus=clamp((drag.y-p.y)*.72,0,100);draw()}}
+c.onpointerup=e=>{if(!drag||e.pointerId!==drag.id)return;if(step===0&&!drag.moved)spin(36);if(step===2&&focus>0)lock();drag=null}
+c.onpointercancel=()=>{drag=null;focus=0;draw()}
+document.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go.click()}else if(step===0&&['ArrowLeft','ArrowRight'].includes(e.key))spin(e.key==='ArrowRight'?18:-18);else if(step===1&&/^[1-5]$/.test(e.key))add(+e.key-1);else if(step===2&&e.code==='Space'){e.preventDefault();focus=Math.min(100,focus+4);draw()}}
+document.onkeyup=e=>{if(step===2&&e.code==='Space'&&focus>0)lock()};start()
+</script></html>
