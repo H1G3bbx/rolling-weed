@@ -1,11 +1,11 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="studio76-build" content="studio76-v7fx2"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="studio76-build" content="studio76-v7backroll"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#121c21;color:#fff9df;font:15px system-ui,-apple-system,sans-serif}#room{position:fixed;inset:0;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}canvas{width:100%;height:100%;display:block;cursor:grab}header,footer{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;pointer-events:none;padding:12px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left))}header{top:0;padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(#10181af7,transparent)}header b{font:italic 900 24px Georgia;letter-spacing:-1.2px;text-shadow:1px 2px #112}header span{margin-left:auto;font-weight:850;color:#d9fa82;white-space:nowrap}button{background:#23322e;color:#fcf4d9;border:1px solid #fce8b646;border-radius:12px;font:inherit;font-weight:700;padding:11px 13px;touch-action:manipulation;cursor:pointer;pointer-events:auto}header button{font-size:24px;line-height:1;width:45px;height:45px;padding:0}footer{bottom:0;padding-bottom:max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#101818ed 38%);padding-top:40px}footer div{flex:1}small{color:#d6f986;font:700 13px monospace;letter-spacing:1px}#hint{display:block;font-size:clamp(14px,4.1vw,19px);margin-top:4px;line-height:1.35;text-shadow:0 1px 4px #000}#drop{background:#e7fa9f;color:#193127}#toast{pointer-events:none;position:absolute;top:calc(env(safe-area-inset-top) + 65px);left:50%;transform:translateX(-50%);max-width:94%;width:max-content;background:#102523de;padding:8px 14px;border-radius:16px}#toast:empty{display:none}dialog{background:#162823;color:#f6ead3;border:1px solid #f0db9a50;width:min(90vw,410px);max-height:83dvh;border-radius:20px;padding:20px}dialog::backdrop{background:#071311ae}dialog h2{font-size:19px;margin:0 0 10px}dialog button{width:100%;margin-top:8px}p{line-height:1.55;font-size:14px}#status{color:#d4ec80}#close{background:#caf177;color:#122a20}button:disabled{opacity:.5}#receipt{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);width:min(85%,350px);background:#fff2cf;color:#332921;box-shadow:0 6px 18px #0005;padding:16px;border-radius:3px}#receipt h2{margin:0;font:900 30px Georgia}#receipt button{width:100%}#receipt p{margin:8px 0}#receipt strong{float:right;color:#25634a;font:800 24px Georgia}#err{position:absolute;top:65px;width:100%;text-align:center;background:#6d2618;font-size:14px;pointer-events:none}
 @media (max-height:480px){header,footer{padding-top:5px;padding-bottom:6px}#receipt{bottom:6%;padding:10px}#receipt p{margin:4px 0}header b{font-size:21px}#toast{top:52px}#hint{font-size:14px}}
-#commit{background:#b7d788;color:#1a2416;white-space:nowrap}footer:has(#commit:not([hidden])){flex-wrap:wrap}footer:has(#commit:not([hidden]))>div{flex-basis:100%}</style>
+#flipPaper{background:#ead7a7;color:#392d1b;white-space:nowrap}footer:has(#flipPaper:not([hidden])){flex-wrap:wrap}footer:has(#flipPaper:not([hidden]))>div{flex-basis:100%}#commit{background:#b7d788;color:#1a2416;white-space:nowrap}footer:has(#commit:not([hidden])){flex-wrap:wrap}footer:has(#commit:not([hidden]))>div{flex-basis:100%}</style>
 <main id="room"><canvas id="desk" aria-label="作業台。空いている場所をスワイプして視点を移動。道具はタップで取る、ドラッグで移動"></canvas><header><b>Rolling Weed</b><span id="cash"></span><button id="menu" aria-label="セーブ・ホーム画面">☰</button></header>
 <div id="toast" role="status"></div><div id="err"></div>
-<footer><div aria-live="polite"><small id="phase"></small><b id="hint"></b></div><button id="commit" hidden></button><button id="drop" hidden>置く</button><button id="center" aria-label="視点と道具を元の位置に戻す">整頓</button></footer>
+<footer><div aria-live="polite"><small id="phase"></small><b id="hint"></b></div><button id="flipPaper" hidden></button><button id="commit" hidden></button><button id="drop" hidden>置く</button><button id="center" aria-label="視点と道具を元の位置に戻す">整頓</button></footer>
 <article id="receipt" hidden><strong id="pay"></strong><h2 id="grade"></h2><p id="remark"></p><p id="detail"></p><button id="next">次の依頼</button></article></main>
 <dialog id="settings"><h2>セーブ・ホーム画面</h2><p>机の余白をスワイプで見回す。物をタップで手に取り、そのままスワイプで使う。机の上で物を直接ドラッグすると移動。「整頓」なら進み具合を保ったまま元の配置に戻る。</p>
 <p>ヒントをオフにしても作業はそのまま。クラッチは最初から準備できます。手に取って横スワイプで折り目を足せます。</p><p>iPhone：Safariの共有 → ホーム画面に追加 →「ウェブアプリとして開く」をオンにして追加。</p>
@@ -36,11 +36,11 @@ const $=id=>document.getElementById(id),c=$('desk'),g=c.getContext('2d'),PI=Math
  ],KEY='rw76.table.v3',count=todo.length,keys=Object.keys(layout);
 function craft(step=0){return {grind:step>3?1.5:0,switches:0,dir:0,fill:step>=8?.58:0,folds:0,tip:step>=6?1:0,roll:0,lean:0,taps:0,style:0,top:0,twist:step>=16?1:0}}
 function validCraft(f){if(f===undefined)return true;const cap={grind:20,switches:100,dir:1,fill:1,folds:6,tip:1,roll:4,lean:1,taps:16,style:1,top:1,twist:1};return f&&Object.keys(cap).every(k=>Number.isFinite(f[k])&&Math.abs(f[k])<=cap[k]&&((k==='lean'||k==='dir')||f[k]>=0))}
-function normalize(x){if(x.craft)return {...x,grinderAngle:x.grinderAngle||0,jointAngle:x.jointAngle||0};let c=craft(x.step);if(x.step===3)c.grind=x.p*1.5;if(x.step===11)c.roll=x.p*.5;return {...x,craft:c,grinderAngle:x.grinderAngle||0,jointAngle:x.jointAngle||0}}
-function fresh(coins=0,no=0){return {v:3,coins,no,step:0,held:'',pos:JSON.parse(JSON.stringify(layout)),pan:[0,0],p:0,quality:[0,0,0],last:0,grinderAngle:0,jointAngle:0,craft:craft()}}
+function normalize(x){x={paperReverse:false,trim:0,...x};if(x.craft)return {...x,grinderAngle:x.grinderAngle||0,jointAngle:x.jointAngle||0};let c=craft(x.step);if(x.step===3)c.grind=x.p*1.5;if(x.step===11)c.roll=x.p*.5;return {...x,craft:c,grinderAngle:x.grinderAngle||0,jointAngle:x.jointAngle||0}}
+function fresh(coins=0,no=0){return {v:3,coins,no,step:0,held:'',pos:JSON.parse(JSON.stringify(layout)),pan:[0,0],p:0,quality:[0,0,0],last:0,paperReverse:false,trim:0,grinderAngle:0,jointAngle:0,craft:craft()}}
 let s=fresh(),W,H,u,X,Y,drag=null,hand=null,shake=0,timer,disabled=false;
 function valid(v){let n=(x,a,b)=>Number.isFinite(x)&&a<=x&&x<=b,integer=(x,a,b)=>Number.isSafeInteger(x)&&n(x,a,b),pair=(x,a,b)=>Array.isArray(x)&&x.length===2&&n(x[0],-a,a)&&n(x[1],-b,b);
- return v?.v===3&&(v.grinderAngle===undefined||n(v.grinderAngle,-PI,PI))&&(v.jointAngle===undefined||n(v.jointAngle,-PI,PI))&&validCraft(v.craft)&&integer(v.coins,0,9e15)&&integer(v.no,0,1e9)&&integer(v.step,0,count)&&(!v.held&&v.held===''||keys.includes(v.held))&&keys.every(k=>pair(v.pos?.[k],145,145))&&pair(v.pan,116,94)&&n(v.p,0,3)&&Array.isArray(v.quality)&&v.quality.length===3&&v.quality.every(x=>n(x,0,100))&&integer(v.last,0,500)}
+ return v?.v===3&&(v.paperReverse===undefined||typeof v.paperReverse==='boolean')&&(v.trim===undefined||n(v.trim,0,1))&&(v.grinderAngle===undefined||n(v.grinderAngle,-PI,PI))&&(v.jointAngle===undefined||n(v.jointAngle,-PI,PI))&&validCraft(v.craft)&&integer(v.coins,0,9e15)&&integer(v.no,0,1e9)&&integer(v.step,0,count)&&(!v.held&&v.held===''||keys.includes(v.held))&&keys.every(k=>pair(v.pos?.[k],145,145))&&pair(v.pan,116,94)&&n(v.p,0,3)&&Array.isArray(v.quality)&&v.quality.length===3&&v.quality.every(x=>n(x,0,100))&&integer(v.last,0,500)}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(s));$('err').textContent='';$('status').textContent='端末に保存済み'}catch{$('status').textContent=$('err').textContent='自動保存できません。ファイルに書き出してください。'}}
 function legacy(s){
  const num=(v,lo,hi)=>Number.isFinite(v)&&v>=lo&&v<=hi, int=(v,lo,hi)=>Number.isSafeInteger(v)&&num(v,lo,hi);
@@ -55,7 +55,7 @@ for(const key of [KEY,'rw76.v1','rw76'])try{
  if(Array.isArray(t)&&t.length===2&&valid(fresh(...t))){s=fresh(...t);break}
 }catch{}
 function flash(msg){$('toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',1800)}
-const active=()=>todo[s.step],mode=()=>active()?.[3],held=()=>s.held===active()?.[0],target=()=>held()&&names[mode()]?mode():active()?.[0];
+const active=()=>todo[s.step],mode=()=>needsTrim()?'side':active()?.[3],held=()=>s.held===active()?.[0],target=()=>held()&&names[mode()]?mode():active()?.[0];
 function resize(){W=innerWidth;H=innerHeight;let d=Math.min(devicePixelRatio||1,1.5);c.width=Math.round(W*d);c.height=Math.round(H*d);g.setTransform(d,0,0,d,0,0);u=Math.min(W/377,H/621,1.7);X=W/2;Y=H*.532;draw()}
 const poly=(a,col)=>{g.beginPath();for(let i=0;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.closePath();g.fillStyle=col;g.fill()},
  box=(x,y,w,h,r,col)=>{g.fillStyle=col;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()},
@@ -160,7 +160,8 @@ function fluff(P,fill,press=0){
   face([P(x-w,z-v*.3,h),P(x-w*.2,z-v,h+.5),P(x+w*.8,z-v*.2,h+.3),P(x+w*.5,z+v,h),P(x-w*.3,z+v*.74,h+.1)],['#7e8355','#5d6341','#9f9e67','#495431','#82784d','#b0a371'][j%6]);
  }
 }
-let rollVisual=0;
+let rollVisual=0,flipAnim=0;
+function needsTrim(){return s.step===15&&s.paperReverse&&s.trim<1}
 function sprinkle(P,n,w,d,h=1,dx=0,dz=0){
  for(let i=0;i<n;i++){
  let a=seed(1+i),b=seed(92+i),x=(a-.5)*w+dx,z=(b-.5)*d+dz,y=h+seed(147+i)*3;
@@ -173,6 +174,10 @@ function tool(k,x,y,m,tilt=0,at=null){
  let drift=cl(dx/130,-1,1),progress=cl(mode()==='side'?Math.abs(dx)/85:mode()==='up'?-dy/74:dy/39,0,1);
  const yaw=({bag:-.14,book:.09,tip:-.28,tray:.085,paper:-.035})[k]||0;
  let P=basis(x,y,m,yaw*(at?1:.34),isHeld?-.125+cl(-dy*.002,-.12,.1):0,tilt+drift*.08,at);
+ if(k==='paper'&&flipAnim){
+  const elapsed=cl((lastDraw-flipAnim)/360,0,1),a=PI*ease(elapsed),map=P;
+  if(elapsed>=1)flipAnim=0;else{P=(x,z,h)=>map(x,z*cs(a)-h*sn(a),z*sn(a)+h*cs(a)+sn(a)*8);draw()}
+ }
  if(k==='mill'){
  
  let spin=st===3&&isHeld?s.grinderAngle:0;
@@ -272,13 +277,22 @@ function tool(k,x,y,m,tilt=0,at=null){
   let a=i/8-1,b=(i+1)/8-1;
   for(let j=1;j<grid.length;j++){
    let left=grid[j-1],right=grid[j],col=tip||j===1&&st>=10?'#d0ae7e':'#f1e6c8';
-   let light=Math.round(81+13*cs((a+.3)*3.36*wrap)-7*a);
+   let light=Math.round((!tip&&s.paperReverse?76:81)+13*cs((a+.3)*3.36*wrap)-7*a);
    if(!tip&&!(j===1&&st>=10))col='hsl(43,41%,'+light+'%)';
    let corners=[surface(a,left),surface(a,right),surface(b,right),surface(b,left)];
    if(wrap<.8&&i>=8&&!tip){g.globalAlpha=.86+.14*wrap;face(corners,col)}else face(corners,col,col);g.globalAlpha=1
   }
  }
  if(tip&&f().folds&&wrap>.85){const z=[-3.4,-1.8,-.2,1.4,3];let teeth=z.map((v,i)=>P(-18,v,3+(i%2?2:0)));line(teeth.flat(),'#715639',1.7*m)}
+ if(!tip&&s.paperReverse&&st<12){
+  line([...surface(-1,-.98),...surface(-1,.98)],'#ad8a53',1.6*m);
+  line([...surface(-.9,-.92),...surface(-.9,.9)],'#9b744960',.9*m);
+ }
+ if(!tip&&s.paperReverse&&st>=12&&s.trim<1){
+  const rest=1-s.trim,front=st===15&&isHeld&&drag?.action?cl(Math.abs(dx)/92,0,1):0;
+  const w=rest*(1-front*.76);
+  if(w>.03)face([P(-43,-3,5),P(59,-3,5),P(58,-4-11*w,4),P(3,-5-11*w,3),P(-42,-5-8*w,4)],'#cdb88b','#9c835d')
+ }
  if(!tip&&wrap>.91){
   for(let j=0;j<80;j++){
    let a=seed(j+81)*1.5-1,b=seed(j+4)*1.88-.95;
@@ -290,7 +304,7 @@ function tool(k,x,y,m,tilt=0,at=null){
     line([...P(57,4*sn(q),5+3*cs(q)),...P(68,4*(1-twist)*sn(q+twist),5+3*(1-twist)*cs(q+twist))],'#9d875966',m)
   }
  }
- if(st===12&&isHeld)line([...P(-64,2,15),...P(-64+128*progress,2,15)],'#c5b084',1.4*m)
+ if(st===12&&isHeld)line([...P(-64,s.paperReverse?-2:2,15),...P(-64+128*progress,s.paperReverse?-2:2,15)],'#c5b084',1.4*m)
  }
 }
 function bud(x,y,r){
@@ -402,8 +416,9 @@ let showGuide=true;try{showGuide=localStorage.getItem('rw76.guide')!=='off'}catc
 const f=()=>s.craft, tipWork=()=>s.step<=5&&s.held==='tip'&&!f().tip;
 function sizeName(){return grain()<.28?'粗め':grain()<.62?'中粒':'細かめ'}
 function grain(){return cl(f().grind/4+.035*f().switches,0,1)}
-function recipeName(){return (grain()<.28?'ざっくり':grain()<.62?'中粒':'細粒')+' / '+(f().folds?'ギザギザ':'ストレート')+' / '+(f().fill<.45?'軽め':f().fill<.73?'標準':'たっぷり')+' / '+(f().style<.55?'均一':'テーパー')}
+function recipeName(){return (grain()<.28?'ざっくり':grain()<.62?'中粒':'細粒')+' / '+(f().folds?'ギザギザ':'ストレート')+' / '+(f().fill<.45?'軽め':f().fill<.73?'標準':'たっぷり')+' / '+(f().style<.55?'均一':'テーパー')+(s.paperReverse?' / 裏巻き':'')}
 function recipeHint(){
+ if(needsTrim()&&held())return '余り紙を横スワイプで払う';
  if(tipWork())return '横に折る／円を描いて丸める。折らずに仕上げてもOK';
  if(held()&&s.step===3)return '好きなだけ回す → トレーへ';
  if(held()&&s.step===8)return '上下で量を調整 → 紙へ';
@@ -416,7 +431,7 @@ function recipeHint(){
 }
 function commitLabel(){
  if(tipWork())return 'クラッチを確定';
- if(!held())return '';
+ if(!held()||needsTrim())return '';
  return ({3:'挽き終える',10:'巻きに進む',11:f().roll>=.3?'巻きを確定':'',13:'追加しない',14:'仕上げへ',15:'完成にする'})[s.step]||''
 }
 function settleTip(){f().tip=1;if(s.step===5){finish();return}clear()}
@@ -428,13 +443,15 @@ function commitCraft(){
  finish()
 }
 $('commit').onclick=commitCraft;
+$('flipPaper').onclick=()=>{if(s.step<7||s.step>8)return;s.paperReverse=!s.paperReverse;flipAnim=performance.now();save();ui()};
 $('guide').onclick=()=>{showGuide=!showGuide;try{localStorage.setItem('rw76.guide',showGuide?'on':'off')}catch{}ui()};
 function ui(){
  $('cash').textContent=s.coins.toLocaleString()+' CR';$('drop').hidden=!s.held;$('receipt').hidden=s.step!==count;
  $('phase').textContent='ORDER '+String(s.no+(s.step<count?1:0)).padStart(2,'0')+'   /   '+(s.held?names[s.held]:'STUDIO 76');
+ const canFlip=s.step===7||s.step===8;$('flipPaper').hidden=!canFlip;$('flipPaper').textContent=s.paperReverse?'裏巻き → 通常':'通常 → 裏巻き';
  const label=commitLabel();$('commit').hidden=!label;$('commit').textContent=label;
  $('guide').textContent=showGuide?'ヒント：ON':'ヒント：OFF';$('guide').setAttribute('aria-pressed',String(showGuide));
- const status=tipWork()?('折り目 '+f().folds):held()?({3:'粒：'+(grain()<.28?'粗め':grain()<.62?'中粒':'細かめ'),8:'量 '+Math.round(f().fill*100)+'%',11:f().style>=.55?'テーパー':'均一',14:'タップ '+f().taps})[s.step]||'':'';
+ const status=needsTrim()&&held()?(showGuide?'':'余り紙を横に払う'):tipWork()?('折り目 '+f().folds):held()?({3:'粒：'+(grain()<.28?'粗め':grain()<.62?'中粒':'細かめ'),8:'量 '+Math.round(f().fill*100)+'%',11:f().style>=.55?'テーパー':'均一',14:'タップ '+f().taps})[s.step]||'':'';
  const help=recipeHint()||(held()?active()?.[2]:active()?.[1]);
  $('hint').textContent=s.step===count?'納品完了':showGuide?[help,status].filter(Boolean).join(' / '):status;
  
@@ -510,7 +527,10 @@ c.onpointerup=e=>{
  }
  if(s.step===3&&d.action&&hit(x,y)==='tray'){commitCraft();finish([x,y]);return}
  if(s.step===11&&d.action&&dy<-16){f().roll=cl(f().roll-dy/100,0,4);f().lean=cl(f().lean*.45+cl(dx/55,-1,1)*.55,-1,1);f().style=cl(f().style*.4+cl(Math.abs(dx)/47,0,1)*.6,0,1);s.p=cl(f().roll,0,1);save();ui();return}
- if(s.step===15&&d.action){save();ui();return}
+ if(s.step===15&&d.action){
+  if(needsTrim()&&Math.abs(dx)>20&&Math.abs(dx)>Math.abs(dy)){s.trim=cl(s.trim+Math.abs(dx)/82,0,1);if(s.trim===1)flash('余り紙を外した')}
+  save();ui();return
+ }
  
  if(d.action){
  let ok=m==='side'?Math.abs(dx)>38&&Math.abs(dx)>Math.abs(dy):m==='up'?-dy>28:m==='down'?dy>22:false;
