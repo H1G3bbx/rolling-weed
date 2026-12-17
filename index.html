@@ -470,9 +470,9 @@ function rollPhoto(ctx,item,L,R,burn=0){
   rollColors.set(key,sprite)
  }
  const keep=burn>0?cl(.925-burn*.46,.45,.925):1;
- const tall=R*([.82,1.12,1,1.26][type]);
+ const tall=Math.min(R*[.82,1.12,1,1.26][type],L*[.072,.146,.144,.098][type]/(2*keep));
  ctx.drawImage(sprite,0,0,620*keep,66,0,-tall,L,2*tall);
- return true
+ return tall
 }
 function tastingNote(v){
  const amount=v.amount??v.fill/.58;
@@ -506,7 +506,8 @@ function customerScene(){
    r=note.fill===2?4.1:2.85,tip=note.tipId??0,wide=r*rollProfile(tip,remaining);
   g.translate(2,art.boss?.naturalWidth?-5:9);g.rotate(.31-.16*k);
   const tint=v=>'hsl('+paper.hue+','+Math.min(45,paper.sat)+'%,'+cl(v+paper.value*.25,12,98)+'%)';
-  if(!rollPhoto(g,note,L,wide,Math.max(.01,1-remaining))){
+  const photoRad=rollPhoto(g,note,L,wide,Math.max(.01,1-remaining));
+  if(!photoRad){
   const top=[],bot=[];
   for(let i=0;i<=12;i++){
    const q=i/12,rad=r*rollProfile(tip,q*remaining),j=i===0?0:.11*sn(i*2.38);
@@ -516,9 +517,10 @@ function customerScene(){
   line([0,r*.36,L*.45,r*.2,L,wide*.54],tint(69),.48);
   for(let i=0;i<11;i++){const a=seed(i+70),z=(seed(i+19)-.5)*r;line([L*a,z,L*a+Math.min(2,L*(1-a)),z+.13],i%2?'#5034212f':'#fffced55',.42)}
   }
-  oval(L-.8,0,Math.max(.7,wide*.34),wide,'#544042');
+  const char=photoRad||wide;
+  oval(L-.8,0,Math.max(.7,char*.34),char,'#544042');
   g.shadowBlur=(3+10*k)*u;g.shadowColor='#ff6810';
-  oval(L,0,Math.max(.55,wide*.24),wide*.68,k>.4?'#ffe39b':'#cd592c');g.shadowBlur=0;
+  oval(L,0,Math.max(.55,char*.24),char*.68,k>.4?'#ffe39b':'#cd592c');g.shadowBlur=0;
   if(p<3.9){
    g.rotate(-.31+.16*k);
    for(let i=0;i<10;i++){
@@ -1699,6 +1701,7 @@ const personalView=(()=>{
   }
   }
   if(ember){
+   const R=photographed||r*rollProfile(item.tipId,1)/rollProfile(item.tipId,0);
    g.globalAlpha=ember;rect(end-.53*R,-R,.57*R,2*R,.1*R,gradient(0,-R,0,R,'#25201c','#c79b76','#352a24'));
    oval(end,0,.31*R,R,'#34201b');
    for(let i=0;i<25;i++)oval(end+R*(seed(i)-.5)*.46,R*(seed(75+i)-.5)*1.7,R*.076,R*.112,i%3?'#f35825':'#ffca69');
