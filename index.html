@@ -1706,7 +1706,7 @@ const personalView=(()=>{
  document.body.append(d);
  const cv=d.querySelector('canvas'),g=cv.getContext('2d'),back=$('putBack'),handle=$('puffHandle'),dish=$('ashSpot');
  let item,consumed=false,frame=0,at=-5000,last=-100,low=false,state='preview',finger=null,cloud=-5000,expiry,entry=0;
- const lifetime=300000;
+ const lifetime=300000,idleLimit=45000;
  const anchor=()=>project(...(ashDrag?.pos||s.ashPos||[121,110]));
  let paintedX,paintedY;
  window.syncAshAnchor=()=>{
@@ -1849,6 +1849,18 @@ const personalView=(()=>{
   close()
  }
  let puffAt=null;
+ function idleCheck(){
+  clearTimeout(expiry);
+  if(!lit()||puffAt!==null)return;
+  const remaining=(s.personal.expiresAt??Date.now())-Date.now();
+  if(remaining>0){expiry=setTimeout(idleCheck,remaining);return}
+  s.personal.out=true;delete s.personal.expiresAt;save();redraw()
+ }
+ function idleStart(){
+  if(!lit())return;
+  s.personal.expiresAt=Date.now()+idleLimit;
+  save();idleCheck()
+ }
  function burn(now=performance.now()){return (s.personal?.burn||0)+(puffAt===null?0:Math.max(0,now-puffAt))}
  function lit(){return consumed&&s.personal&&!s.personal.out&&(s.personal.burn||0)<lifetime}
  function settle(){
@@ -1866,23 +1878,25 @@ const personalView=(()=>{
   const q=s.personal;
   if(q&&validStock([q.item])){
    if(!Number.isFinite(q.burn))q.burn=cl(Date.now()-q.at,0,lifetime);
-   item=q.item;consumed=true;d.hidden=handle.hidden=false;state='ash';at=cloud=-5000;finger=null;low=matchMedia('(prefers-reduced-motion: reduce)').matches;update()
+   item=q.item;consumed=true;d.hidden=handle.hidden=false;state='ash';at=cloud=-5000;finger=null;low=matchMedia('(prefers-reduced-motion: reduce)').matches;
+   if(lit()&&!Number.isFinite(q.expiresAt)){if(Date.now()-q.at>=idleLimit){q.out=true;save()}else idleStart()}
+   idleCheck();update()
   }else close()
  }
  function lightProp(){
   if(!item||finger?.moved||lit())return;
   if(consumed){
    if(!s.personal||(s.personal.burn||0)>=lifetime)return;
-   s.personal.out=false;save();redraw();return
+   s.personal.out=false;idleStart();redraw();return
   }
   const boosted=!!canBoost();
   if(!window.useStoredItem(item,boosted)){flash('保存できません。保管庫に残しました');return}
-  consumed=true;at=performance.now();sparkTarget=null;syncLighter();ui();update();
+  consumed=true;at=performance.now();sparkTarget=null;syncLighter();idleStart();ui();update();
   flash(boosted?'点火 ・ 成長 ＋90秒':'灰皿で1本を左右にこすると消せる');redraw()
  }
  function move(next){
-  if(state==='mouth'&&next!=='mouth'){if(lit())cloud=performance.now();settle()}
-  if(state!=='mouth'&&next==='mouth'&&lit())puffAt=performance.now();
+  if(state==='mouth'&&next!=='mouth'){if(lit())cloud=performance.now();settle();idleStart()}
+  if(state!=='mouth'&&next==='mouth'){idleCheck();if(lit()){puffAt=performance.now();clearTimeout(expiry)}else next='free'}
   state=next;if(consumed)update();redraw()
  }
  handle.onpointerdown=e=>{
@@ -1907,7 +1921,7 @@ const personalView=(()=>{
   if(Math.abs(dx)<30&&Math.abs(dy)<20){
    if(dx>7)finger.right=true;
    if(dx<-7)finger.left=true;
-   if(finger.right&&finger.left){s.personal.out=true;save();finger.done=true;move('ash');flash('火を消した');return}
+   if(finger.right&&finger.left){s.personal.out=true;clearTimeout(expiry);delete s.personal.expiresAt;save();finger.done=true;move('ash');flash('火を消した');return}
    move('ash');return
   }
   finger.before='free'
@@ -1923,7 +1937,7 @@ const personalView=(()=>{
  handle.onclick=e=>{if(e.detail===0&&!finger&&item){if(state==='ash')move('free');else move('ash')}};
  back.onclick=()=>{if(!consumed){close();showStock();$('stockDialog').showModal()}else finish()};
  window.addEventListener('resize',redraw);
- document.addEventListener('visibilitychange',()=>{if(document.hidden){settle();if(state==='mouth')move('free')}else if(consumed)update();else redraw()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){settle();if(state==='mouth')move('free')}else if(consumed){idleCheck();update()}else redraw()});
  window.syncPersonal=sync;
  window.checkPersonal=()=>{if(item&&!consumed&&!s.stock.includes(item))close()};
  setTimeout(sync,0);
