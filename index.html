@@ -1374,7 +1374,10 @@ function freeSpot(t){
  const [w,h]=dimensions(t);
  let best=[0,35],score=-Infinity;
  const taken=bench().items.map(o=>[...project(...o.pos),...dimensions(o)]);
- for(let y=Math.max(68,project(0,-228)[1]+h*u);y<H-88-h*u;y+=20*u)
+ const first=Math.max(68,project(0,deskFar)[1]+h*u);
+ const footerTop=$('commit').closest('footer').getBoundingClientRect().top;
+ const last=Math.max(first+1,Math.min(footerTop-8,H-110)-h*1.19*u);
+ for(let y=first;y<last;y+=20*u)
  for(let x=w*u*1.19+8;x<W-w*u*1.19-8;x+=18*u){
   let v=-.0004*len(x-X,y-Y);
   for(const [a,b,r,q] of taken)v-=Math.max(0,1-Math.max(Math.abs(x-a)/((w+r+9)*u),Math.abs(y-b)/((h+q+9)*u)));
