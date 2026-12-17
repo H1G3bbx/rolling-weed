@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v20desk"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v21touch"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#121c21;color:#fff9df;font:15px system-ui,-apple-system,sans-serif}#room{position:fixed;inset:0;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}canvas{width:100%;height:100%;display:block;cursor:grab}header,footer{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;pointer-events:none;padding:12px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left))}header{top:0;padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(#10181af7,transparent)}header b{font:italic 900 24px Georgia;letter-spacing:-1.2px;text-shadow:1px 2px #112}header span{margin-left:auto;font-weight:850;color:#d9fa82;white-space:nowrap}button{background:#23322e;color:#fcf4d9;border:1px solid #fce8b646;border-radius:12px;font:inherit;font-weight:700;padding:11px 13px;touch-action:manipulation;cursor:pointer;pointer-events:auto}header button{font-size:24px;line-height:1;width:45px;height:45px;padding:0}footer{bottom:0;padding-bottom:max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#101818ed 28%);padding-top:10px}footer div{flex:1}small{color:#d6f986;font:700 13px monospace;letter-spacing:1px}#hint{display:block;font-size:clamp(14px,4.1vw,19px);margin-top:4px;line-height:1.35;text-shadow:0 1px 4px #000}#drop{background:#e7fa9f;color:#193127}#toast{pointer-events:none;position:absolute;top:calc(env(safe-area-inset-top) + 65px);left:50%;transform:translateX(-50%);max-width:94%;width:max-content;background:#102523de;padding:8px 14px;border-radius:16px}#toast:empty{display:none}dialog{background:#162823;color:#f6ead3;border:1px solid #f0db9a50;width:min(90vw,410px);max-height:83dvh;border-radius:20px;padding:20px}dialog::backdrop{background:#071311ae}dialog h2{font-size:19px;margin:0 0 10px}dialog button{width:100%;margin-top:8px}p{line-height:1.55;font-size:14px}#status{color:#d4ec80}#close{background:#caf177;color:#122a20}button:disabled{opacity:.5}#receipt{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);width:min(85%,350px);background:#fff2cf;color:#332921;box-shadow:0 6px 18px #0005;padding:16px;border-radius:3px}#receipt h2{margin:0;font:900 30px Georgia}#receipt button{width:100%}#receipt p{margin:8px 0}#receipt strong{float:right;color:#25634a;font:800 24px Georgia}#err{position:absolute;top:65px;width:100%;text-align:center;background:#6d2618;font-size:14px;pointer-events:none}
 @media (max-height:480px){header,footer{padding-top:5px;padding-bottom:6px}#receipt{bottom:6%;padding:10px}#receipt p{margin:4px 0}header b{font-size:21px}#toast{top:52px}#hint{font-size:14px}}
@@ -216,6 +216,7 @@ function normalize(x){x={stock:[],paperReverse:false,trim:0,...x,...picks(x),kin
   if(x.pos.book[0]===4&&x.pos.book[1]===-88)x.pos.book=layout.book.slice();
   x.deskRev=2
  }
+ if(x.craft&&(!(x.step===7||x.step===8)||x.craft.tipPlaced!==true))delete x.craft.tipPlaced;
  if(x.craft)return {...x,grinderAngle:x.grinderAngle||0,jointAngle:x.jointAngle||0};let c=craft(x.step);if(x.step===3)c.grind=x.p*1.5;if(x.step===11)c.roll=x.p*.5;return {...x,craft:c,grinderAngle:x.grinderAngle||0,jointAngle:x.jointAngle||0}}
 function fresh(coins=0,no=0){return {v:3,stock:[],layoutRev:1,deskRev:2,coins,no,paperId:0,tipId:0,budId:0,king:false,step:0,held:'',pos:JSON.parse(JSON.stringify(layout)),pan:[0,0],p:0,quality:[0,0,0],last:0,paperReverse:false,trim:0,grinderAngle:0,jointAngle:0,craft:craft()}}
 let arranging=false,fine=false,selected="",s=fresh(),W,H,u,X,Y,drag=null,shake=0,timer,disabled=false;
@@ -235,7 +236,8 @@ for(const key of [KEY,'rw76.v1','rw76'])try{
  if(Array.isArray(t)&&t.length===2&&valid(fresh(...t))){s=fresh(...t);break}
 }catch{}
 function flash(msg){$('toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',1800)}
-const active=()=>todo[s.step],mode=()=>needsTrim()?'side':active()?.[3],held=()=>s.held===active()?.[0],target=()=>held()&&names[mode()]?mode():active()?.[0];
+const earlyTip=()=>s.held==='tip'&&(s.step===7||s.step===8)&&!s.craft.tipPlaced;
+const active=()=>todo[earlyTip()?9:s.step],mode=()=>needsTrim()?'side':active()?.[3],held=()=>s.held===active()?.[0],target=()=>held()&&names[mode()]?mode():active()?.[0];
 function resize(){W=innerWidth;H=innerHeight;let d=Math.min(devicePixelRatio||1,1.5);c.width=Math.round(W*d);c.height=Math.round(H*d);g.setTransform(d,0,0,d,0,0);u=Math.min(W/377,H/621,1.7);X=W/2;Y=H*.532;draw()}
 const poly=(a,col)=>{g.beginPath();for(let i=0;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.closePath();g.fillStyle=col;g.fill()},
  box=(x,y,w,h,r,col)=>{g.fillStyle=col;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()},
@@ -277,7 +279,7 @@ function dropAt(x,y){
 }
 // With no hands rendered, the paper stays on the work surface through its gestures.
 function grip(){if(s.held==='paper')return project(0,39,2);if(s.step===2&&s.held==='mill')return point('mill');return [X+5*u,Y+Math.min(183*u,H*.253,H-Y-Math.max(s.held==='tip'&&!f().tip?158:128,85*u))]}
-function visible(k){return k==='bud'?s.step===2:k==='paper'?s.step>=7:k==='tip'?s.step<10:true}
+function visible(k){return k==='bud'?s.step===2:k==='paper'?s.step>=7:k==='tip'?s.step<10&&!f().tipPlaced:true}
 function desk(){
  let im=art.room,edge=project(0,-228)[1],w=W+90*u,x=(W-w)/2+s.pan[0]*u*.38;
  if(im.naturalWidth){
@@ -525,6 +527,7 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
   }
  }else if(k==='paper'){
  const wrap=st>=12?1:st===11?rollVisual:0;
+ const wrinkles=st===11?cl((f().slip||0)-(smoothGesture(drag)?Math.abs(dx)/180:0),0,1):0;
  const twist=st>=16?f().twist:st===15?s.p:0;
  const half=68,depth=22,paper=PAPERS[s.paperId],tip=TIPS[s.tipId];
  const taper=p=>tip.flare>1?.72+(tip.flare-.72)*Math.pow(cl((p+1)/1.84,0,1),1.7):tip.flare;
@@ -535,7 +538,7 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
   r*=taper(p);
   if(p> .84)r*=1-twist*.83*(p-.84)/.16;
   let v=a+(p>.84?(p-.84)*twist*10:0);
-  return P(half*p,mix(t*depth,r*sn(v),wrap)+(p*f().lean*3),1+bend+(1-wrap)*(.57*sn(p*6+t)+.38*cs(p*10-2*t))*Math.abs(t)+mix(t*t*5,r*(1-cs(v)),wrap))
+  return P(half*p,mix(t*depth,r*sn(v),wrap)+(p*f().lean*3),1+bend+wrinkles*sn(13*p+t)*2.6+(1-wrap)*(.57*sn(p*6+t)+.38*cs(p*10-2*t))*Math.abs(t)+mix(t*t*5,r*(1-cs(v)),wrap))
  }
  
  // Two continuous translucent surfaces: never paint adjacent semitransparent strips.
@@ -553,11 +556,11 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
    let path=[...lineAt(floor,pts),...side(pts.at(-1)),...lineAt(ceiling,pts).reverse(),...side(pts[0]).reverse()];
    face(path,col)
   };
-  const pts=st>=10?grid.slice(2):grid;
+  const pts=grid;
   const shade=grad(...surface(span[0],0),...surface(front?edge:0,0),...color);
   g.save();g.globalAlpha=.79+.21*wrap;
   paint(pts,...span,shade);
-  if(st>=10)paint(grid.slice(0,3),...span,tip.color);
+
   if(front&&edge<1&&wrap>.5){
    g.globalAlpha=1;
    face([...lineAt(edge,grid),...lineAt(1,grid).reverse()],grad(...surface(1,0),...surface(edge,0),...light(85,96,87,73)))
@@ -573,7 +576,11 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
    const press=st===11?rollVisual:st===10?cl((s.p+progress)*.22,0,.38):0;
    if(fill>.015){g.save();g.globalAlpha=cl(fill/Math.max(.01,f().fill)*1.5,0,1);fluff(P,fill,press);g.restore()}
   }
-  if(st>=10&&motion?.step!==9)face([P(-66,-6,5),P(-44,-6*taper(-.71),5),P(-44,6*taper(-.71),5),P(-66,6,5)],tip.color,'#a47b50')
+  if((st>=10||f().tipPlaced)&&motion?.step!==9){
+   const R=6*taper(-.71);
+   face([P(-66,-6,5),P(-44,-R,5),P(-44,R,5),P(-66,6,5)],tip.color,'#9b7951');
+   line([...P(-65,-2,7),...P(-45,-2,7)],'#fffdf28c',1.4*m)
+  }
  }
  skin(true);
  // Embossed motifs projected onto the sheet rather than a flat overlay.
@@ -628,7 +635,7 @@ function render(now){
  if(m&&phase===1)motion=null;
  const planted=h==='mill'&&s.step===2;
  if(s.step===11&&held()){
-  const dp=drag?.action?rollDelta((drag.y-drag.sy)/u):0,wanted=cl(f().roll+dp,0,.98);
+  const dp=drag?.action&&!smoothGesture(drag)?rollDelta((drag.y-drag.sy)/u):0,wanted=cl(f().roll+dp,0,.98);
   if(Math.abs(wanted-rollVisual)>.003){rollVisual=mix(rollVisual,wanted,.12);draw()}else rollVisual=wanted;
  }else rollVisual=0;
  const moving=planted?'':motion?.k||h,carry=drag?.moved&&!drag.action&&!drag.transport&&drag.id&&drag.id!=='boss'?drag.id:'';
@@ -705,9 +712,10 @@ function render(now){
   tool(item,x,y,z,tilt)
  }
  if(drag?.action||drag?.transport){
-  const {x:px,y:py}=drag;
+ if(drag.pair)for(const q of drag.pair)oval(q.x+q.dx,q.y+q.dy,8,8,'#eeffbca0');
+  else {const {x:px,y:py}=drag;
   g.beginPath();g.arc(px,py,21,0,TAU);g.strokeStyle='#efffc49e';g.lineWidth=2;g.stroke();
-  oval(px,py,3,3,'#eeffbc')
+  oval(px,py,3,3,'#eeffbc')}
  }
  if(held()&&s.step<count&&s.p>0){
   const frac=s.p/active()[4],px=h==='paper'?grip()[0]:X,py=y+(h==='paper'?32:58)*u;box(px-43*u,py,86*u,5*u,2*u,'#0e1718');box(px-43*u,py,86*frac*u,5*u,2*u,'#d7f685')
@@ -722,9 +730,11 @@ function recipeHint(){
  if(needsTrim()&&held())return '余り紙を横スワイプで払う';
  if(tipWork())return '横で折る・円で丸める';
  if(held()&&s.step===3)return '回す → トレー';
+ if(earlyTip())return '紙にクラッチを置く';
+ if(s.step===7&&!s.held&&!f().tipPlaced)return 'ケースかクラッチを選択';
  if(held()&&s.step===8)return '上下で量を調整 → 紙へ';
  if(held()&&s.step===10)return '横にならす。飛ばしてそのまま巻いてもOK';
- if(held()&&s.step===11)return '上へ巻く／斜めなら先細り';
+ if(held()&&s.step===11)return '2本指で上へ／右側を横になでる';
  if(held()&&s.step===13)return '予備の中身を足すか、このまま進む';
  if(held()&&s.step===14)return '紙をタップして整える';
  if(held()&&s.step===15)return '好きな分だけひねって完成。ひねらなくてもOK';
@@ -827,6 +837,11 @@ function ui(){
 function score(i,v){s.quality[i]=Math.round(cl(v,0,100))}
 function finish(from,store=false){
  if(s.step>=count)return;
+ if(earlyTip()){
+  f().tipPlaced=true;
+  motion={from,k:'tip',step:9,to:point('paper'),time:performance.now(),duration:340};
+  s.held='';save();ui();return
+ }
  const reserving=s.step===0&&(s.mixReserved===true||Number.isInteger(s.budReserved))?s:null;
  if(reserving&&!window.takeHybrid?.())return;
  if(store&&(s.step!==count-1||s.stock.length>=1000))return flash('保管庫が満杯です。先に納品してください');
@@ -836,6 +851,7 @@ function finish(from,store=false){
  let prev=s.step++;if(prev===15)f().twist=s.p;s.p=s.jointAngle=0;if(prev===3)s.grinderAngle=0;
  if(![0,2,3,7,10,11,12,13,14,15].includes(prev))s.held='';
  if(prev===4&&f().tip)s.step=6;
+ if(prev===8&&f().tipPlaced)s.step=10;
  if(prev===7&&!f().fill)f().fill=.58;
  if(prev===13&&!f().top)f().top=0;
  if(s.step===count){
@@ -876,7 +892,7 @@ function feedBud(){
 function tap(id,onObject){
  if(s.step===2&&s.held==='bud'&&id==='mill')return feedBud();
  if(s.step===count)return;
- if(s.step===7&&held()&&id==='tray'){flash('ケースを中身へドラッグ');return}
+ if(s.step===7&&held()&&!earlyTip()&&id==='tray'){flash('ケースを中身へドラッグ');return}
  if(s.step===3&&held()&&id==='tray'){commitCraft();return finish()}
  if(s.step===13&&held()&&id==='tray'){f().top=1;f().fill=cl(f().fill+.12,0,1);return finish()}
  if(held()&&names[mode()]&&id===mode())return finish();
@@ -907,7 +923,27 @@ function sweepScoop(d){
  k.x=d.x;k.y=d.y
 }
 function dragSpot(d,x,y){if(arranging&&fine){x=mix(d.sx,x,.1);y=mix(d.sy,y,.1)}return dropAt(x-d.offset[0],y-d.offset[1])}
+function rollPair(d,e){
+ const a=d.pair.find(t=>t.id===e.pointerId);
+ if(!a)return false;
+ a.dx=e.clientX-a.x;a.dy=e.clientY-a.y;
+ const [l,r]=d.pair;
+ d.x=d.sx+(l.dx+r.dx)/2;
+ d.y=d.sy+Math.max(l.dy,r.dy);
+ d.moved ||= len(d.x-d.sx,d.y-d.sy)>=6;
+ draw();return true
+}
+function smoothGesture(d){
+ return d?.action&&!d.pair&&d.sx>=grip()[0]-8*u&&Math.abs(d.x-d.sx)>Math.max(12*u,1.5*Math.abs(d.y-d.sy))
+}
 c.onpointerdown=e=>{
+ if(s.step===11&&drag?.action&&e.pointerType==='touch'&&drag.ptr!==e.pointerId){
+  const [x,y]=grip();
+  if(drag.pair||Math.abs(e.clientX-x)>120*u||Math.abs(e.clientY-y)>57*u)return cancel();
+  e.preventDefault();c.setPointerCapture(e.pointerId);
+  drag.pair=[{id:drag.ptr,x:drag.sx,y:drag.sy,dx:drag.x-drag.sx,dy:drag.y-drag.sy},{id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0}];
+  rollPair(drag,e);return
+ }
  if(s.step===count||!e.isPrimary||drag)return;motion=lidTween=null;e.preventDefault();c.setPointerCapture(e.pointerId);
  const x=e.clientX,y=e.clientY,[a,b]=grip(),dx=(x-a)/u,dy=(y-b)/u;
  // Prioritize the actual foreground shape, not the whole forgiving gesture halo.
@@ -917,8 +953,8 @@ c.onpointerdown=e=>{
  const onGrip=!arranging&&!!s.held&&(planted?under==='mill':solid);
  const id=onGrip?'':under;
  if(arranging&&id){selected=id;ui()}
- const action=onGrip&&(tipWork()||held()&&(!names[mode()]||s.step===8));
- const scoop=onGrip&&held()&&s.step===7?{amount:0}:null;
+ const action=onGrip&&(tipWork()||held()&&(!names[mode()]||s.step===8&&!earlyTip()));
+ const scoop=onGrip&&held()&&!earlyTip()&&s.step===7?{amount:0}:null;
  const transport=onGrip&&!action||action&&s.step===8&&!tipWork();
  const p=onGrip?[a,b]:id&&id!=='boss'?point(id):[x,y];
  drag={x,y,sx:x,sy:y,offset:[x-p[0],y-p[1]],id,action,onGrip,transport,ptr:e.pointerId,scoop,pan:s.pan.slice(),time:e.timeStamp,phase:s.step,r:len(dx,dy)>9?Math.atan2(dy,dx):null,spin:0,back:0,path:0};
@@ -927,6 +963,7 @@ c.onpointerdown=e=>{
  }
 };
 c.onpointermove=e=>{
+ if(drag?.pair){rollPair(drag,e);return}
  let d=drag;if(!d||e.pointerId!==d.ptr)return;
  if(d.initialGrain)d.path+=len(e.clientX-d.x,e.clientY-d.y);
  d.x=e.clientX;d.y=e.clientY;let dx=d.x-d.sx,dy=d.y-d.sy;if(!d.moved&&len(dx,dy)<(arranging&&d.id?.1:6))return;d.moved=true;
@@ -934,6 +971,7 @@ c.onpointermove=e=>{
   sweepScoop(d);draw();return
  }
  if(s.step===11&&d.action){
+  if(smoothGesture(d)){$('hint').textContent='シワを伸ばす';draw();return}
   const lift=Math.max(0,-dy/u/100)+f().roll;
   $('hint').textContent=lift>2.4||-dy/u>184?'破れそう！ 戻して':Math.abs(dx)>.25*Math.abs(dy)+10?'ゆるい':lift>1.55?'張りすぎ':lift>.8?'ぴったり':'巻き上げ中';
  }
@@ -953,6 +991,11 @@ c.onpointermove=e=>{
  draw()
 };
 c.onpointerup=e=>{
+ if(drag?.pair){
+  if(!rollPair(drag,e))return;
+  if(!drag.moved)return cancel();
+  e={pointerId:drag.ptr,clientX:drag.x,clientY:drag.y}
+ }
  let d=drag;if(!d||e.pointerId!==d.ptr)return;drag=null;let x=e.clientX,y=e.clientY,dx=(x-d.sx)/u,dy=(y-d.sy)/u,m=mode();
  if(arranging){
   if(d.moved&&d.id&&surfaceAt(x,y))s.pos[d.id]=dragSpot(d,x,y);
@@ -986,6 +1029,10 @@ c.onpointerup=e=>{
   if(d.path+len(x-d.x,y-d.y)<=1.08*len(x-d.sx,y-d.sy))Object.assign(f(),d.initialGrain);
   commitCraft();finish([x,y]);return
  }
+ if(s.step===11&&smoothGesture(d)){
+  f().slip=cl((f().slip||0)-Math.abs(dx)/180,0,1);
+  f().lean*=.65;save();ui();flash('シワを伸ばした');return
+ }
  if(s.step===11&&d.action&&rollDelta(dy)>0){
   if(-dy>184||f().roll+rollDelta(dy)>2.4){
    Object.assign(f(),{roll:0,lean:0,style:0,slip:0,tear:1});s.p=rollVisual=0;
@@ -1016,8 +1063,7 @@ c.onpointerup=e=>{
  }
  save();ui()
 };
-c.onpointercancel=e=>{if(drag?.ptr===e.pointerId)cancel()};
-c.onlostpointercapture=e=>{if(drag?.ptr===e.pointerId)cancel()};
+c.onpointercancel=c.onlostpointercapture=e=>{if(drag?.ptr===e.pointerId||drag?.pair?.some(t=>t.id===e.pointerId))cancel()};
 $('arrange').onclick=()=>{if(drag)return;motion=lidTween=null;arranging=!arranging;selected='';fine=false;ui()};
 $('fine').onclick=()=>{if(!drag){fine=!fine;ui()}};
 $('center').onclick=()=>{if(drag)return;s.pan=[0,0];s.pos=fresh().pos;save();ui()};$('next').onclick=()=>{motion=null;s=nextOrder();save();ui()};
@@ -1112,7 +1158,7 @@ for(let t of ['gesturestart','gesturechange','gestureend','dblclick','contextmen
 // The desk uses pointer events only. Keep native button clicks and dialog scrolling.
 for(const type of ['touchstart','touchmove','touchend'])c.addEventListener(type,e=>{
  if(e.cancelable)e.preventDefault();
- if(e.targetTouches.length>1)cancel()
+ if(e.targetTouches.length>1&&!(s.step===11&&drag?.action&&e.targetTouches.length===2))cancel()
 },{passive:false});
 $('room').addEventListener('pointerdown',e=>{
  if(e.target.closest('button')&&drag)cancel()
