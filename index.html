@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v23freebench"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v24editions"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#121c21;color:#fff9df;font:15px system-ui,-apple-system,sans-serif}#room{position:fixed;inset:0;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}canvas{width:100%;height:100%;display:block;cursor:grab}header,footer{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;pointer-events:none;padding:12px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left))}header{top:0;padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(#10181af7,transparent)}header b{font:italic 900 24px Georgia;letter-spacing:-1.2px;text-shadow:1px 2px #112}header span{margin-left:auto;font-weight:850;color:#d9fa82;white-space:nowrap}button{background:#23322e;color:#fcf4d9;border:1px solid #fce8b646;border-radius:12px;font:inherit;font-weight:700;padding:11px 13px;touch-action:manipulation;cursor:pointer;pointer-events:auto}header button{font-size:24px;line-height:1;width:45px;height:45px;padding:0}footer{bottom:0;padding-bottom:max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#101818ed 28%);padding-top:10px}footer div{flex:1}small{color:#d6f986;font:700 13px monospace;letter-spacing:1px}#hint{display:block;font-size:clamp(14px,4.1vw,19px);margin-top:4px;line-height:1.35;text-shadow:0 1px 4px #000}#drop{background:#e7fa9f;color:#193127}#toast{pointer-events:none;position:absolute;top:calc(env(safe-area-inset-top) + 65px);left:50%;transform:translateX(-50%);max-width:94%;width:max-content;background:#102523de;padding:8px 14px;border-radius:16px}#toast:empty{display:none}dialog{background:#162823;color:#f6ead3;border:1px solid #f0db9a50;width:min(90vw,410px);max-height:83dvh;border-radius:20px;padding:20px}dialog::backdrop{background:#071311ae}dialog h2{font-size:19px;margin:0 0 10px}dialog button{width:100%;margin-top:8px}p{line-height:1.55;font-size:14px}#status{color:#d4ec80}#close{background:#caf177;color:#122a20}button:disabled{opacity:.5}#receipt{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);width:min(85%,350px);background:#fff2cf;color:#332921;box-shadow:0 6px 18px #0005;padding:16px;border-radius:3px}#receipt h2{margin:0;font:900 30px Georgia}#receipt button{width:100%}#receipt p{margin:8px 0}#receipt strong{float:right;color:#25634a;font:800 24px Georgia}#err{position:absolute;top:65px;width:100%;text-align:center;background:#6d2618;font-size:14px;pointer-events:none}
 @media (max-height:480px){header,footer{padding-top:5px;padding-bottom:6px}#receipt{bottom:6%;padding:10px}#receipt p{margin:4px 0}header b{font-size:21px}#toast{top:52px}#hint{font-size:14px}}
@@ -138,6 +138,115 @@ const BUDS=["Super Lemon Haze","Purple Haze","Green Crack","OG Kush","Girl Scout
 });
 const catalogs={paperId:PAPERS,tipId:TIPS,budId:BUDS};
 function picks(x){return Object.fromEntries(Object.entries(catalogs).map(([k,list])=>[k,Number.isInteger(x[k])&&list[x[k]]?x[k]:0]))}
+// Fictional pouch artwork. A stable edition per variety, no downloaded logos.
+const editions=new Map(),thumbs=new Map();
+function artKey(i,m){return [i,m?.b,m?.code,m?.mutated,m?.generation].join(':')}
+function rememberArt(cache,key,canvas,max=24){
+ if(cache.size>=max)cache.delete(cache.keys().next().value);
+ cache.set(key,canvas);return canvas
+}
+function identity(i){
+ const signature=[
+ ['#102945','#ffcd34','#fff7b7'],['#301750','#b38fe8','#f5e8ff'],
+ ['#162623','#a2f836','#edffd9'],['#064541','#e0985c','#ffdfad'],
+ ['#fff0d1','#a74d38','#3b2019']
+ ];
+ const hash=Array.from(BUDS[i].name).reduce((h,c)=>(Math.imul(h,31)+c.codePointAt(0))>>>0,73);
+ const hue=hash%360;
+ return {hash,style:i<5?i:5+hash%7,colors:signature[i]||['hsl('+hue+',53%,18%)','hsl('+((hue+42+hash%167)%360)+',81%,65%)','#fff4dc']}
+}
+function containerArt(i,m=null,kind='pack',open=false,n=6){
+ const jar=kind!=='pack',count=jar?Math.min(n,6):0,key=[artKey(i,m),kind,+open,count,m?.nick].join('|');
+ if(editions.has(key))return editions.get(key);
+ const cv=document.createElement('canvas');cv.width=288;cv.height=348;
+ const q=cv.getContext('2d'),{hash,style,colors:[base,accent,ink]}=identity(i);
+ const path=(p,c,width=0)=>{const shape=new Path2D(p);if(width){q.strokeStyle=c;q.lineWidth=width;q.stroke(shape)}else{q.fillStyle=c;q.fill(shape)}};
+ const rect=(x,y,w,h,c)=>{q.fillStyle=c;q.fillRect(x,y,w,h)};
+ const circle=(x,y,r,c)=>{q.beginPath();q.arc(x,y,r,0,TAU);q.fillStyle=c;q.fill()};
+ const write=(v,x,y,size,c,w=220,font='sans-serif')=>{q.font='900 '+size+'px '+font;q.textAlign='center';q.fillStyle=c;q.fillText(v,x,y,w)};
+ const gloss=(a,b)=>{const v=q.createLinearGradient(a,0,b,0);['#0008','#fff6','#fff0','#0001','#fff0','#fffa','#0006'].forEach((c,j)=>v.addColorStop([0,.07,.16,.57,.83,.93,1][j],c));return v};
+ q.lineCap='round';q.lineJoin='round';
+ function mark(){
+  if(style===0){
+   for(let j=0;j<16;j++){q.rotate(PI/8);rect(-3,55,6,18,accent)}
+   circle(0,0,53,ink);circle(0,0,46,accent);
+   for(let j=0;j<8;j++){q.rotate(PI/4);rect(-2,0,4,46,ink)}
+   circle(0,0,8,ink)
+  }else if(style===1){
+   path('M32 -54 A56 56 0 1 0 56 24 A51 51 0 0 1 32 -54',ink);
+   for(let k=0;k<4;k++){q.translate(0,13);path('M-84 4 Q-58 -12 -31 0 T21 0 T81 -6',k%2?accent:'#9862db',8)}
+   path('M33 -31L38 -16L52 -11L38 -7L33 9L28 -7L14 -11L28 -16Z',ink)
+  }else if(style===2){
+   for(let k=-2;k<=2;k++){q.save();q.translate(21*k,0);path('M32 -65L-16 -4L12 0L-38 66',k?accent:ink,k?6:12);q.restore()}
+  }else if(style===3){
+   circle(12,-21,38,accent);path('M-105 35L-56 -13L-29 4L-2 -45L49 10L69 -6L102 35Z',base);
+   for(let k=0;k<6;k++){q.translate(0,9);path('M-104 28L-56 -13L-29 4L-2 -45L49 10L69 -6L102 35',k?accent:ink,4)}
+  }else if(style===4){
+   circle(0,0,60,ink);circle(0,0,53,'#e29d52');
+   for(let [x,y] of [[-23,-27],[3,-38],[33,4],[-35,5],[-8,-4],[-13,34],[21,30]])circle(x,y,7,ink);
+   for(let [x,y] of [[16,-54],[36,-37],[53,-23]])circle(x,y,17,base)
+  }else{
+   const arms=4+hash%9;
+   q.rotate(hash%19*.14);
+   for(let j=0;j<arms;j++){
+    q.rotate(TAU/arms);q.fillStyle=j%2?ink:accent;
+    if(style===5)rect(-8,23,16,43,accent);
+    if(style===6)path('M0 4Q-44 54 0 74Q23 56 0 4',accent);
+    if(style===7)path('M-8 18L-16 70L21 29Z',q.fillStyle);
+    if(style===8){circle(0,46,12,accent);path('M0 10L0 33',ink,4)}
+    if(style===9)path('M0 5Q50 36 0 68',q.fillStyle,7);
+    if(style===10)path('M-15 56L0 26L15 56L0 71Z',q.fillStyle,5);
+    if(style===11){rect(-12,18,22,26,accent);circle(0,57,6,ink)}
+   }
+   circle(0,0,13+hash%8,ink);circle(0,0,7,base)
+  }
+ }
+ const name=String(m?.nick||m?.code||BUDS[i].name).toUpperCase();
+ if(!jar){
+  q.save();const pouch=new Path2D('M15 8Q144 14 273 8L273 29L266 34L273 39L268 131L277 307L271 336Q145 348 17 336L11 307L20 131L15 39L22 34L15 29Z');
+  q.clip(pouch);rect(0,0,288,348,base);
+  if(style===4){for(let y=0;y<18;y++)for(let x=0;x<15;x++)if((x+y)%2&&(x<3||x>11||y>14))rect(x*20,y*20,20,20,accent)}
+  else if(style===2){for(let x=-120;x<300;x+=23)path('M'+x+' 50l-107 175','#b4f47832',6)}
+  else if(style===1){for(let k=0;k<52;k++)circle(26+(k*157)%233,56+(k*137)%153,k%4*.6+.8,'#fdf7ffad')}
+  else if(style>4){for(let j=0;j<10;j++){q.save();q.globalAlpha=.2;q.translate(144,143);q.rotate((hash%8)*.29);rect(-210,j*23-100,420,2+hash%6,accent);q.restore()}}
+  q.save();q.translate(144,139);mark();q.restore();
+  const words=name.split(' '),end=words.pop();
+  write(words.join(' '),144,246,27,ink,209);
+  write(end,144,289,47,style===4?ink:accent,212,style===3||style===4?'serif':'sans-serif');
+  rect(15,13,258,9,accent);rect(15,35,258,9,open?'#090809':'#08060860');rect(15,44,258,3,'#ffffff70');
+  rect(60,304,168,27,base);write('FIELD  /  '+String(i+1).padStart(3,'0'),144,323,17,ink);
+  rect(10,0,270,348,gloss(12,277));
+  path('M16 71L41 185L17 298L26 123ZM277 303L241 286L274 323ZM221 14L256 92L240 18Z','#ffffff21');
+  path('M16 334Q144 342 274 334','#09080856',7);q.restore()
+ }else{
+  const glass=new Path2D('M52 62L52 44H236V62Q264 74 264 105V298Q264 332 236 333H52Q24 332 24 298V105Q24 74 52 62Z');
+  q.save();q.clip(glass);rect(24,36,240,298,'#14231ecc');rect(24,305,240,29,'#62746e');
+  const pic=loupe(i,m);
+  for(let j=0;j<count;j++){
+   q.save();q.translate([100,195,79,188,85,190][j],263-Math.floor(j/2)*71-j%2*12);q.rotate(j*2.19+i*.44);
+   q.drawImage(pic,-80,-80,160,160);q.restore()
+  }
+  rect(24,48,240,286,gloss(24,264));rect(25,315,238,4,'#fff8');q.restore();
+  q.lineWidth=5;q.strokeStyle='#c8e4ddba';q.stroke(glass);
+  if(open){q.beginPath();q.ellipse(144,45,95,20,0,0,7);q.fillStyle='#161d19';q.fill();q.stroke()}
+  else{rect(38,14,212,49,'#202623');for(let j=43;j<248;j+=7)rect(j,19,3,39,'#525d53');rect(38,14,212,49,gloss(38,250))}
+  rect(47,62,194,11,accent);rect(44,258,200,43,base);q.save();q.translate(69,279);q.scale(.21,.21);mark();q.restore();write(name,156,287,22,ink,151)
+ }
+ return rememberArt(editions,key,cv)
+}
+function stockOrigin(x=s){return x.mixReserved?'grown':Number.isInteger(x.budReserved)?x.origin||'old':'pack'}
+function unitCount(a,i,key){
+ const total=a?.jars?.[i]||0,paid=cl(a?.paid?.[i]||0,0,total),grown=cl(a?.grown?.[i]||0,0,total-paid);
+ return key==='paid'?paid:key==='grown'?grown:total-paid-grown
+}
+function pullUnit(a,i,key){
+ if(!unitCount(a,i,key))return false;
+ if(key!=='old')a[key][i]--;
+ a.jars[i]--;return true
+}
+function closeSource(){const bag=s.bench?.items?.find(t=>t.k==='bag');if(bag)bag.open=false}
+
+
 const cacheCover=new Map();
 // Custom cover stamps in catalog order, independent of installed symbol fonts.
 const pressMarks=[
@@ -240,7 +349,7 @@ function preview(cv,k,p){
   const r=p.flare>1?18:10*p.flare;ctx.fillStyle=p.color;ctx.beginPath();ctx.moveTo(98,-9);ctx.lineTo(134,-r);ctx.lineTo(134,r);ctx.lineTo(98,9);ctx.fill();
   ctx.beginPath();ctx.ellipse(134,0,7,r,0,0,7);ctx.fillStyle='#402f21';ctx.fill();ctx.strokeStyle=p.color;ctx.lineWidth=3;ctx.stroke()
  }else{
-  for(let i=0;i<100;i++){const a=i*2.4,dist=Math.sqrt(i/100);ctx.fillStyle=p.colors[i%6];ctx.beginPath();ctx.arc(126+dist*Math.cos(a)*54,53+dist*Math.sin(a)*33,6+seed(i+p.id)*9,0,7);ctx.fill()}
+  ctx.drawImage(containerArt(p.id),81,0,89,106)
  }
 }
 
@@ -372,7 +481,7 @@ function face(V,col,edge){
 }
 // Map a photographic face onto its transformed basis, preserving alpha.
 function decal(key,a,b,d){
- let im=key==='book'?booklet(PAPERS[s.paperId]):art[key];if(!(im?.naturalWidth||im?.width))return;
+ let im=typeof key!=='string'?key:key==='book'?booklet(PAPERS[s.paperId]):art[key];if(!(im?.naturalWidth||im?.width))return;
  g.save();g.transform(b[0]-a[0],b[1]-a[1],d[0]-a[0],d[1]-a[1],a[0],a[1]);g.drawImage(im,0,0,1,1);g.restore()
 }
 const ring=(P,r,h,n=36,angle=0)=>Array.from({length:n},(_,j)=>P(r*cs(angle+j*TAU/n),r*sn(angle+j*TAU/n),h));
@@ -503,8 +612,12 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  }
  }else if(k==='bag'){
  let gap=st?1:progress;
- decal('bag',P(-51,-57,5),P(51,-57,5),P(-51,58,5));
- if(gap>0){let a=gap*26;
+ const origin=stockOrigin(), jar=origin==='grown'||origin==='old';
+ if(jar){
+  const count=s.mixReserved?s.garden?.crossJars?.find(j=>j.mix.code?s.mix?.code===j.mix.code:j.mix.a===s.mix?.a&&j.mix.b===s.mix?.b)?.n:unitCount(s.garden,s.budId,origin);
+  g.save();g.translate(x,y);g.scale(m,m);g.drawImage(containerArt(s.budId,s.mix,origin,gap>0,count||0),-41,-72,82,99);g.restore()
+ }else decal(containerArt(s.budId,null,'pack',gap>0),P(-47,-57,5),P(47,-57,5),P(-47,58,5));
+ if(!jar&&gap>0){let a=gap*26;
  face([P(-26,-44,5),P(-26+a,-41-gap*4,10),P(-26+2*a,-44,5),P(-26+a,-41+gap*8,7)],'#241910','#b09f73');
  let [bx,by]=P(-12,-41-(st===1?progress*32:0),11);
  if(st===1){g.save();g.translate(bx,by);g.scale(m,m);bud(0,0,10+progress*6);g.restore()}
@@ -722,7 +835,7 @@ const loupe=(()=>{
     parts.push({x:x+Math.cos(b)*m,y:y+rand()*89-45,z:z+Math.sin(b)*m,k:l,size:(l%6?78:115)+rand()*68,rot:rand()*1.55-.77})
    }
   }
-  return {atlas,parts,key:id+':'+(mix?.code||'')+':'+(mix?.b??'')}
+  return {atlas,parts,key:artKey(id,mix)}
  }
  function paint(canvas,a,p,scale){
   const ctx=canvas.getContext('2d'),s=canvas.width/800*scale;
@@ -758,10 +871,18 @@ const loupe=(()=>{
  buttons[0].onclick=()=>d.close();buttons[1].onclick=()=>magnify(zoom/1.35);buttons[2].onclick=reset;buttons[3].onclick=()=>magnify(zoom*1.35);
  d.onclose=()=>{ptr.clear();c.width=c.width};
  function ensure(){
-  if(model?.key!==s.budId+':'+(s.mix?.code||'')+':'+(s.mix?.b??''))model=build(s.budId,s.mix)
+  if(model?.key!==artKey(s.budId,s.mix))model=build(s.budId,s.mix)
  }
  $('lookBud').onclick=()=>{ensure();$('specName').textContent=window.workbenchBud?.()??BUDS[s.budId].name;d.showModal();reset()};
- return ()=>{ensure();if(!model.thumb){const thumb=document.createElement('canvas');thumb.width=thumb.height=160;paint(thumb,0,0,1);model.thumb=thumb}return model.thumb}
+ return (id=s.budId,m=s.mix)=>{
+  const key=artKey(id,m);if(thumbs.has(key))return thumbs.get(key);
+  const prior=model;
+  try{
+   if(prior?.key!==key)model=build(id,m);
+   const thumb=document.createElement('canvas');thumb.width=thumb.height=160;
+   paint(thumb,0,0,1);return rememberArt(thumbs,key,thumb)
+  }finally{model=prior}
+ }
 })();
 function bud(x,y,r){g.drawImage(loupe(),x-r*1.55,y-r*1.55,r*3.1,r*3.1)}
 function draw(){
@@ -1274,7 +1395,7 @@ function showTray(reset=true){
  const n=isBud?12:list.length;
  if(reset)pageIndex=0;
  const start=pageIndex*n;
- $('choiceNote').textContent=(isBud?window.workbenchBud?.()??BUDS[s.budId].name:catalogs[k][s[k]].name)+(isPaper?(s.king?'・キング':'・標準'):'')+(locked?' ｜ 使用中・変更不可':' ｜ 選択中'+(isBud&&(s.mixReserved||Number.isInteger(s.budReserved))?'（作業開始時に1個使用）':''));
+ $('choiceNote').textContent=(isBud?window.workbenchBud?.()??BUDS[s.budId].name:catalogs[k][s[k]].name)+(isPaper?(s.king?'・キング':'・標準'):'')+(locked?' ｜ 使用中・変更不可':' ｜ 選択中'+(isBud&&(s.mixReserved||Number.isInteger(s.budReserved))?'（取り出すと1個使用）':''));
  $('lookBud').hidden=!isBud;$('pages').hidden=!isBud;$('prevPage').disabled=!pageIndex;$('nextPage').disabled=start+n>=list.length;
  $('pageText').textContent=list.length?((start+1)+'–'+Math.min(start+n,list.length)+' / '+list.length):'0件';
  const y=reset?0:box.scrollTop;
@@ -1283,7 +1404,7 @@ function showTray(reset=true){
   const btn=document.createElement('button'), cv=document.createElement('canvas'),desc=document.createElement('small');
   btn.dataset.id=p.id;btn.disabled=locked;btn.setAttribute('aria-pressed',p.id===s[k]&&!(isBud&&s.mix));cv.setAttribute('aria-hidden','true');preview(cv,k,p);
   desc.textContent=p.note+(isPaper?' ｜ '+paperCard(p.id):isBud?' ｜ '+noteAt((p.id*3)%5)+' 強さ'+(1+(p.id*7+1)%5)+'（ゲーム値）':'');btn.append(cv,p.name,desc);box.append(btn);
-  btn.onclick=()=>{if(isBud){s.mix=null;s.mixReserved=false;s.budReserved=null}s[k]=p.id;save();ui();showTray(false);box.querySelector('[data-id="'+p.id+'"]').focus({preventScroll:true})}
+  btn.onclick=()=>{if(isBud){s.mix=null;s.mixReserved=false;s.budReserved=null;s.origin=null;closeSource()}s[k]=p.id;save();ui();showTray(false);box.querySelector('[data-id="'+p.id+'"]').focus({preventScroll:true})}
  }
  box.scrollTop=y
 }
@@ -1398,8 +1519,8 @@ function freeDraw(){
   try{
    let st=t.k==='book'?t.units?8:6:t.k==='bag'?+!!t.open:t.k==='mill'?t.units?3:2:t.k==='paper'?t.step||(t.units?9:7):t.k==='pile'?5:0;
    const live=['bag','supply','book'].includes(t.k);
-   s={...s,step:st,p:t.p,held:t.k==='mill'&&t.units?'mill':'',craft:t.craft,paperReverse:t.reverse,grinderAngle:t.angle,...(live?{}:{...picks(t),king:t.king})};
-   if(t.k==='book'&&t.units)s.budId=t.budId;
+   s={...s,step:st,p:t.p,held:t.k==='mill'&&t.units?'mill':'',craft:t.craft,paperReverse:t.reverse,grinderAngle:t.angle,...(live?(t.k==='bag'&&b.source?b.source:{}):{...picks(t),king:t.king,mix:t.mix})};
+   if(t.k==='book'&&t.units){s.budId=t.budId;s.mix=t.mix}
    g.save();oval(x+u*2,y+6*u,w*u,.62*r*u,'#130b0655');
    if(active){
     g.beginPath();g.ellipse(x,y,u*(w+6),u*(r+6),0,0,TAU);g.strokeStyle='#defaa8';g.lineWidth=1.6;g.setLineDash([5,4]);g.stroke();g.setLineDash([])
@@ -1419,10 +1540,11 @@ function freeDraw(){
 }
 function freeUI(){
  const t=chosen(),k=t?.k;
- const label={bag:t?.open?'バッズを出す':'袋を開ける',book:t?.open?'紙を1枚出す':'ケースを開く',supply:'1枚出す',tip:t?.craft.tip?'広げる':'丸める',paper:t?.step?'再開':t?.units&&t?.craft.tipPlaced?'手元で巻く':t?.craft.tipPlaced?'クラッチを外す':'',mill:t?.units?'中身を出す':''}[k];
+ const jar=['grown','old'].includes(stockOrigin());
+ const label={bag:t?.open?'バッズを出す':jar?'瓶を開ける':'袋を開ける',book:t?.open?'紙を1枚出す':'ケースを開く',supply:'1枚出す',tip:t?.craft.tip?'広げる':'丸める',paper:t?.step?'再開':t?.units&&t?.craft.tipPlaced?'手元で巻く':t?.craft.tipPlaced?'クラッチを外す':'',mill:t?.units?'中身を出す':''}[k];
  $('commit').hidden=!label||arranging;$('commit').textContent=label||'';
  $('flipPaper').hidden=k!=='paper'||!!t?.step||arranging;$('flipPaper').textContent=t?.reverse?'通常に戻す':'裏巻き';
- const tips={bag:'袋をもう1度タップ',book:t?.units?'紙に重ねて移す':'再タップで紙を出す／中身をすくう',supply:'もう1度タップで取り出す',tip:t?.craft.tip?'紙へドラッグ':'横になぞって折る',bud:'ドラッグで移動・道具に重ねて使う',paper:'空き場所をタップで移動',pile:'紙へドラッグ',mill:t?.units?'縁を回す／中身を出す':'素材を重ねる'};
+ const tips={bag:(s.mix?.nick||BUDS[s.budId].name)+' ・ '+(jar?'瓶':'袋')+'を再タップ',book:t?.units?'紙に重ねて移す':'再タップで紙を出す／中身をすくう',supply:'もう1度タップで取り出す',tip:t?.craft.tip?'紙へドラッグ':'横になぞって折る',bud:'ドラッグで移動・道具に重ねて使う',paper:'空き場所をタップで移動',pile:'紙へドラッグ',mill:t?.units?'縁を回す／中身を出す':'素材を重ねる'};
  if(!arranging)$('hint').textContent=showGuide?(tips[k]||'好きな道具をタップ・ドラッグで移動'):'';
  draw()
 }
@@ -1436,8 +1558,12 @@ function freeTake(t){
    if(!window.takeHybrid?.())return;
   }
   const o=loose(k,++b.seq,[0,0]);o.pos=freeSpot(o);
-  if(k==='bud'&&s.mix){o.mix=s.mix;s.mix=null}
-  if(limited)s.budId=0;
+  if(k==='bud'&&s.mix)o.mix=s.mix;
+  if(limited){
+   const remains=s.mix?s.garden.crossJars.some(e=>e.mix.code?e.mix.code===s.mix.code:e.mix.a===s.mix.a&&e.mix.b===s.mix.b&&e.mix.thc===s.mix.thc):unitCount(s.garden,s.budId,s.origin||'old');
+   if(remains){if(s.mix)s.mixReserved=true;else s.budReserved=s.budId}
+   else{s.budId=0;s.origin=null;s.mix=null;t.open=false;flash('使い切りました ・ 標準パケに戻りました')}
+  }
   b.items.push(o);b.hand=t.id;rwFx.snap()
  }else if(t.k==='tip')t.craft.tip=1-t.craft.tip;
  else if(t.k==='mill'&&t.units){
@@ -1471,7 +1597,7 @@ function combineLoose(a,t){
 }
 function startFold(t){
  const b=bench();
- b.source={...picks(s),king:s.king,mix:s.mix,mixReserved:s.mixReserved,budReserved:s.budReserved};
+ b.source={...picks(s),king:s.king,mix:s.mix,mixReserved:s.mixReserved,budReserved:s.budReserved,origin:s.origin};
  b.focus=t.id;b.hand=0;b.pan=s.pan.slice();
  s={...s,...picks(t),mix:t.mix,mixReserved:false,budReserved:null,king:t.king,step:t.step||10,craft:{...t.craft},held:'paper',p:t.p,quality:t.quality?.slice()||[Math.round(94-32*Math.abs(t.craft.grind/4-.55)),0,0],paperReverse:t.reverse,jointAngle:t.angle,trim:t.trim||0,pos:{...s.pos,paper:t.pos.slice()}};
  delete s.craft.tipPlaced;benchSave()
@@ -1480,7 +1606,7 @@ function keepDesk(next){
  const b=s.bench;
  if(!b)return next;
  const {source,focus,...rest}=b;
- const safe=source?{...picks(source),king:!!source.king,mix:source.mix,budReserved:source.budReserved,mixReserved:source.mixReserved}:{};
+ const safe=source?{...picks(source),king:!!source.king,mix:source.mix,budReserved:source.budReserved,mixReserved:source.mixReserved,origin:source.origin}:{};
  return {...next,...safe,pan:[...s.pan],bench:{...rest,items:b.items.filter(t=>t.id!==focus)}}
 }
 function putBack(){
@@ -1639,7 +1765,11 @@ $('appUpdate').onclick=async()=>{
 #plotStage i{pointer-events:none;position:absolute;width:26px;height:26px;border:2px solid #ecff9e;border-radius:50%;margin:-13px 0 0 -13px}
 #plotStage i.picked{background:#d6a457;border-color:#f9df95}
 #plotError{color:#ffc7a1}
-#plotJars select{max-width:100%}
+#plot #plotJars{display:grid;grid-template-columns:minmax(0,1fr) auto}
+#plotJars select{width:100%}
+#plot #jarCaption{text-wrap:balance;overflow-wrap:anywhere;grid-column:1/-1;font-size:15px}
+#plot .editionArt{grid-column:1/-1;display:block;margin:0 auto;width:auto;height:clamp(116px,24dvh,230px);filter:drop-shadow(2px 6px 5px #0006)}
+#plot:has(:is(#market,#plotJars):not([hidden])) :is(section:has(>#plotSeed),#plotStage,#plotHint,section:has(>#plotGo),#measureBox){display:none}
 #plotName{font-size:13px;color:#fcce7f}
 #plot #roomTabs{display:grid;grid-template-columns:1fr 1fr 1.4fr 1fr;gap:3px}
 #plot #roomTabs button{font-size:12px;line-height:1.1;padding:4px 1px;letter-spacing:-.4px;border-radius:9px}
@@ -1654,12 +1784,13 @@ $('appUpdate').onclick=async()=>{
 <section id="plotZoom"><button id="plotOut">−</button><button id="plotHome">全体</button><button id="plotIn">＋</button></section></div>
 <small id="plotHint"></small>
 <section><button id="plotUndo">1つ戻す</button><button id="plotGo"></button></section>
-<section id="plotJars" hidden><select id="jarType" aria-label="保存ポット"></select><button id="jarUse" class="pAccent">机で使う</button></section>
+<section id="plotJars" hidden><canvas id="jarArt" class="editionArt" width="288" height="348" aria-label="選択した在庫"></canvas><small id="jarCaption"></small><select id="jarType" aria-label="保存ポット"></select><button id="jarUse" class="pAccent">机で使う</button></section>
 <section id="measureBox" hidden><input id="nick" aria-label="交配品種の名前" maxlength="24" placeholder="品種名（任意）" style="font-size:16px;min-width:0;flex:1"><button id="measure">測定する</button></section>
 <section id="compendium" hidden style="display:block"><small id="bookTotal"></small><select id="bookPage" aria-label="図鑑ページ"></select><ol id="bookEntries" style="max-height:26dvh;overflow:auto;line-height:1.6"></ol></section>
 <small id="plotError" hidden></small>
 <section id="market" hidden style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
  <small id="marketInfo" role="status" style="grid-column:span 2"></small>
+ <canvas id="marketArt" class="editionArt" width="288" height="348" aria-label="購入パッケージ"></canvas>
  <input id="marketSearch" placeholder="品種検索" aria-label="品種検索" style="grid-column:span 2;font-size:16px;min-height:40px">
  <select id="marketType" aria-label="購入する品種" style="grid-column:span 2"></select>
  <button id="buySeed">種 40 CR</button><button id="buyBud">バッズ 100 CR</button>
@@ -1688,6 +1819,7 @@ $('appUpdate').onclick=async()=>{
    crossJars:(Array.isArray(v?.crossJars)?v.crossJars.slice(0,24):[]).filter(e=>e&&isMix(e.mix)&&range(e.n,9999)&&e.n),
    hybrids:(Array.isArray(v?.hybrids)?v.hybrids.slice(0,24):[]).filter(isMix),
    jars:BUDS.map((_,i)=>range(v?.jars?.[i],9999)?v.jars[i]:0)};
+  for(const key of ['paid','grown'])out[key]=BUDS.map((_,i)=>range(v?.[key]?.[i],9999)?Math.min(v[key][i],out.jars[i]-(key==='grown'?out.paid[i]:0)):0);
   if(v&&range(v.stage,4)&&v.stage&&range(v.id,BUDS.length-1)&&range(v.at,Number.MAX_SAFE_INTEGER)&&range(v.cut,full)&&range(v.off,all))
     Object.assign(out,{stage:v.stage,id:v.id,at:Math.min(Date.now(),v.at),cut:v.cut,off:v.off});
   if(out.stage===1&&range(v?.boost,480000))out.boost=v.boost;
@@ -1719,7 +1851,7 @@ $('appUpdate').onclick=async()=>{
   if(s.mixReserved!==true){
    const id=s.budReserved,n=loadGarden(s.garden);
    if(!range(id,BUDS.length-1)||s.budId!==id||!n.jars[id])return flash('ポットに在庫がありません。素材から品種を選び直してください'),false;
-   n.jars[id]--;s={...s,garden:n,budReserved:null};return true
+   if(!pullUnit(n,id,['paid','grown'].includes(s.origin)?s.origin:'old'))return flash('選択した在庫は空です。選び直してください'),false; s={...s,garden:n,budReserved:null};return true
   }
   const n=loadGarden(s.garden),i=isMix(s.mix)?n.crossJars.findIndex(x=>sameMix(x.mix,s.mix)):-1;
   if(i<0)return flash('ポットに在庫がありません。素材から品種を選び直してください'),false;
@@ -1753,6 +1885,7 @@ $('appUpdate').onclick=async()=>{
   if([...list.options].some(o=>o.value===prior))list.value=prior;
   $('buySeed').disabled=s.coins<40||!list.length||a.seeds[+list.value]>=9999;
   $('buyBud').disabled=s.coins<100||!list.length||a.jars[+list.value]>=9999;
+  if(!$('market').hidden)paintPreview('marketArt',list.length?containerArt(+list.value):null);
   $('marketInfo').textContent=s.coins.toLocaleString()+' CR ・ ゲーム内ショップ';
   for(const el of [$('parentA'),$('parentB')]){
    const old=el.value;el.replaceChildren();
@@ -1764,11 +1897,11 @@ $('appUpdate').onclick=async()=>{
   $('cross').textContent=line?'図鑑の系統で交配 ・ 40 CR':'手持ちの種を2つ交配（ゲーム内）';
   $('cross').disabled=p===parentB||!parent(a,p)||!parent(a,parentB)||a.hybrids.length>=24||a.bloodlines.length>=30||line&&s.coins<40
  }
- $('marketOpen').onclick=()=>{$('market').hidden=!$('market').hidden;marketDraw()};
+ $('marketOpen').onclick=()=>{$('plotJars').hidden=$('compendium').hidden=true;$('market').hidden=!$('market').hidden;marketDraw()};
  for(const el of ['marketSearch','marketType','parentA','parentB'])$(el).oninput=marketDraw;
  for(const [id,cost,key] of [['buySeed',40,'seeds'],['buyBud',100,'jars']])$(id).onclick=()=>{
   const ix=+$('marketType').value;if($(id).disabled||s.coins<cost||!range(ix,BUDS.length-1)||a[key][ix]>=9999)return;
-  const ok=transact(n=>{s.coins-=cost;n[key][ix]++});$('marketNote').textContent=ok?'購入しました':'保存できませんでした';
+  const ok=transact(n=>{s.coins-=cost;n[key][ix]++;if(key==='jars')n.paid[ix]++});$('marketNote').textContent=ok?'購入しました':'保存できませんでした';
   seedOptions();marketDraw();refreshJars()
  };
  $('cross').onclick=()=>{
@@ -1788,25 +1921,45 @@ $('appUpdate').onclick=async()=>{
   $('plotError').hidden=ok;
   $('plotError').textContent=ok?'':'保存できません。端末の空きを確認してください。'
  }
+ function jarPick(){
+  const cross=jars.value.startsWith('c'),[origin,k]=jars.value.split(':'),i=Number(cross?jars.value.slice(1):k);
+  return {cross,i,origin:cross?'grown':origin}
+ }
+ function stockView(){
+  const {cross,i,origin}=jarPick(),item=cross?a.crossJars[i]:null,m=item?.mix,id=m?.a??i;
+  if(!BUDS[id]||!jars.value)return;
+  const n=item?.n??unitCount(a,id,origin);
+  paintPreview('jarArt',containerArt(id,m,origin==='paid'?'pack':origin,false,n));
+  $('jarCaption').textContent=(m?label(m):BUDS[id].name)+' ×'+n+' ／ '+({paid:'購入パケ',old:'旧在庫・入手元不明',grown:'栽培ポット'})[origin]
+ }
+ jars.onchange=stockView;
+ function paintPreview(id,art){
+  const canvas=$(id),ctx=canvas.getContext('2d');
+  canvas.hidden=!art;ctx.clearRect(0,0,288,348);if(art)ctx.drawImage(art,0,0)
+ }
  function refreshJars(){
   const before=jars.value;jars.replaceChildren();
-  a.jars.forEach((n,i)=>{if(n)jars.add(new Option(BUDS[i].name+' ×'+n,i))});
+  a.jars.forEach((_,i)=>{
+   for(const [key,title] of [['paid','購入袋'],['grown','栽培瓶'],['old','旧在庫']]){
+    const n=unitCount(a,i,key);if(n)jars.add(new Option(title+'・'+BUDS[i].name+' ×'+n,key+':'+i))
+   }
+  });
   a.crossJars.forEach(({mix,n},i)=>jars.add(new Option(mixName(mix)+' ×'+n,'c'+i)));
   if([...jars.options].some(o=>o.value===before))jars.value=before;
   const sum=a.jars.reduce((x,y)=>x+y,0)+a.crossJars.reduce((x,y)=>x+y.n,0);
-  $('jarToggle').textContent='ポット '+sum;$('jarToggle').disabled=!sum;
+  $('jarToggle').textContent='在庫 '+sum;$('jarToggle').disabled=!sum;
   if(!sum)$('plotJars').hidden=true;
-  $('jarUse').disabled=!!s.step;$('jarUse').textContent=s.step?'作業中':'机で使う'
+  if(!$('plotJars').hidden)stockView();$('jarUse').disabled=!!s.step;$('jarUse').textContent=s.step?'作業中':'机で使う'
  }
- $('jarToggle').onclick=()=>{$('plotJars').hidden=!$('plotJars').hidden};
+ $('jarToggle').onclick=()=>{$('market').hidden=$('compendium').hidden=true;$('plotJars').hidden=!$('plotJars').hidden;if(!$('plotJars').hidden)stockView()};
  $('jarUse').onclick=()=>{
   if(s.step||!jars.value)return;
-  const cross=jars.value.startsWith('c'),i=Number(cross?jars.value.slice(1):jars.value);
-  if(cross?!a.crossJars[i]:!a.jars[i])return;
+  const {cross,i,origin}=jarPick();
+  if(cross?!a.crossJars[i]:!unitCount(a,i,origin))return;
   if(!transact(n=>{
-   const pick=n.crossJars[i];s.budId=cross?pick.mix.a:i;s.mix=cross?pick.mix:null;s.mixReserved=cross;s.budReserved=cross?null:i
+   const pick=n.crossJars[i];s.origin=origin;s.budId=cross?pick.mix.a:i;s.mix=cross?pick.mix:null;s.mixReserved=cross;s.budReserved=cross?null:i
   })){ $('plotError').hidden=false;$('plotError').textContent='保存できませんでした';return }
-  dlg.close();ui();flash(workbenchBud()+' をセット ・ 開封すると1個使用')
+  closeSource();save();dlg.close();ui();flash(workbenchBud()+' をセット ・ 取り出すと1個使用')
  };
  $('nursery').onclick=()=>{
   $('settings').close();a=loadGarden(s.garden);
@@ -1826,10 +1979,15 @@ $('appUpdate').onclick=async()=>{
   if(!$('bookPage').length)for(let i=0;i<=12;i++)$('bookPage').add(new Option(i===12?'交配品種':(1+i*25)+'〜'+(25+i*25),i));
   const page=+$('bookPage').value, entries=$('bookEntries');entries.replaceChildren();entries.start=page===12?1:1+25*page;
   const labels=page===12?(custom.length?custom.map(m=>m.revealed?mixName(m):'???'):['未登録']):BUDS.slice(page*25,(page+1)*25).map(b=>a.known[b.id]?b.name:'???');
-  labels.forEach(text=>{const li=document.createElement('li');li.textContent=text;entries.append(li)});
+  labels.forEach((text,j)=>{const li=document.createElement('li');li.textContent=text;
+   if(text!=='???'&&text!=='未登録'){
+    const pic=document.createElement('canvas'),m=page===12?custom[j]:null;pic.width=58;pic.height=70;pic.style='width:29px;height:35px;vertical-align:middle;margin:2px 8px 2px 0';
+    pic.getContext('2d').drawImage(containerArt(m?.a??(page*25+j),m,m?'grown':'pack'),0,0,58,70);li.prepend(pic)
+   }
+   entries.append(li)});
   $('bookTotal').textContent='既存品種 '+a.known.filter(Boolean).length+' / '+BUDS.length+' ・ 交配 '+custom.filter(m=>m.revealed).length+' / '+custom.length
  }
- $('bookOpen').onclick=()=>{$('compendium').hidden=!$('compendium').hidden;if(!$('compendium').hidden){$('market').hidden=true;showBook()}};
+ $('bookOpen').onclick=()=>{$('compendium').hidden=!$('compendium').hidden;if(!$('compendium').hidden){$('market').hidden=$('plotJars').hidden=true;showBook()}};
  $('bookPage').onchange=showBook;
  $('measure').onclick=()=>{
   if(a.measured||a.stage!==1||progress()<1)return;
@@ -1893,7 +2051,7 @@ $('appUpdate').onclick=async()=>{
    const ok=transact(n=>{
     if(n.blend){
      const pair=n.crossJars.find(x=>sameMix(x.mix,n.blend));if(pair)pair.n+=amount();else n.crossJars.push({mix:n.blend,n:amount()});
-    }else n.jars[n.id]+=flowers;
+    }else{n.jars[n.id]+=flowers;n.grown[n.id]+=flowers}
     n.cut=n.off=0;n.blend=null;n.measured=false;n.stage=0;n.at=Date.now()
    });
    if(ok){seedOptions();$('plotJars').hidden=false;refreshJars();visit(1)}
@@ -2229,8 +2387,10 @@ $('appUpdate').onclick=async()=>{
      if(pct<1){meter(pct);job.id=requestAnimationFrame(step);return}
      stop();const jars=s.garden.jars.slice();
      if(!(jars[ix]>0)||s.rosin>=999)return show('在庫を確認してください');
-     jars[ix]--;
-     if(commit({...s,garden:{...s.garden,jars},rosin:s.rosin+1,rosinLots:[...lots(),{id:ix,grade:ix%2===0?"琥珀":"標準"}]}))show('ダブを1個保管しました')
+     const data={...s.garden,jars,paid:s.garden.paid?.slice(),grown:s.garden.grown?.slice()};
+     const source=['old','paid','grown'].find(key=>unitCount(data,ix,key)>0);
+     if(!source||!pullUnit(data,ix,source))return show('在庫を確認してください');
+     if(commit({...s,garden:data,rosin:s.rosin+1,rosinLots:[...lots(),{id:ix,grade:ix%2===0?"琥珀":"標準"}]}))show('ダブを1個保管しました')
    }
    job.id=requestAnimationFrame(step)
  };
