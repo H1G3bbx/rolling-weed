@@ -1380,23 +1380,26 @@ function levelDelta(d){
 }
 function formPair(d,l,r){
  // Count only shared movement. Pinches and a stationary second finger add nothing.
- const dy=Math.sign(l.dy)===Math.sign(r.dy)?Math.sign(l.dy)*Math.min(Math.abs(l.dy),Math.abs(r.dy))/u:0;
- d.y=d.sy+dy*u;
- const delta=dy-(d.pivot??0);
- if(Math.abs(delta)>=8){
-  if(d.dir&&Math.sign(delta)!==d.dir)d.forming=true;
-  d.dir=Math.sign(delta);d.pivot=dy;
+ if(!l.fresh||!r.fresh)return true;
+ l.fresh=r.fresh=false;
+ const dl=l.dy/u-(l.pivot??0),dr=r.dy/u-(r.pivot??0);
+ const travel=Math.min(Math.abs(dl),Math.abs(dr));
+ d.y=d.sy+(l.dy+r.dy)/2;
+ if(travel>=8&&Math.sign(dl)===Math.sign(dr)){
+  d.moved=true;
+  if(d.dir&&Math.sign(dl)!==d.dir)d.forming=true;
+  d.dir=Math.sign(dl);l.pivot=l.dy/u;r.pivot=r.dy/u;
   if(d.forming){
-   d.core=cl((d.core??f().core??0)+Math.min(24,Math.abs(delta))/112,0,1);
+   d.core=cl((d.core??f().core??0)+Math.min(24,travel)/112,0,1);
    $('hint').textContent=d.core>=1?'芯がまとまった':'芯をまとめ中'
   }
  }
- d.moved ||= Math.abs(dy)>=6;
  draw();return true
 }
 function rollPair(d,e){
  const a=d.pair.find(t=>t.id===e.pointerId);
  if(!a)return false;
+ if(e.clientY-a.y!==a.dy)a.fresh=true;
  a.dx=e.clientX-a.x;a.dy=e.clientY-a.y;
  const [l,r]=d.pair;
  d.x=d.sx+(l.dx+r.dx)/2;
