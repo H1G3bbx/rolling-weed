@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v32form"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v33plain"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#121c21;color:#fff9df;font:15px system-ui,-apple-system,sans-serif}#room{position:fixed;inset:0;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}canvas{width:100%;height:100%;display:block;cursor:grab}header,footer{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;pointer-events:none;padding:12px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left))}header{top:0;padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(#10181af7,transparent)}header b{font:italic 900 24px Georgia;letter-spacing:-1.2px;text-shadow:1px 2px #112}header span{margin-left:auto;font-weight:850;color:#d9fa82;white-space:nowrap}button{background:#23322e;color:#fcf4d9;border:1px solid #fce8b646;border-radius:12px;font:inherit;font-weight:700;padding:11px 13px;touch-action:manipulation;cursor:pointer;pointer-events:auto}header button{font-size:24px;line-height:1;width:45px;height:45px;padding:0}footer{bottom:0;padding-bottom:max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#101818ed 28%);padding-top:10px}footer div{flex:1}small{color:#d6f986;font:700 13px monospace;letter-spacing:1px}#hint{display:block;font-size:clamp(14px,4.1vw,19px);margin-top:4px;line-height:1.35;text-shadow:0 1px 4px #000}#drop{background:#e7fa9f;color:#193127}#toast{pointer-events:none;position:absolute;top:calc(env(safe-area-inset-top) + 65px);left:50%;transform:translateX(-50%);max-width:94%;width:max-content;background:#102523de;padding:8px 14px;border-radius:16px}#toast:empty{display:none}dialog{background:#162823;color:#f6ead3;border:1px solid #f0db9a50;width:min(90vw,410px);max-height:83dvh;border-radius:20px;padding:20px}dialog::backdrop{background:#071311ae}dialog h2{font-size:19px;margin:0 0 10px}dialog button{width:100%;margin-top:8px}p{line-height:1.55;font-size:14px}#status{color:#d4ec80}#close{background:#caf177;color:#122a20}button:disabled{opacity:.5}#receipt{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);width:min(85%,350px);background:#fff2cf;color:#332921;box-shadow:0 6px 18px #0005;padding:16px;border-radius:3px}#receipt h2{margin:0;font:900 30px Georgia}#receipt button{width:100%}#receipt p{margin:8px 0}#receipt strong{float:right;color:#25634a;font:800 24px Georgia}#err{position:absolute;top:65px;width:100%;text-align:center;background:#6d2618;font-size:14px;pointer-events:none}
 @media (max-height:480px){header,footer{padding-top:5px;padding-bottom:6px}#receipt{bottom:6%;padding:10px}#receipt p{margin:4px 0}header b{font-size:21px}#toast{top:52px}#hint{font-size:14px}}
@@ -114,7 +114,7 @@ const PAPERS=[
  ['EMBER','琥珀・斜線','#b43c1a','#ffe4a2',28,69,-12,'╱'],
  ['LUNA','藍・三日月','#282052','#f5d988',235,37,-12,'☾'],
  ['KIRI','霞・透かし縞','#788383','#fff9e9',186,11,-5,'霧'],
- ['CITRO','レモン・輪切り','#f6d240','#273d17',55,74,-7,'⊕'],
+ ['CITRO','黄色・円のモチーフ','#f6d240','#273d17',55,74,-7,'⊕'],
  ['RIFT','炭色・稲妻','#282727','#d7f264',207,7,-44,'ϟ'],
  ['AZUL','青・タイル','#09557f','#89e6e0',195,55,-8,'◆'],
  ['PLUM','薄紫・梅花','#673557','#ffdcdb',279,34,-6,'梅'],
@@ -1212,7 +1212,7 @@ function customer(i){
 }
 function customerId(){return [1,2].includes(s.client)?s.client:0}
 function noteAt(i){return ['シトラス','ベリー','ミント','ウッド','フローラル'][i%5]}
-function paperCard(i){return '味 '+noteAt(i)+' ・ 燃焼 '+['遅','中','速'][(i+1)%3]}
+function paperCard(i){return '無香料 ・ 燃焼 '+['遅','中','速'][(i+1)%3]}
 function budCard(i,m){
  const hybrid=m?.a===i&&Number.isFinite(m.thc),gene=hybrid?m.genes?.[2]:null;
  const tone=Array.isArray(gene)&&gene.length===2?cl(Math.max(...gene),0,4):(i*3)%5;
@@ -1221,6 +1221,7 @@ function budCard(i,m){
 }
 function buyerQuote(q,i,signal){
  const [name,aroma,strength,tempo,limit]=customer(i);
+ // Old stored quotes include a frozen taste bonus; new signals always carry null.
  const match=Number(signal.aroma===aroma)*2+Number(signal.taste===aroma)+Number(signal.tempo===tempo)+Math.max(0,2-Math.abs(signal.power-strength));
  const m=q.reduce((a,b)=>a+b)/300;
  const price=Math.min(limit,Math.round(20+480*m*m*m*(.78+.075*match)));
@@ -1233,10 +1234,10 @@ function makeOffer(){
  const finish=cl(76+10*v.style+Math.min(5,s.quality[1]*.05)+Math.min(3,v.folds)-8*Math.abs(v.fill-.55)+5*v.twist+Math.min(7,v.taps*2.5)-20*slip-8*tear,0,100);
  const even=cl(100-26*scatter-42*Math.abs(grain()-.52)-14*tension-17*slip,0,100);
  const q=[finish,precision,even*.62+b.grade*.38].map(Math.round);
- const signal={aroma:b.tone,taste:noteAt(pid),tempo:(pid+1)%3,power:b.power,grade:b.grade,even:Math.round(even)};
+ const signal={aroma:b.tone,taste:null,tempo:(pid+1)%3,power:b.power,grade:b.grade,even:Math.round(even)};
  return {...signal,q,...buyerQuote(q,customerId(),signal)}
 }
-function quoteText(r){return r.name+' ・ '+r.aroma+' '+r.power+'/5 ・ '+r.taste+'味 ・ 燃焼'+['遅','中','速'][r.tempo]+' ・ ムラ '+(100-r.even)+' ・ 素材 '+r.grade}
+function quoteText(r){return r.name+' ・ '+r.aroma+' '+r.power+'/5 ・ '+'燃焼'+['遅','中','速'][r.tempo]+' ・ ムラ '+(100-r.even)+' ・ 素材 '+r.grade}
 function openOffers(){
  if(s.step===count)return;
  cancel();
@@ -1567,7 +1568,7 @@ function validStock(items){
   const m=t.quality.reduce((a,b)=>a+b)/300;
   if(t.signal!==undefined){
    const r=t.signal;
-   return !!r&&[0,1,2].includes(t.buyer)&&[r.taste,r.aroma].every(x=>[0,1,2,3,4].some(i=>noteAt(i)===x))&&[0,1,2].includes(r.tempo)&&[1,2,3,4,5].includes(r.power)&&[r.even,r.grade].every(x=>Number.isInteger(x)&&x>=0&&x<=100)&&t.price===buyerQuote(t.quality,t.buyer,r).price
+   return !!r&&[0,1,2].includes(t.buyer)&&[0,1,2,3,4].some(i=>noteAt(i)===r.aroma)&&(r.taste===null||[0,1,2,3,4].some(i=>noteAt(i)===r.taste))&&[0,1,2].includes(r.tempo)&&[1,2,3,4,5].includes(r.power)&&[r.even,r.grade].every(x=>Number.isInteger(x)&&x>=0&&x<=100)&&t.price===buyerQuote(t.quality,t.buyer,r).price
   }
   return t.price===Math.round(20+480*m*m*m)
  })
