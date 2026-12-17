@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v40mouth"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v41anchor"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#121c21;color:#fff9df;font:15px system-ui,-apple-system,sans-serif}#room{position:fixed;inset:0;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}canvas{width:100%;height:100%;display:block;cursor:grab}header,footer{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;pointer-events:none;padding:12px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left))}header{top:0;padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(#10181af7,transparent)}header b{font:italic 900 24px Georgia;letter-spacing:-1.2px;text-shadow:1px 2px #112}header span{margin-left:auto;font-weight:850;color:#d9fa82;white-space:nowrap}button{background:#23322e;color:#fcf4d9;border:1px solid #fce8b646;border-radius:12px;font:inherit;font-weight:700;padding:11px 13px;touch-action:manipulation;cursor:pointer;pointer-events:auto}header button{font-size:24px;line-height:1;width:45px;height:45px;padding:0}footer{bottom:0;padding-bottom:max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#101818ed 28%);padding-top:10px}footer div{flex:1}small{color:#d6f986;font:700 13px monospace;letter-spacing:1px}#hint{display:block;font-size:clamp(14px,4.1vw,19px);margin-top:4px;line-height:1.35;text-shadow:0 1px 4px #000}#drop{background:#e7fa9f;color:#193127}#toast{pointer-events:none;position:absolute;top:calc(env(safe-area-inset-top) + 65px);left:50%;transform:translateX(-50%);max-width:94%;width:max-content;background:#102523de;padding:8px 14px;border-radius:16px}#toast:empty{display:none}dialog{background:#162823;color:#f6ead3;border:1px solid #f0db9a50;width:min(90vw,410px);max-height:83dvh;border-radius:20px;padding:20px}dialog::backdrop{background:#071311ae}dialog h2{font-size:19px;margin:0 0 10px}dialog button{width:100%;margin-top:8px}p{line-height:1.55;font-size:14px}#status{color:#d4ec80}#close{background:#caf177;color:#122a20}button:disabled{opacity:.5}#receipt{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);width:min(85%,350px);background:#fff2cf;color:#332921;box-shadow:0 6px 18px #0005;padding:16px;border-radius:3px}#receipt h2{margin:0;font:900 30px Georgia}#receipt button{width:100%}#receipt p{margin:8px 0}#receipt strong{float:right;color:#25634a;font:800 24px Georgia}#err{position:absolute;top:65px;width:100%;text-align:center;background:#6d2618;font-size:14px;pointer-events:none}
 @media (max-height:480px){header,footer{padding-top:5px;padding-bottom:6px}#receipt{bottom:6%;padding:10px}#receipt p{margin:4px 0}header b{font-size:21px}#toast{top:52px}#hint{font-size:14px}}
@@ -47,7 +47,8 @@
 #personalView{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden;color:#fdf6e6}
 #personalView canvas{position:absolute;inset:0;pointer-events:none}
 #personalView #puffHandle,#personalView #ashSpot{position:absolute;margin:0;border:0;background:none;padding:0;min-width:0;touch-action:none;user-select:none;-webkit-touch-callout:none;border-radius:99px;transform-origin:center}
-#personalView #ashSpot{pointer-events:none;width:52px;height:44px;transform:translate(-50%,-50%)}
+#personalView #ashSpot{pointer-events:auto;cursor:grab;width:52px;height:44px;transform:translate(-50%,-50%)}
+#personalView[data-state="ash"] #ashSpot{z-index:1}
 #personalView #puffHandle{pointer-events:auto;cursor:grab}
 #personalView #putBack{position:absolute;right:8px;top:max(74px,calc(env(safe-area-inset-top) + 61px));margin:0;min-width:0;padding:8px 11px;pointer-events:auto;font-size:12px;border-radius:20px;background:#162924ed}
 #personalView #puffHandle:focus-visible{outline:2px solid #d9fa82}
@@ -418,7 +419,7 @@ function normalize(x){x={stock:[],paperReverse:false,trim:0,...x,...picks(x),kin
 function fresh(coins=0,no=0){return {v:3,stock:[],layoutRev:1,deskRev:2,coins,no,paperId:0,tipId:0,budId:0,king:false,step:0,held:'',pos:JSON.parse(JSON.stringify(layout)),pan:[0,0],p:0,quality:[0,0,0],last:0,paperReverse:false,trim:0,grinderAngle:0,jointAngle:0,craft:craft()}}
 let arranging=false,fine=false,selected="",s=fresh(),W,H,u,X,Y,drag=null,shake=0,timer,disabled=false;
 function valid(v){let n=(x,a,b)=>Number.isFinite(x)&&a<=x&&x<=b,integer=(x,a,b)=>Number.isSafeInteger(x)&&n(x,a,b),pair=(x,a,b)=>Array.isArray(x)&&x.length===2&&n(x[0],-a,a)&&n(x[1],-b,b);
- return v?.v===3&&validBench(v.bench)&&validStock(v.stock)&&(v.personal==null||validStock([v.personal.item])&&integer(v.personal.at,0,Number.MAX_SAFE_INTEGER))&&(v.paperReverse===undefined||typeof v.paperReverse==='boolean')&&(v.trim===undefined||n(v.trim,0,1))&&(v.grinderAngle===undefined||n(v.grinderAngle,-PI,PI))&&(v.jointAngle===undefined||n(v.jointAngle,-PI,PI))&&validCraft(v.craft)&&integer(v.coins,0,9e15)&&integer(v.no,0,1e9)&&integer(v.step,0,count)&&(!v.held&&v.held===''||keys.includes(v.held))&&keys.every(k=>Array.isArray(v.pos?.[k])&&v.pos[k].length===2&&n(v.pos[k][0],-1800,1800)&&n(v.pos[k][1],-228,720))&&pair(v.pan,116,94)&&n(v.p,0,3)&&Array.isArray(v.quality)&&v.quality.length===3&&v.quality.every(x=>n(x,0,100))&&integer(v.last,0,500)}
+ return v?.v===3&&(v.ashPos==null||pair(v.ashPos,1800,720)&&v.ashPos[1]>=-228)&&validBench(v.bench)&&validStock(v.stock)&&(v.personal==null||validStock([v.personal.item])&&integer(v.personal.at,0,Number.MAX_SAFE_INTEGER))&&(v.paperReverse===undefined||typeof v.paperReverse==='boolean')&&(v.trim===undefined||n(v.trim,0,1))&&(v.grinderAngle===undefined||n(v.grinderAngle,-PI,PI))&&(v.jointAngle===undefined||n(v.jointAngle,-PI,PI))&&validCraft(v.craft)&&integer(v.coins,0,9e15)&&integer(v.no,0,1e9)&&integer(v.step,0,count)&&(!v.held&&v.held===''||keys.includes(v.held))&&keys.every(k=>Array.isArray(v.pos?.[k])&&v.pos[k].length===2&&n(v.pos[k][0],-1800,1800)&&n(v.pos[k][1],-228,720))&&pair(v.pan,116,94)&&n(v.p,0,3)&&Array.isArray(v.quality)&&v.quality.length===3&&v.quality.every(x=>n(x,0,100))&&integer(v.last,0,500)}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(s));$('err').textContent='';$('status').textContent='端末に保存済み';return true}catch{$('status').textContent=$('err').textContent='自動保存できません。ファイルに書き出してください。';return false}}
 function legacy(s){
  const num=(v,lo,hi)=>Number.isFinite(v)&&v>=lo&&v<=hi, int=(v,lo,hi)=>Number.isSafeInteger(v)&&num(v,lo,hi);
@@ -585,6 +586,7 @@ function grip(){if(s.held==='paper')return project(0,39,2);if(s.step===2&&s.held
 function visible(k){return k==='bud'?s.step===2:k==='paper'?s.step>=7:k==='tip'?s.step<10&&!f().tipPlaced:true}
 // Move each layer at a fixed scale; resizing it on every swipe made the room breathe.
 function desk(){
+ window.syncAshAnchor?.();
  const im=art.room,dx=s.pan[0]*u,dy=s.pan[1]*u,edge=project(0,deskFar)[1],center=edge-dy;
  if(im.naturalWidth){
   const cut=Math.round(im.naturalHeight*.448), iw=im.naturalWidth, ih=im.naturalHeight;
@@ -1611,7 +1613,7 @@ c.onpointercancel=c.onlostpointercapture=e=>{if(drag?.ptr===e.pointerId||drag?.p
 $('arrange').onclick=()=>{if(drag)return;motion=lidTween=null;arranging=!arranging;selected='';fine=false;ui()};
 $('fine').onclick=()=>{if(!drag){fine=!fine;ui()}};
 $('center').onclick=()=>{if(drag)return;s.pan=[0,0];s.pos=fresh().pos;save();ui()};
-function nextOrder(){return {...fresh(s.coins,s.no),client:customerId(),tasting:s.tasting,personal:s.personal,pos:s.pos,...picks(s),king:s.king,stock:s.stock,garden:s.garden,rosin:s.rosin,rosinLots:s.rosinLots}}
+function nextOrder(){return {...fresh(s.coins,s.no),client:customerId(),tasting:s.tasting,personal:s.personal,ashPos:s.ashPos,pos:s.pos,...picks(s),king:s.king,stock:s.stock,garden:s.garden,rosin:s.rosin,rosinLots:s.rosinLots}}
 function validStock(items){
  if(items===undefined)return true;
  return Array.isArray(items)&&items.length<=1000&&items.every(t=>{
@@ -1660,6 +1662,7 @@ lighter.onpointerup=e=>{
  else q.light()
 };
 lighter.onlostpointercapture=lighter.onpointercancel=e=>{if(lighterDrag===e.pointerId)releaseLighter()};
+let ashDrag=null;
 const personalView=(()=>{
  const d=document.createElement('div');d.id='personalView';d.hidden=true;
  d.innerHTML='<canvas aria-hidden="true"></canvas><span id="ashSpot" aria-hidden="true"></span><button id="puffHandle" aria-label="手元の1本を移動"></button><button id="putBack">保管庫に戻す</button>';
@@ -1667,9 +1670,40 @@ const personalView=(()=>{
  const cv=d.querySelector('canvas'),g=cv.getContext('2d'),back=$('putBack'),handle=$('puffHandle'),dish=$('ashSpot');
  let item,consumed=false,frame=0,at=-5000,last=-100,low=false,state='preview',finger=null,cloud=-5000,expiry,entry=0;
  const lifetime=300000;
+ const anchor=()=>project(...(ashDrag?.pos||s.ashPos||[121,110]));
+ let paintedX,paintedY;
+ window.syncAshAnchor=()=>{
+  if(!item||d.hidden||document.hidden)return;
+  const [x,y]=anchor();
+  if(x===paintedX&&y===paintedY)return;
+  cancelAnimationFrame(frame);last=-100;paint(performance.now())
+ };
+ dish.onpointerdown=e=>{
+  if(!item||!e.isPrimary||finger||drag||ashDrag)return;
+  const [x,y]=anchor();
+  dish.setPointerCapture(e.pointerId);e.preventDefault();
+  ashDrag={id:e.pointerId,x,y,sx:e.clientX,sy:e.clientY}
+ };
+ dish.onpointermove=e=>{
+  const a=ashDrag;if(a?.id!==e.pointerId)return;
+  const dx=e.clientX-a.sx,dy=e.clientY-a.sy,k=arranging&&fine?.1:1;
+  if(!a.pos&&Math.hypot(dx,dy)<(arranging?1:4))return;
+  const foot=document.querySelector('#room footer')?.getBoundingClientRect().top||H-92;
+  a.pos=dropAt(cl(a.x+dx*k,33,W-33),cl(a.y+dy*k,Math.max(82,project(0,deskFar)[1]+20),foot-24));
+  redraw()
+ };
+ dish.onpointerup=e=>{
+  if(ashDrag?.id!==e.pointerId)return;
+  dish.onpointermove(e);const pos=ashDrag.pos;ashDrag=null;
+  if(pos){s.ashPos=pos;save()}redraw()
+ };
+ dish.onlostpointercapture=dish.onpointercancel=e=>{
+  if(ashDrag?.id===e.pointerId){ashDrag=null;redraw()}
+ };
  function zone(){
   const w=cv.clientWidth,h=cv.clientHeight,foot=document.querySelector('#room footer')?.getBoundingClientRect().top||h-92;
-  return {w,h,ax:w-Math.min(w*.13,54),ay:Math.min(h*.69,foot-42),mx:w*.5,my:Math.min(h*.77,foot-28)}
+  const [ax,ay]=anchor();
+  return {w,h,ax,ay,mx:w*.5,my:Math.min(h*.77,foot-28)}
  }
  const mouthW=41,mouthH=15,touchPad=11;
  const ease=t=>{t=cl(t,0,1);return t*t*(3-2*t)};
@@ -1697,6 +1731,7 @@ const personalView=(()=>{
   sparkTarget=consumed||finger?.moved?null:{x:tx,y:ty,light:lightProp};
   syncLighter();
   Object.assign(handle.style,{width:Math.max(46,len)+'px',height:Math.max(42,r*2.1)+'px',left:midX+'px',top:midY+'px',transform:'translate(-50%,-50%) rotate('+rot+'rad)'});
+  paintedX=ax;paintedY=ay;
   Object.assign(dish.style,{left:ax+'px',top:ay+'px'});
   const tint=n=>'hsl('+paper.hue+','+paper.sat+'%,'+cl(n+paper.value,9,99)+'%)';
   function gradient(x,y,a,b,...cols){const z=g.createLinearGradient(x,y,a,b);cols.forEach((v,i)=>z.addColorStop(i/(cols.length-1),v));return z}
@@ -1766,7 +1801,7 @@ const personalView=(()=>{
  let freeX=.5,freeY=.48;
  function redraw(){if(item&&!frame&&!document.hidden)frame=requestAnimationFrame(paint)}
  function close(){
-  clearTimeout(expiry);cancelAnimationFrame(frame);frame=0;finger=null;item=null;consumed=false;d.hidden=true;sparkTarget=null;syncLighter()
+  clearTimeout(expiry);cancelAnimationFrame(frame);frame=0;ashDrag=null;finger=null;item=null;consumed=false;d.hidden=true;sparkTarget=null;syncLighter()
  }
  function finish(){
   if(consumed){const old=s.personal;delete s.personal;if(!save()){s.personal=old;flash('保存できませんでした');return}}
@@ -1798,7 +1833,7 @@ const personalView=(()=>{
   state=next;if(consumed)update();redraw()
  }
  handle.onpointerdown=e=>{
-  if(finger||drag||!item||!e.isPrimary)return;
+  if(ashDrag||finger||drag||!item||!e.isPrimary)return;
   handle.setPointerCapture(e.pointerId);e.preventDefault();
   finger={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,before:state};redraw()
  };
@@ -2273,6 +2308,7 @@ $('commit').onclick=()=>{if(freeDesk()){if(chosen())freeTake(chosen());return}pr
 $('flipPaper').onclick=()=>{if(freeDesk()){if(chosen()?.k==='paper'){chosen().reverse=!chosen().reverse;benchSave()}return}previousFlip()};
 $('arrange').onclick=()=>{if(s.bench?.focus&&s.step>=10&&s.step<count)return putBack();previousArrange()};
 $('center').onclick=()=>{
+ if(drag||ashDrag)return;delete s.ashPos;
  if(!freeDesk())return previousCenter();
  s.pan=[0,0];const b=bench();b.pan=[0,0];b.hand=0;
  for(const t of b.items)if(t.k in layout||t.k==='supply')t.pos=[...layout[t.k==='supply'?'tip':t.k]];
