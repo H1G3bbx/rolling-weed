@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v31shape"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v32form"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#121c21;color:#fff9df;font:15px system-ui,-apple-system,sans-serif}#room{position:fixed;inset:0;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}canvas{width:100%;height:100%;display:block;cursor:grab}header,footer{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;pointer-events:none;padding:12px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left))}header{top:0;padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(#10181af7,transparent)}header b{font:italic 900 24px Georgia;letter-spacing:-1.2px;text-shadow:1px 2px #112}header span{margin-left:auto;font-weight:850;color:#d9fa82;white-space:nowrap}button{background:#23322e;color:#fcf4d9;border:1px solid #fce8b646;border-radius:12px;font:inherit;font-weight:700;padding:11px 13px;touch-action:manipulation;cursor:pointer;pointer-events:auto}header button{font-size:24px;line-height:1;width:45px;height:45px;padding:0}footer{bottom:0;padding-bottom:max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#101818ed 28%);padding-top:10px}footer div{flex:1}small{color:#d6f986;font:700 13px monospace;letter-spacing:1px}#hint{display:block;font-size:clamp(14px,4.1vw,19px);margin-top:4px;line-height:1.35;text-shadow:0 1px 4px #000}#drop{background:#e7fa9f;color:#193127}#toast{pointer-events:none;position:absolute;top:calc(env(safe-area-inset-top) + 65px);left:50%;transform:translateX(-50%);max-width:94%;width:max-content;background:#102523de;padding:8px 14px;border-radius:16px}#toast:empty{display:none}dialog{background:#162823;color:#f6ead3;border:1px solid #f0db9a50;width:min(90vw,410px);max-height:83dvh;border-radius:20px;padding:20px}dialog::backdrop{background:#071311ae}dialog h2{font-size:19px;margin:0 0 10px}dialog button{width:100%;margin-top:8px}p{line-height:1.55;font-size:14px}#status{color:#d4ec80}#close{background:#caf177;color:#122a20}button:disabled{opacity:.5}#receipt{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);width:min(85%,350px);background:#fff2cf;color:#332921;box-shadow:0 6px 18px #0005;padding:16px;border-radius:3px}#receipt h2{margin:0;font:900 30px Georgia}#receipt button{width:100%}#receipt p{margin:8px 0}#receipt strong{float:right;color:#25634a;font:800 24px Georgia}#err{position:absolute;top:65px;width:100%;text-align:center;background:#6d2618;font-size:14px;pointer-events:none}
 @media (max-height:480px){header,footer{padding-top:5px;padding-bottom:6px}#receipt{bottom:6%;padding:10px}#receipt p{margin:4px 0}header b{font-size:21px}#toast{top:52px}#hint{font-size:14px}}
@@ -92,7 +92,7 @@ const $=id=>document.getElementById(id),c=$('desk'),g=c.getContext('2d'),PI=Math
  ['book','ケースを選択','ケースの端を中身へドラッグ','tray',1],
  ['book','ケースを選択','広げた紙をタップして移す','paper',1],
  ['tip','丸めたクラッチを選択','紙をタップしてクラッチを置く','paper',1],
- ['paper','紙を選択','左右になぞって中身をまとめる','side',2],
+ ['paper','紙を選択','1本指でならす・2本指で上下にまとめる','side',2],
  ['paper','紙を選択','下から上へゆっくり巻き上げる','up',2],
  ['paper','巻いた紙を選択','端に沿って横になぞって留める','side',1],
  ['paper','巻いた紙を選択','トレーをタップして残りを足す','tray',1],
@@ -388,7 +388,7 @@ function sheetSize(q){
  return {n,w,k,length:1+.92*(1-Math.exp(-(n-1-w)*.7)),width:1+1.35*(1-Math.exp(-w*.56)),bulk:1+Math.min(2.55,.33*(Math.sqrt(k)-1)*2+.15*(n-1)+.25*w)}
 }
 function setName(q){const {n,k}=sheetSize(q);return n>1||k>1?'紙×'+n+' ・ クラッチ×'+(q.tip||q.tipPlaced?k:0):''}
-function validCraft(f){if(f===undefined)return true;const cap={grind:20,switches:100,dir:1,fill:1,folds:6,tip:1,roll:4,lean:1,taps:16,style:1,top:1,twist:1};return f&&validSet(f)&&validLots(f.lots)&&(f.amount===undefined||Number.isFinite(f.amount)&&f.amount>0&&f.amount<=1e6)&&(f.tipX===undefined||Number.isFinite(f.tipX)&&Math.abs(f.tipX)<=68&&Number.isFinite(f.tipZ)&&Math.abs(f.tipZ)<=22)&&Object.keys(cap).every(k=>Number.isFinite(f[k])&&Math.abs(f[k])<=cap[k]&&((k==='lean'||k==='dir')||f[k]>=0))}
+function validCraft(f){if(f===undefined)return true;const cap={grind:20,switches:100,dir:1,fill:1,folds:6,tip:1,roll:4,lean:1,taps:16,style:1,top:1,twist:1};return f&&['level','core'].every(k=>f[k]===undefined||Number.isFinite(f[k])&&f[k]>=0&&f[k]<=1)&&validSet(f)&&validLots(f.lots)&&(f.amount===undefined||Number.isFinite(f.amount)&&f.amount>0&&f.amount<=1e6)&&(f.tipX===undefined||Number.isFinite(f.tipX)&&Math.abs(f.tipX)<=68&&Number.isFinite(f.tipZ)&&Math.abs(f.tipZ)<=22)&&Object.keys(cap).every(k=>Number.isFinite(f[k])&&Math.abs(f[k])<=cap[k]&&((k==='lean'||k==='dir')||f[k]>=0))}
 function normalize(x){x={stock:[],paperReverse:false,trim:0,...x,...picks(x),king:x.king===true};
  if(!x.layoutRev){
   const {mill,book}=x.pos;
@@ -592,11 +592,14 @@ function lathe(P,r,h,R,H,shine,angle=0,n=40){
  return t
 }
 // Lightweight decorative particles: seeded positions prevent shimmering on idle frames.
-function fluff(P,fill,press=0){
+function fluff(P,fill,press=0,level=0,core=0){
+ // Keep the same flecks; a horizontal sweep spreads the crest, paired strokes pull its edges in.
+ const map=P;
+ P=(x,z,h)=>map(x,z*(1-core*.58),1.7+(h-1.7)*(1-.17*level-.14*core));
  const mass=f().amount??1, size=cl(Math.sqrt(mass),.36,2.5);
- const n=Math.round((92+fill*98)*Math.min(size,1.35)), spread=Math.min(21,(10+fill*9)*Math.sqrt(size)), top=(4+fill*9)*size, half=(33+fill*20)*Math.min(1,.53+size*.47);
+ const n=Math.round((92+fill*98)*Math.min(size,1.35)), spread=Math.min(21,(10+fill*9)*Math.sqrt(size)), top=(4+fill*9)*size, half=mix((33+fill*20)*Math.min(1,.53+size*.47),53,level);
  const rad=spread*(1-.72*press),rise=top*(1-.57*press);
- const ridge=x=>Math.pow(Math.max(.16,1-Math.pow(Math.abs(x/half),3)),.43);
+ const ridge=x=>Math.pow(Math.max(.16,1-Math.pow(Math.abs(x/half),3+level*5)),.43)*(1+(1-level)*(.15*sn(x*.22)+.09*cs(x*.47)));
  // Connected low-poly mound; the same pressure pushes in its edges and lowers its ridge.
  const N=18,far=[],crest=[],near=[];
  for(let j=0;j<=N;j++){
@@ -900,8 +903,9 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  if(wrap<.97){
   if(st>=9){
    const fill=f().fill*(motion?.step===8?cl((lastDraw-motion.time-295)/146,0,1):1);
-   const press=st===11?rollVisual:st===10?cl((s.p+progress)*.22,0,.38):0;
-   if(fill>.015){g.save();g.globalAlpha=cl(fill/Math.max(.01,f().fill)*1.5,0,1);fluff(P,fill,press);g.restore()}
+   const form=st===10&&act?act:null,level=cl((f().level??(st===10?s.p*.54:0))+(form&&!form.pair?levelDelta(form):0),0,1);
+   const core=form?.core??f().core??0;
+   if(fill>.015){g.save();g.globalAlpha=cl(fill/Math.max(.01,f().fill)*1.5,0,1);fluff(P,fill,st===11?rollVisual:0,level,core);g.restore()}
   }
  }
 
@@ -1177,7 +1181,7 @@ function recipeHint(){
  if(earlyTip())return '紙にクラッチを置く';
  if(s.step===7&&!s.held&&!f().tipPlaced)return 'ケースかクラッチを選択';
  if(held()&&s.step===8)return '上下で量を調整 → 紙へ';
- if(held()&&s.step===10)return '横にならす。飛ばしてそのまま巻いてもOK';
+ if(held()&&s.step===10)return '横になでる／2本指で上下に往復。省略OK';
  if(held()&&s.step===11)return '2本指で少しずつ上へ／右側を横になでる';
  if(held()&&s.step===13)return '予備の中身を足すか、このまま進む';
  if(held()&&s.step===14)return '紙をタップして整える';
@@ -1347,7 +1351,7 @@ function tap(id,onObject){
  if(id&&id!=='boss'){motion={k:id,step:-1,to:point(id),time:performance.now(),duration:205};s.held=id;if(!held())flash(names[id]+'を選択');save();ui();return}
  if(s.held&&(!held()||names[mode()]))flash('光っている場所をタップ');
 }
-function cancel(){const changed=drag?.action&&drag.moved&&(s.step===3||s.step===15),rolling=s.step===11&&drag?.action;drag=null;if(changed)save();if(rolling)ui();else draw()}
+function cancel(){const changed=drag?.action&&drag.moved&&(s.step===3||s.step===15),rolling=(s.step===10||s.step===11)&&drag?.action;drag=null;if(changed)save();if(rolling)ui();else draw()}
 // Keep the approaching edge on the same side even when a finger overshoots.
 function scoopPose(d){
  const [tx,ty]=point('tray'),x=d.x-d.offset[0],y=d.y-d.offset[1];
@@ -1370,12 +1374,36 @@ function sweepScoop(d){
  k.x=d.x;k.y=d.y
 }
 function dragSpot(d,x,y){if(arranging&&fine){x=mix(d.sx,x,.1);y=mix(d.sy,y,.1)}return dropAt(x-d.offset[0],y-d.offset[1])}
+function levelDelta(d){
+ const dx=Math.abs(d.x-d.sx)/u;
+ return dx>12&&dx>Math.abs(d.y-d.sy)/u?dx/150:0
+}
+function formPair(d,l,r){
+ // Count only shared movement. Pinches and a stationary second finger add nothing.
+ if(!l.fresh||!r.fresh)return true;
+ l.fresh=r.fresh=false;
+ const dl=l.dy/u-(l.pivot??0),dr=r.dy/u-(r.pivot??0);
+ const travel=Math.min(Math.abs(dl),Math.abs(dr));
+ d.y=d.sy+(l.dy+r.dy)/2;
+ if(travel>=8&&Math.sign(dl)===Math.sign(dr)){
+  d.moved=true;
+  if(d.dir&&Math.sign(dl)!==d.dir)d.forming=true;
+  d.dir=Math.sign(dl);l.pivot=l.dy/u;r.pivot=r.dy/u;
+  if(d.forming){
+   d.core=cl((d.core??f().core??0)+Math.min(24,travel)/112,0,1);
+   $('hint').textContent=d.core>=1?'芯がまとまった':'芯をまとめ中'
+  }
+ }
+ draw();return true
+}
 function rollPair(d,e){
  const a=d.pair.find(t=>t.id===e.pointerId);
  if(!a)return false;
+ if(e.clientY-a.y!==a.dy)a.fresh=true;
  a.dx=e.clientX-a.x;a.dy=e.clientY-a.y;
  const [l,r]=d.pair;
  d.x=d.sx+(l.dx+r.dx)/2;
+ if(d.phase===10)return formPair(d,l,r);
  d.y=d.sy+Math.max(l.dy,r.dy);
  d.moved ||= len(d.x-d.sx,d.y-d.sy)>=6;
  if(d.moved)rollFeedback(d);
@@ -1385,7 +1413,7 @@ function smoothGesture(d){
  return d?.action&&!d.pair&&d.sx>=grip()[0]-8*u&&Math.abs(d.x-d.sx)>Math.max(12*u,1.5*Math.abs(d.y-d.sy))
 }
 c.onpointerdown=e=>{
- if(s.step===11&&drag?.action&&e.pointerType==='touch'&&drag.ptr!==e.pointerId){
+ if((s.step===10||s.step===11)&&drag?.action&&e.pointerType==='touch'&&drag.ptr!==e.pointerId){
   const [x,y]=grip();
   if(drag.pair||Math.abs(e.clientX-x)>120*u||Math.abs(e.clientY-y)>57*u)return cancel();
   e.preventDefault();c.setPointerCapture(e.pointerId);
@@ -1442,6 +1470,10 @@ c.onpointerup=e=>{
  if(drag?.pair){
   if(!rollPair(drag,e))return;
   if(!drag.moved)return cancel();
+  if(drag.phase===10){
+   if(drag.core!==undefined){f().core=drag.core;save()}
+   drag=null;ui();return
+  }
   e={pointerId:drag.ptr,clientX:drag.x,clientY:drag.y}
  }
  let d=drag;if(!d||e.pointerId!==d.ptr)return;drag=null;let x=e.clientX,y=e.clientY,dx=(x-d.sx)/u,dy=(y-d.sy)/u,m=mode();
@@ -1477,6 +1509,15 @@ c.onpointerup=e=>{
   if(d.path+len(x-d.x,y-d.y)<=1.08*len(x-d.sx,y-d.sy))Object.assign(f(),d.initialGrain);
   commitCraft();finish([x,y]);return
  }
+ if(s.step===10&&d.action){
+  const amount=levelDelta(d);
+  if(amount){
+   f().level=cl((f().level??s.p*.54)+amount,0,1);
+   score(1,(s.p?s.quality[1]*.5:0)+(s.p?.5:1)*cl(100-Math.abs(Math.abs(dx)-106)*.65-Math.abs(dy),0,100));
+   s.p=cl(s.p+Math.min(.37,amount),0,1.85);save()
+  }
+  ui();return
+ }
  if(s.step===11&&smoothGesture(d)){
   f().slip=cl((f().slip||0)-Math.abs(dx)/180,0,1);
   f().lean*=.65;save();ui();flash('シワを伸ばした');return
@@ -1504,9 +1545,8 @@ c.onpointerup=e=>{
    if(s.p)f().scatter=cl((f().scatter||0)+Math.abs(stroke-(f().prevStroke??stroke)),0,1);
    f().prevStroke=stroke;
  }
- if(s.step===10)score(1,(s.p?s.quality[1]*.5:0)+(s.p?.5:1)*cl(100-Math.abs(Math.abs(dx)-106)*.65-Math.abs(dy),0,100));
  if(s.step===11)score(2,(s.p?s.quality[2]*.5:0)+(s.p?.5:1)*cl(100-Math.abs(-dy-75)*.85-Math.abs(dx),0,100));
- if(s.step===10){s.p=cl(s.p+.37,0,1.85);save();ui();return}if(++s.p>=active()[4]){finish();return}
+ if(++s.p>=active()[4]){finish();return}
  }else if(m!=='spin')flash('もう少し大きく動かしてみよう')
  }else if(d.id&&d.id!=='boss'){
  if(surfaceAt(x,y))s.pos[d.id]=dragSpot(d,x,y)
@@ -1788,7 +1828,7 @@ for(let t of ['gesturestart','gesturechange','gestureend','dblclick','contextmen
 // The desk uses pointer events only. Keep native button clicks and dialog scrolling.
 for(const type of ['touchstart','touchmove','touchend'])c.addEventListener(type,e=>{
  if(e.cancelable)e.preventDefault();
- if(e.targetTouches.length>1&&!(s.step===11&&drag?.action&&e.targetTouches.length===2))cancel()
+ if(e.targetTouches.length>1&&!((s.step===10||s.step===11)&&drag?.action&&e.targetTouches.length===2))cancel()
 },{passive:false});
 $('room').addEventListener('pointerdown',e=>{
  if(e.target.closest('button')&&drag)cancel()
