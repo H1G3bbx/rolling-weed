@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v35shape"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v36noadd"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#121c21;color:#fff9df;font:15px system-ui,-apple-system,sans-serif}#room{position:fixed;inset:0;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}canvas{width:100%;height:100%;display:block;cursor:grab}header,footer{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;pointer-events:none;padding:12px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left))}header{top:0;padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(#10181af7,transparent)}header b{font:italic 900 24px Georgia;letter-spacing:-1.2px;text-shadow:1px 2px #112}header span{margin-left:auto;font-weight:850;color:#d9fa82;white-space:nowrap}button{background:#23322e;color:#fcf4d9;border:1px solid #fce8b646;border-radius:12px;font:inherit;font-weight:700;padding:11px 13px;touch-action:manipulation;cursor:pointer;pointer-events:auto}header button{font-size:24px;line-height:1;width:45px;height:45px;padding:0}footer{bottom:0;padding-bottom:max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#101818ed 28%);padding-top:10px}footer div{flex:1}small{color:#d6f986;font:700 13px monospace;letter-spacing:1px}#hint{display:block;font-size:clamp(14px,4.1vw,19px);margin-top:4px;line-height:1.35;text-shadow:0 1px 4px #000}#drop{background:#e7fa9f;color:#193127}#toast{pointer-events:none;position:absolute;top:calc(env(safe-area-inset-top) + 65px);left:50%;transform:translateX(-50%);max-width:94%;width:max-content;background:#102523de;padding:8px 14px;border-radius:16px}#toast:empty{display:none}dialog{background:#162823;color:#f6ead3;border:1px solid #f0db9a50;width:min(90vw,410px);max-height:83dvh;border-radius:20px;padding:20px}dialog::backdrop{background:#071311ae}dialog h2{font-size:19px;margin:0 0 10px}dialog button{width:100%;margin-top:8px}p{line-height:1.55;font-size:14px}#status{color:#d4ec80}#close{background:#caf177;color:#122a20}button:disabled{opacity:.5}#receipt{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);width:min(85%,350px);background:#fff2cf;color:#332921;box-shadow:0 6px 18px #0005;padding:16px;border-radius:3px}#receipt h2{margin:0;font:900 30px Georgia}#receipt button{width:100%}#receipt p{margin:8px 0}#receipt strong{float:right;color:#25634a;font:800 24px Georgia}#err{position:absolute;top:65px;width:100%;text-align:center;background:#6d2618;font-size:14px;pointer-events:none}
 @media (max-height:480px){header,footer{padding-top:5px;padding-bottom:6px}#receipt{bottom:6%;padding:10px}#receipt p{margin:4px 0}header b{font-size:21px}#toast{top:52px}#hint{font-size:14px}}
@@ -1213,6 +1213,7 @@ function commitCraft(){
  if(tipWork()){settleTip();return}if(!held()||!commitLabel())return;
  if(s.step===3){const g=grain();score(0,94-32*Math.abs(g-(f().fill>.6?.72:.4)));finish();return}
  
+ if(s.step===13){motion=null;return finish()}
  if(s.step===14)f().taps=s.p;
  finish()
 }
@@ -1308,13 +1309,12 @@ function finish(from,store=false){
  if(store&&(s.step!==count-1||s.stock.length>=1000))return flash('保管庫が満杯です。先に納品してください');
  const before=s.step===count-1?{...s,quality:s.quality.slice()}:null;
  if(s.step===2||s.step===3)lidTween={open:s.step===3,start:performance.now()};
- if([4,7,8,9,13,16].includes(s.step))motion={from,k:s.held,step:s.step,to:point(mode()),time:performance.now(),duration:530};
+ if([4,7,8,9,16].includes(s.step)||s.step===13&&from)motion={from,k:s.held,step:s.step,to:point(mode()),time:performance.now(),duration:530};
  let prev=s.step++;if(prev===15)f().twist=s.p;s.p=s.jointAngle=0;if(prev===3)s.grinderAngle=0;
  if(![0,2,3,7,10,11,12,13,14,15].includes(prev))s.held='';
  if(prev===4&&f().tip)s.step=6;
  if(prev===8&&f().tipPlaced)s.step=10;
  if(prev===7&&!f().fill)f().fill=.58;
- if(prev===13&&!f().top)f().top=0;
  if(s.step===count){
   const r=s.appraisal=makeOffer();s.quality=r.q;s.last=r.price;if(store){
    const item={paperCount:f().paperCount||1,paperWide:f().paperWide||0,tipCount:sheetSize(f()).k,note:tastingNote(f()),buyer:customerId(),signal:{aroma:r.aroma,taste:r.taste,tempo:r.tempo,power:r.power,even:r.even,grade:r.grade},price:s.last,quality:s.quality.slice(),king:!!s.king,recipe:recipeName(),paperId:s.paperId??0,tipId:s.tipId??0,budId:s.budId??0,reverse:!!s.paperReverse};
@@ -1359,7 +1359,7 @@ function tap(id,onObject){
  if(s.step===count)return;
  if(s.step===7&&held()&&!earlyTip()&&id==='tray'){flash('ケースを中身へドラッグ');return}
  if(s.step===3&&held()&&id==='tray'){commitCraft();return finish()}
- if(s.step===13&&held()&&id==='tray'){if(s.bench?.focus)return flash('追加は机に戻してドラッグ');f().top=1;f().fill=cl(f().fill+.12,0,1);return finish()}
+ if(s.step===13&&held()&&id==='tray'){if(s.bench?.focus)return flash('追加は机に戻してドラッグ');f().top=1;f().fill=cl(f().fill+.12,0,1);return finish(grip())}
  if(held()&&names[mode()]&&id===mode())return finish();
  if(held()&&mode()==='tap'&&onObject){shake=8;setTimeout(()=>{shake=0;draw()},95);f().taps=s.p=cl(s.p+1,0,3);save();ui();return}
  if(id&&id!=='boss'){motion={k:id,step:-1,to:point(id),time:performance.now(),duration:205};s.held=id;if(!held())flash(names[id]+'を選択');save();ui();return}
