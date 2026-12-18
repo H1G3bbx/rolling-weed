@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v46flow"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v47grip"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#121c21;color:#fff9df;font:15px system-ui,-apple-system,sans-serif}#room{position:fixed;inset:0;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}canvas{width:100%;height:100%;display:block;cursor:grab}header,footer{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;pointer-events:none;padding:12px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left))}header{top:0;padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(#10181af7,transparent)}header b{font:italic 900 24px Georgia;letter-spacing:-1.2px;text-shadow:1px 2px #112}header span{margin-left:auto;font-weight:850;color:#d9fa82;white-space:nowrap}button{background:#23322e;color:#fcf4d9;border:1px solid #fce8b646;border-radius:12px;font:inherit;font-weight:700;padding:11px 13px;touch-action:manipulation;cursor:pointer;pointer-events:auto}header button{font-size:24px;line-height:1;width:45px;height:45px;padding:0}footer{bottom:0;padding-bottom:max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#101818ed 28%);padding-top:10px}footer div{flex:1}small{color:#d6f986;font:700 13px monospace;letter-spacing:1px}#hint{display:block;font-size:clamp(14px,4.1vw,19px);margin-top:4px;line-height:1.35;text-shadow:0 1px 4px #000}#drop{background:#e7fa9f;color:#193127}#toast{pointer-events:none;position:absolute;top:calc(env(safe-area-inset-top) + 65px);left:50%;transform:translateX(-50%);max-width:94%;width:max-content;background:#102523de;padding:8px 14px;border-radius:16px}#toast:empty{display:none}dialog{background:#162823;color:#f6ead3;border:1px solid #f0db9a50;width:min(90vw,410px);max-height:83dvh;border-radius:20px;padding:20px}dialog::backdrop{background:#071311ae}dialog h2{font-size:19px;margin:0 0 10px}dialog button{width:100%;margin-top:8px}p{line-height:1.55;font-size:14px}#status{color:#d4ec80}#close{background:#caf177;color:#122a20}button:disabled{opacity:.5}#receipt{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);width:min(85%,350px);background:#fff2cf;color:#332921;box-shadow:0 6px 18px #0005;padding:16px;border-radius:3px}#receipt h2{margin:0;font:900 30px Georgia}#receipt button{width:100%}#receipt p{margin:8px 0}#receipt strong{float:right;color:#25634a;font:800 24px Georgia}#err{position:absolute;top:65px;width:100%;text-align:center;background:#6d2618;font-size:14px;pointer-events:none}
 @media (max-height:480px){header,footer{padding-top:5px;padding-bottom:6px}#receipt{bottom:6%;padding:10px}#receipt p{margin:4px 0}header b{font-size:21px}#toast{top:52px}#hint{font-size:14px}}
@@ -53,10 +53,10 @@
 #personalView #putBack{position:absolute;right:8px;top:max(74px,calc(env(safe-area-inset-top) + 61px));margin:0;min-width:0;padding:8px 11px;pointer-events:auto;font-size:12px;border-radius:20px;background:#162924ed}
 #personalView #puffHandle:focus-visible{outline:2px solid #d9fa82}
 body:has(dialog[open]) #personalView,body:has(dialog[open]) #benchLighter,body:has(dialog[open]) #lighterAim{visibility:hidden}
-#benchLighter{position:fixed;z-index:4;left:30px;top:71%;margin:0;width:32px;height:60px;min-width:0;padding:0;border:0;border-radius:7px;background:none;box-shadow:none;touch-action:none;transform:translate(-50%,-50%);color:transparent;font-size:0;overflow:visible}
+#benchLighter{position:fixed;z-index:4;left:30px;top:71%;margin:0;width:44px;height:56px;min-width:0;padding:0;border:0;border-radius:7px;background:none;box-shadow:none;touch-action:none;transform:translate(-50%,-50%);color:transparent;font-size:0;overflow:visible}
 #benchLighter:not([hidden]){display:block}
-#benchLighter::before{content:'';position:absolute;left:-9px;top:-22.5px;width:50px;height:90px;background:url(./big-lighter.png) center/100% 100% no-repeat;pointer-events:none}
-#benchLighter[data-active]::after{content:'';position:absolute;left:-2.75px;top:-22.5px;width:30px;height:35px;background-image:url(./big-lighter-fx.png);background-repeat:no-repeat;background-size:300px 210px;background-position:var(--big-x,0px) var(--big-y,0px);pointer-events:none}
+#benchLighter::before{content:'';position:absolute;left:-3px;top:-24.5px;width:50px;height:90px;transform-origin:25px 52.5px;transform:scale(var(--lighter-scale));background:url(./big-lighter.png) center/100% 100% no-repeat;pointer-events:none}
+#benchLighter[data-active]::after{content:'';position:absolute;left:4.25px;top:-24.5px;width:30px;height:35px;transform-origin:17.75px 52.5px;transform:scale(var(--lighter-scale));background-image:url(./big-lighter-fx.png);background-repeat:no-repeat;background-size:300px 210px;background-position:var(--big-x,0px) var(--big-y,0px);pointer-events:none}
 #lighterAim{position:fixed;z-index:4;width:17px;height:17px;transform:translate(-50%,-50%);border:1px dashed #ffefb3;border-radius:50%;pointer-events:none;background:#ffc15b39}
 
 #useOne{background:#cde797;color:#17231b}
@@ -1719,6 +1719,15 @@ const lighter=document.createElement('button'),lighterAim=document.createElement
 lighter.id='benchLighter';lighter.hidden=true;lighter.textContent='火';lighter.setAttribute('aria-label','ライター');
 lighterAim.id='lighterAim';lighterAim.hidden=true;lighterAim.setAttribute('aria-hidden','true');
 document.body.append(lighter,lighterAim);
+// Keep the existing sprite registration, but tie the prop to its lower body.
+const lighterScale=.82, lighterGrip=19, nozzle=[-5.25*lighterScale,-28.4*lighterScale];
+lighter.style.setProperty('--lighter-scale',lighterScale);
+function holdLighter(e){
+ const cx=e.clientX,cy=e.clientY-lighterGrip;
+ lighter.style.left=cx+'px';lighter.style.top=cy+'px';
+ markLighter(lighterTarget());
+ return [cx+nozzle[0],cy+nozzle[1]]
+}
 let sparkTarget=null,lighterDrag=null,bigFrame=0;
 function playBigLighter(){
  const start=performance.now();
@@ -1742,18 +1751,18 @@ function releaseLighter(){
  lighterDrag=null;if(bigFrame)cancelAnimationFrame(bigFrame);bigFrame=0;delete lighter.dataset.active;lighter.style.left='';lighter.style.top='';markLighter(null);syncLighter()
 }
 lighter.onpointerdown=e=>{
- if(!lighterTarget()||lighterDrag||!e.isPrimary)return;
- e.preventDefault();lighter.setPointerCapture(e.pointerId);lighterDrag=e.pointerId;lighter.dataset.active='';playBigLighter();markLighter(lighterTarget())
+ if(lighterDrag!==null||!e.isPrimary||e.button!==0)return;
+ e.preventDefault();lighter.setPointerCapture(e.pointerId);lighterDrag=e.pointerId;lighter.dataset.active='';holdLighter(e);playBigLighter()
 };
 lighter.onpointermove=e=>{
  if(lighterDrag!==e.pointerId)return;
- lighter.style.left=(e.clientX+5.25)+'px';lighter.style.top=(e.clientY+28.4)+'px';markLighter(lighterTarget())
+ holdLighter(e)
 };
 lighter.onpointerup=e=>{
  if(lighterDrag!==e.pointerId)return;
- const q=lighterTarget(),hit=q&&Math.hypot(e.clientX-q.x,e.clientY-q.y)<=25;
+ const q=lighterTarget(),[x,y]=holdLighter(e),hit=q&&Math.hypot(x-q.x,y-q.y)<=23;
  releaseLighter();
- if(!hit){flash('点線の位置までライターをドラッグ');return}
+ if(!hit){if(q)flash('火口を点線に合わせる');return}
  if(q.trim){s.trim=1;save();ui();flash('余り紙を外した')}
  else q.light()
 };
