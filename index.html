@@ -1,5 +1,10 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v51light"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v52smoke"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
+#settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
+#settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
+#settings h2{margin:0;font-size:16px;line-height:1.3}
+#settings #close{margin:0;width:auto;flex:none;white-space:nowrap;padding:9px 11px;min-height:40px}
+#settingsBody{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:4px 15px 16px}
 *{box-sizing:border-box}body{margin:0;background:#121c21;color:#fff9df;font:15px system-ui,-apple-system,sans-serif}#room{position:fixed;inset:0;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}canvas{width:100%;height:100%;display:block;cursor:grab}header,footer{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;pointer-events:none;padding:12px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left))}header{top:0;padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(#10181af7,transparent)}header b{font:italic 900 24px Georgia;letter-spacing:-1.2px;text-shadow:1px 2px #112}header span{margin-left:auto;font-weight:850;color:#d9fa82;white-space:nowrap}button{background:#23322e;color:#fcf4d9;border:1px solid #fce8b646;border-radius:12px;font:inherit;font-weight:700;padding:11px 13px;touch-action:manipulation;cursor:pointer;pointer-events:auto}header button{font-size:24px;line-height:1;width:45px;height:45px;padding:0}footer{bottom:0;padding-bottom:max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#101818ed 28%);padding-top:10px}footer div{flex:1}small{color:#d6f986;font:700 13px monospace;letter-spacing:1px}#hint{display:block;font-size:clamp(14px,4.1vw,19px);margin-top:4px;line-height:1.35;text-shadow:0 1px 4px #000}#drop{background:#e7fa9f;color:#193127}#toast{pointer-events:none;position:absolute;top:calc(env(safe-area-inset-top) + 65px);left:50%;transform:translateX(-50%);max-width:94%;width:max-content;background:#102523de;padding:8px 14px;border-radius:16px}#toast:empty{display:none}dialog{background:#162823;color:#f6ead3;border:1px solid #f0db9a50;width:min(90vw,410px);max-height:83dvh;border-radius:20px;padding:20px}dialog::backdrop{background:#071311ae}dialog h2{font-size:19px;margin:0 0 10px}dialog button{width:100%;margin-top:8px}p{line-height:1.55;font-size:14px}#status{color:#d4ec80}#close{background:#caf177;color:#122a20}button:disabled{opacity:.5}#receipt{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);width:min(85%,350px);background:#fff2cf;color:#332921;box-shadow:0 6px 18px #0005;padding:16px;border-radius:3px}#receipt h2{margin:0;font:900 30px Georgia}#receipt button{width:100%}#receipt p{margin:8px 0}#receipt strong{float:right;color:#25634a;font:800 24px Georgia}#err{position:absolute;top:65px;width:100%;text-align:center;background:#6d2618;font-size:14px;pointer-events:none}
 @media (max-height:480px){header,footer{padding-top:5px;padding-bottom:6px}#receipt{bottom:6%;padding:10px}#receipt p{margin:4px 0}header b{font-size:21px}#toast{top:52px}#hint{font-size:14px}}
 #flipPaper{background:#ead7a7;color:#392d1b;white-space:nowrap}footer:has(#flipPaper:not([hidden])){flex-wrap:wrap}footer:has(#flipPaper:not([hidden]))>div{flex-basis:100%}#commit{background:#b7d788;color:#1a2416;white-space:nowrap}footer:has(#commit:not([hidden])){flex-wrap:wrap}footer:has(#commit:not([hidden]))>div{flex-basis:100%}footer.editing{flex-wrap:wrap;justify-content:center}footer.editing>div{flex-basis:100%;text-align:center}#fine[aria-pressed=true],#arrange[aria-pressed=true]{background:#dcf790;color:#132718}#desk,#room button{touch-action:none}#room button{min-height:44px}#room button:active{filter:brightness(1.22)}footer{gap:7px}footer button{padding:9px 11px;white-space:nowrap}@media(max-height:480px){footer{padding-top:4px;gap:3px}#hint{font-size:12px}}header b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}header{gap:5px}header button{flex:none}#materials{width:52px;font-size:14px}
@@ -70,9 +75,9 @@ body:has(dialog[open]) #personalView,body:has(dialog[open]) #benchLighter,body:h
 <h2><span id="stockTitle">保管庫</span><button id="stockClose" autofocus>閉じる</button></h2>
 <p id="stockStatus" role="status"></p><div id="stockList"></div>
 <button id="sellStock">まとめて納品</button></dialog>
-<dialog id="settings"><h2>セーブ・ホーム画面</h2><button id="nursery">部屋移動 ・ 栽培／トリミング／乾燥</button><button id="dabDoor">ダブ工房</button><p>机の余白をスワイプで見回す。物をタップで持ち、トレーか机の空き場所をタップして置く。直接ドラッグでも移動。作業は選択中の物をなぞる。「配置」では作業中でも移動でき、「微調整」で動きが1/10になります。「整頓」なら進み具合を保ったまま元の配置に戻る。</p>
+<dialog id="settings"><div class="settingsTop"><h2>セーブ・ホーム画面</h2><button id="close" type="button" autofocus>机に戻る</button></div><div id="settingsBody"><button id="nursery">部屋移動 ・ 栽培／トリミング／乾燥</button><button id="dabDoor">ダブ工房</button><p>机の余白をスワイプで見回す。物をタップで持ち、トレーか机の空き場所をタップして置く。直接ドラッグでも移動。作業は選択中の物をなぞる。「配置」では作業中でも移動でき、「微調整」で動きが1/10になります。「整頓」なら進み具合を保ったまま元の配置に戻る。</p>
 <p>ヒントをオフにしても作業はそのまま。クラッチは最初から準備できます。選択して横スワイプで折り目を足せます。</p><p>iPhone：Safariの共有 → ホーム画面に追加 →「ウェブアプリとして開く」をオンにして追加。</p>
-<p>自動セーブはこの端末内のみ。Safariとホーム画面で続きが出ない時は、元の画面で書き出してから読み込んでね。</p><p id="status"></p><button id="backup">セーブを書き出す</button><button id="restore">セーブを読み込む</button><input hidden id="file" type="file" accept="application/json,.json"><button id="rwSound"></button><button id="rwBuzz" hidden></button><button id="guide" aria-pressed="true">ヒント：ON</button><button id="appUpdate">最新版に更新</button><p id="updateStatus" role="status" hidden></p><button id="close">机に戻る</button></dialog>
+<p>自動セーブはこの端末内のみ。Safariとホーム画面で続きが出ない時は、元の画面で書き出してから読み込んでね。</p><p id="status"></p><button id="backup">セーブを書き出す</button><button id="restore">セーブを読み込む</button><input hidden id="file" type="file" accept="application/json,.json"><button id="rwSound"></button><button id="rwBuzz" hidden></button><button id="guide" aria-pressed="true">ヒント：ON</button><button id="appUpdate">最新版に更新</button><p id="updateStatus" role="status" hidden></p></div></dialog>
 <dialog id="materialsTray" aria-labelledby="trayTitle">
 <div><h2 id="trayTitle">素材を選ぶ</h2><button id="lookBud" style="width:auto;white-space:nowrap" hidden>拡大鑑賞</button><button id="trayDone">完了</button></div>
 <div id="catTabs"><button data-kind="paperId">ペーパー</button><button data-kind="tipId">クラッチ</button><button data-kind="budId">品種</button></div>
@@ -1865,7 +1870,7 @@ const personalView=(()=>{
   const b=document.createElement('button'); b.className='ash-rest';b.hidden=true;
   b.setAttribute('aria-label','灰皿の'+(i+1)+'本目を手に取る');b.onclick=()=>pickParked(i);d.append(b);return b
  });
- let item,consumed=false,frame=0,at=-5000,last=-100,low=false,state='preview',finger=null,cloud=-5000,expiry,entry=0,lastDirect=-Infinity;
+ let item,consumed=false,frame=0,at=-5000,last=-100,low=false,state='preview',finger=null,cloud=null,expiry,entry=0,lastDirect=-Infinity;
  const lifetime=300000,idleLimit=45000,ashLimit=30000;
  const dockTiltFor=item=>.27+.62*cl((propMM.paper[+item.king]*sheetSize(item).length-105)/60,0,1);
  let rollAngle=0,heatLevel=0,hotEdge=0;
@@ -1875,7 +1880,7 @@ const personalView=(()=>{
  }
  function stopLightingPull(){
   previewHeat(0,0);
-  if(state==='mouth'&&puffAt!==null){if(lit())cloud=performance.now();settle();idleStart();redraw()}
+  if(state==='mouth'&&puffAt!==null){blowSmoke();settle();idleStart();redraw()}
  }
  let ashFall=-Infinity;
  const lastAsh=()=>cl(s.personal?.ashAt||0,0,s.personal?.burn||0);
@@ -1971,7 +1976,7 @@ const personalView=(()=>{
    const reach=Math.max(18,len*.46),rx=px+Math.cos(angle)*reach,ry=py+Math.sin(angle)*reach;
    Object.assign(b.style,{width:(len-reach)+'px',height:'20px',left:rx+'px',top:(ry-10)+'px',transform:'rotate('+angle+'rad)'})
   }
-  if(!item)return;
+  if(!item){if(paintSmoke(now))frame=requestAnimationFrame(paint);return}
   const paper=PAPERS[item.paperId]||PAPERS[0],tip=TIPS[item.tipId]||TIPS[0];
   const progress=consumed?cl((burn(now))/300000,0,1):0;
   const unit=parked?ashSize:u*1.18,parts=sheetSize(item),lengthMM=propMM.paper[+item.king]*Math.min(parts.length,item.king?1.56:1.86),
@@ -2059,21 +2064,68 @@ const personalView=(()=>{
    stroke('#9eafa2',1.15,[-26,3],[-19,9],[-4,11],[16,8],[26,3]);g.restore()
   }
   if(consumed&&near&&ember){g.save();glow(tx,ty,Math.max(12,R*1.5),'#ff742b77');g.restore()}
-  const elapsed=now-cloud;
-  if(elapsed>=0&&elapsed<1800&&!low){
-   g.save();g.lineCap='round';
-   for(let i=0;i<8;i++){
-    const f=cl((elapsed-i*73)/1230,0,1);if(!f||f>=1)continue;
-    const x=mx+unit*(Math.sin(i*3+f*5)*34*f-19*f),y=my-unit*142*f;
-    g.strokeStyle='rgba(227,235,240,'+(.42*(1-f))+')';g.lineWidth=unit*(2+f*13);
-    g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x-24*unit,y-26*unit,x+28*unit,y-34*unit,x+3*unit,y-unit*(48+f*35));g.stroke()
-   }g.restore()
-  }
+  const smoky=paintSmoke(now);
   if(lit()&&near){
-   if(progress>=1){settle();update()}
-   else if(ashFull()&&puffAt!==null){settle();idleStart();flash('灰皿に置いて上下にトントン');move('free')}
+   if(progress>=1&&puffAt!==null){blowSmoke();settle();move('free');update()}
+   else if(ashFull()&&puffAt!==null){blowSmoke();settle();idleStart();flash('灰皿に置いて上下にトントン');move('free')}
    else if(puffAt!==null)frame=requestAnimationFrame(paint)
-  }else if(!low&&(elapsed<1800||intro&&reveal<1||ashPop<1))frame=requestAnimationFrame(paint)
+  }else if(smoky||!low&&(intro&&reveal<1||ashPop<1))frame=requestAnimationFrame(paint)
+ }
+ // 4 small procedural density maps, reused with fixed-budget Canvas composites.
+ const smokeArt=[];
+ let smokeSerial=0;
+ const fade=t=>{t=cl(t,0,1);return t*t*(3-2*t)};
+ function smokeTile(n){
+  if(smokeArt[n])return smokeArt[n];
+  const im=document.createElement('canvas'),side=112;
+  im.width=im.height=side;const c=im.getContext('2d'),p=c.createImageData(side,side),out=p.data;
+  const hash=(x,y)=>seed(x*127+y*911+n*529+3871);
+  const noise=(x,y)=>{
+   const a=Math.floor(x),b=Math.floor(y),u=fade(x-a),v=fade(y-b);
+   return mix(mix(hash(a,b),hash(a+1,b),u),mix(hash(a,b+1),hash(a+1,b+1),u),v)
+  };
+  for(let y=0;y<side;y++)for(let x=0;x<side;x++){
+   const X=2*(x+.5)/side-1,Y=2*(y+.5)/side-1,i=4*(y*side+x);
+   const warp=(noise(X*2+8,Y*2+8)-.5)*.44;
+   const w0=noise((X+warp)*3+9,Y*3+11),w1=noise(X*7+12,(Y+warp)*7+15),w2=noise(X*14+19,Y*15+16);
+   const r=Math.hypot(X*.98,Y*1.04),s=.54*w0+.31*w1+.15*w2;
+   const density=fade((1-r+(s-.52)*.71)/.75)*fade((1-r)/.24);
+   const curls=cl(.43+s*.67+(.61-w1)*.23,0,1),light=214+29*curls-7*Y;
+   out[i]=light;out[i+1]=light+2;out[i+2]=light+4;out[i+3]=255*density*curls
+  }
+  c.putImageData(p,0,0);smokeArt[n]=im;return im
+ }
+ function blowSmoke(){
+  if(puffAt===null)return;
+  const now=performance.now(),length=Math.max(0,now-puffAt);
+  if(length<85)return;
+  const {mx,my}=zone();
+  cloud={at:now,x:mx,y:my,gain:.68+.37*fade(length/1850),seed:++smokeSerial*79}
+ }
+ function paintSmoke(now){
+  if(!cloud)return false;
+  const elapsed=(now-cloud.at)/1000,duration=low?.5:3.2;
+  if(elapsed>=duration){cloud=null;return false}
+  if(elapsed<0)return true;
+  const z=Math.min(W/390,H/690),{x:ox,y:oy,gain,seed:offset}=cloud;
+  g.save();
+  if(low){
+   const a=.55*(1-fade(elapsed/duration)),r=76*z*gain;g.globalAlpha=a;
+   g.drawImage(smokeTile(0),ox-r/2,oy-r*.64,r,r);g.restore();return true
+  }
+  const endFade=1-fade((elapsed-1.65)/1.55);
+  // Draw newest, denser source lobes over the older, lofting cloud.
+  for(let j=0;j<27;j++){
+   const i=j+offset,t=elapsed-j*.023;if(t<=0)continue;
+   const v=seed(i+133)-.5,w=seed(i+281)-.5,jet=1-Math.exp(-t*3.2),spread=31*jet+44*t,wave=Math.sin(t*3.1+i*1.31);
+   const x=ox+z*(-47*jet*gain+v*spread*2.4+22*wave*t),y=oy-z*(71*jet+(86+22*v)*t+5*t*t+w*spread*1.34);
+   const rad=z*gain*(16+seed(i+437)*24+(41+seed(i+263)*25)*Math.pow(t,.72));
+   const a=(j<9?.54:.35)*gain*fade(t/.115)*endFade*(1-.55*fade(t/2.7));
+   if(a<.014)continue;
+   g.save();g.globalAlpha=cl(a,0,.85);g.translate(x,y);g.rotate((seed(i+132)-.5)*1.7+(seed(i+45)-.5)*1.25*t);
+   g.drawImage(smokeTile(j%4),-rad,-rad*.80,2*rad,rad*1.6);g.restore()
+  }
+  g.restore();return true
  }
  let freeX=.5,freeY=.48;
  function redraw(){if(!frame&&!document.hidden)frame=requestAnimationFrame(paint)}
@@ -2137,7 +2189,7 @@ const personalView=(()=>{
   if(q&&validStock([q.item])){
    if(!Number.isFinite(q.burn))q.burn=cl(Date.now()-q.at,0,lifetime);
    if(!Number.isFinite(q.ashAt))q.ashAt=q.burn;
-   item=q.item;consumed=true;d.hidden=handle.hidden=false;state='ash';at=cloud=-5000;finger=null;low=matchMedia('(prefers-reduced-motion: reduce)').matches;
+   item=q.item;consumed=true;d.hidden=handle.hidden=false;state='ash';at=-5000;cloud=null;finger=null;low=matchMedia('(prefers-reduced-motion: reduce)').matches;
    if(lit()&&!Number.isFinite(q.expiresAt)){if(Date.now()-q.at>=idleLimit){q.out=true;save()}else idleStart()}
    idleCheck();update()
   }else if(item&&!consumed){redraw()}else if(s.ashRest?.length){pickParked(0)}else close()
@@ -2154,7 +2206,7 @@ const personalView=(()=>{
   flash(boosted?'点火 ・ 成長 ＋90秒':'灰皿で1本を左右にこすると消せる');redraw()
  }
  function move(next){
-  if(state==='mouth'&&next!=='mouth'){if(lit()&&puffAt!==null)cloud=performance.now();settle();idleStart()}
+  if(state==='mouth'&&next!=='mouth'){blowSmoke();settle();idleStart()}
   if(state!=='mouth'&&next==='mouth'){
    idleCheck();
    if(lit()&&!ashFull()){puffAt=performance.now();clearTimeout(expiry)}
@@ -2227,7 +2279,7 @@ const personalView=(()=>{
   if(!$('stockDialog').open||!s.stock.includes(selected))return;
   if(consumed&&!dropActive(true))return;
   clearTimeout(expiry);puffAt=null;sparkTarget=null;rollAngle=0;previewHeat(0,0);
-  $('stockDialog').close();item=selected;consumed=false;state='preview';finger=null;d.hidden=handle.hidden=false;entry=performance.now();at=cloud=-5000;
+  $('stockDialog').close();item=selected;consumed=false;state='preview';finger=null;d.hidden=handle.hidden=false;entry=performance.now();at=-5000;cloud=null;
   low=matchMedia('(prefers-reduced-motion: reduce)').matches;
   back.hidden=false;back.textContent='保管庫に戻す';flash('口元へ運ぶか、手元で持って点火');redraw()
  }
@@ -2302,7 +2354,7 @@ $('budSearch').oninput=()=>showTray();
 for(const d of [-1,1])$(d<0?'prevPage':'nextPage').onclick=()=>{pageIndex+=d;showTray(false);$('choices').scrollTop=0};
 
 
-$('menu').onclick=()=>{cancel();save();$('settings').showModal()};$('close').onclick=()=>$('settings').close();
+$('menu').onclick=()=>{cancel();save();$('settings').showModal();$('settingsBody').scrollTop=0};$('close').onclick=()=>$('settings').close();
 $('backup').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='rolling-weed-save.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),15000)};
 $('restore').onclick=()=>$('file').click();$('file').onchange=async e=>{let file=e.target.files[0];e.target.value='';if(!file)return;let obj;try{if(file.size>2000000)throw Error();obj=JSON.parse(await file.text());if(!valid(obj)&&!legacy(obj))throw Error()}catch{$('status').textContent='読込失敗。今のデータは変えていません。';return}
  if(confirm(legacy(obj)?'旧版の売上と納品数だけを移します。作りかけはリセットされます。よろしいですか？':'現在のセーブを選択したデータで置き換えますか？')){s=legacy(obj)?fresh(obj.coins,obj.no):normalize(obj);save();window.syncPersonal?.();ui();$('settings').close()}};
