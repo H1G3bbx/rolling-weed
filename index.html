@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v48ashdrop"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v49scale"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#121c21;color:#fff9df;font:15px system-ui,-apple-system,sans-serif}#room{position:fixed;inset:0;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}canvas{width:100%;height:100%;display:block;cursor:grab}header,footer{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;pointer-events:none;padding:12px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left))}header{top:0;padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(#10181af7,transparent)}header b{font:italic 900 24px Georgia;letter-spacing:-1.2px;text-shadow:1px 2px #112}header span{margin-left:auto;font-weight:850;color:#d9fa82;white-space:nowrap}button{background:#23322e;color:#fcf4d9;border:1px solid #fce8b646;border-radius:12px;font:inherit;font-weight:700;padding:11px 13px;touch-action:manipulation;cursor:pointer;pointer-events:auto}header button{font-size:24px;line-height:1;width:45px;height:45px;padding:0}footer{bottom:0;padding-bottom:max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#101818ed 28%);padding-top:10px}footer div{flex:1}small{color:#d6f986;font:700 13px monospace;letter-spacing:1px}#hint{display:block;font-size:clamp(14px,4.1vw,19px);margin-top:4px;line-height:1.35;text-shadow:0 1px 4px #000}#drop{background:#e7fa9f;color:#193127}#toast{pointer-events:none;position:absolute;top:calc(env(safe-area-inset-top) + 65px);left:50%;transform:translateX(-50%);max-width:94%;width:max-content;background:#102523de;padding:8px 14px;border-radius:16px}#toast:empty{display:none}dialog{background:#162823;color:#f6ead3;border:1px solid #f0db9a50;width:min(90vw,410px);max-height:83dvh;border-radius:20px;padding:20px}dialog::backdrop{background:#071311ae}dialog h2{font-size:19px;margin:0 0 10px}dialog button{width:100%;margin-top:8px}p{line-height:1.55;font-size:14px}#status{color:#d4ec80}#close{background:#caf177;color:#122a20}button:disabled{opacity:.5}#receipt{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);width:min(85%,350px);background:#fff2cf;color:#332921;box-shadow:0 6px 18px #0005;padding:16px;border-radius:3px}#receipt h2{margin:0;font:900 30px Georgia}#receipt button{width:100%}#receipt p{margin:8px 0}#receipt strong{float:right;color:#25634a;font:800 24px Georgia}#err{position:absolute;top:65px;width:100%;text-align:center;background:#6d2618;font-size:14px;pointer-events:none}
 @media (max-height:480px){header,footer{padding-top:5px;padding-bottom:6px}#receipt{bottom:6%;padding:10px}#receipt p{margin:4px 0}header b{font-size:21px}#toast{top:52px}#hint{font-size:14px}}
@@ -55,8 +55,8 @@
 body:has(dialog[open]) #personalView,body:has(dialog[open]) #benchLighter,body:has(dialog[open]) #lighterAim{visibility:hidden}
 #benchLighter{position:fixed;z-index:4;left:30px;top:71%;margin:0;width:44px;height:56px;min-width:0;padding:0;border:0;border-radius:7px;background:none;box-shadow:none;touch-action:none;transform:translate(-50%,-50%);color:transparent;font-size:0;overflow:visible}
 #benchLighter:not([hidden]){display:block}
-#benchLighter::before{content:'';position:absolute;left:-3px;top:-24.5px;width:50px;height:90px;transform-origin:25px 52.5px;transform:scale(var(--lighter-scale));background:url(./big-lighter.png) center/100% 100% no-repeat;pointer-events:none}
-#benchLighter[data-active]::after{content:'';position:absolute;left:4.25px;top:-24.5px;width:30px;height:35px;transform-origin:17.75px 52.5px;transform:scale(var(--lighter-scale));background-image:url(./big-lighter-fx.png);background-repeat:no-repeat;background-size:300px 210px;background-position:var(--big-x,0px) var(--big-y,0px);pointer-events:none}
+#benchLighter::before{content:'';position:absolute;left:calc(50% - 25px);top:calc(50% - 52.5px);width:50px;height:90px;transform-origin:25px 52.5px;transform:scale(var(--lighter-scale));background:url(./big-lighter.png) center/100% 100% no-repeat;pointer-events:none}
+#benchLighter[data-active]::after{content:'';position:absolute;left:calc(50% - 17.75px);top:calc(50% - 52.5px);width:30px;height:35px;transform-origin:17.75px 52.5px;transform:scale(var(--lighter-scale));background-image:url(./big-lighter-fx.png);background-repeat:no-repeat;background-size:300px 210px;background-position:var(--big-x,0px) var(--big-y,0px);pointer-events:none}
 #lighterAim{position:fixed;z-index:4;width:17px;height:17px;transform:translate(-50%,-50%);border:1px dashed #ffefb3;border-radius:50%;pointer-events:none;background:#ffc15b39}
 
 #useOne{background:#cde797;color:#17231b}
@@ -390,7 +390,7 @@ function clutchFace(g,oval,x,y,r,k){
 function validSize(p){return (p.paperCount===undefined||Number.isInteger(p.paperCount)&&p.paperCount>=1&&p.paperCount<=12)&&(p.paperWide===undefined||Number.isInteger(p.paperWide)&&p.paperWide>=0&&p.paperWide<(p.paperCount||1))&&(p.tipCount===undefined||Number.isInteger(p.tipCount)&&p.tipCount>=1&&p.tipCount<=16)}
 function validSet(p){return validSize(p)&&(p.extras===undefined||Array.isArray(p.extras)&&p.extras.length<=15&&p.extras.every(a=>a&&Number.isInteger(a.tipId)&&!!TIPS[a.tipId]&&Number.isInteger(a.folds)&&a.folds>=0&&a.folds<=6&&Number.isFinite(a.tipX)&&Math.abs(a.tipX)<=68&&Number.isFinite(a.tipZ)&&Math.abs(a.tipZ)<=22))}
 function sheetSize(q){
- const n=q.paperCount||1,w=q.paperWide||0,k=1+(q.extras?.length||0);
+ const n=q.paperCount||1,w=q.paperWide||0,k=q.tipCount??(1+(q.extras?.length||0));
  return {n,w,k,length:1+.92*(1-Math.exp(-(n-1-w)*.7)),width:1+1.35*(1-Math.exp(-w*.56)),bulk:1+Math.min(2.55,.33*(Math.sqrt(k)-1)*2+.15*(n-1)+.25*w)}
 }
 function setName(q){const {n,k}=sheetSize(q);return n>1||k>1?'紙×'+n+' ・ クラッチ×'+(q.tip||q.tipPlaced?k:0):''}
@@ -587,10 +587,14 @@ function boss(){g.save();g.translate(...bossPos());g.scale(u,u);
 // Camera space is measured in desk units. Positive z points to the player.
 // A tiny CPU mesh renderer: painter ordered convex strips, no assets fetched at runtime.
 let motion=null,lidTween=null,queued=0,lastDraw=-Infinity,frames=0;
+// Bench units are millimetres before camera projection.
+const propMM=Object.freeze({lighter:81,grinder:54,tray:[294,200],ashtray:95,bag:[76,99],jar:[60,77],tip:[58,18],bud:25,paper:[77,110],book:[84,116]});
+const paperScale=king=>propMM.paper[+!!king]/136, bookScale=king=>propMM.book[+!!king]/98;
+const deskScale=(z=0,h=0)=>u*760/(760-.55*z-.835*h);
 const sn=Math.sin,cs=Math.cos,mix=(a,b,q)=>a+(b-a)*q,ease=t=>t*t*(3-2*t);
 function project(x,z,h=0){
- const f=760/(760-.55*z-.835*h);
- return [X+u*(s.pan[0]+x*f),Y+u*(s.pan[1]+(.835*z-.55*h)*f)]
+ const m=deskScale(z,h);
+ return [X+u*s.pan[0]+x*m,Y+u*s.pan[1]+(.835*z-.55*h)*m]
 }
 function point(k){if(k==='boss')return bossPos();if(k==='tray')return project(63,-63);return project(...s.pos[k])}
 // The desk extends to the visible wood, not just the central tray.
@@ -619,13 +623,12 @@ function desk(){
   g.drawImage(im,0,cut,iw,ih-cut,woodX,edge,woodW,woodH);
  }else box(0,0,W,H,0,'#342518');
  boss();
- const surface=(h)=>[[-168,-172],[168,-172],[168,155],[-168,155]].flatMap(([x,z])=>project(x,z,h));
  const rim=(w,d,r,h)=>[[w-r,d-r],[-w+r,d-r],[-w+r,-d+r],[w-r,-d+r]].flatMap(([a,b],i)=>Array.from({length:8},(_,j)=>{let t=(i+j/7)*PI*.5;return project(a+r*cs(t),b+r*sn(t),h)}));
  const shade=(w,d,r,h,col,stroke,width)=>{
  const q=rim(w,d,r,h).flat();poly(q,col);line([...q,...q.slice(0,2)],stroke,width*u);
  };
  shade(149,103,28,-7,'#160d07bb','#26150c55',3);
- shade(147,100,27,-4,'#54301f','#422619',1.2);
+ shade(propMM.tray[0]/2,propMM.tray[1]/2,27,-4,'#54301f','#422619',1.2);
  shade(147,100,27,5,grad(X+(s.pan[0]-130)*u,Y+(s.pan[1]-80)*u,X+(s.pan[0]+117)*u,Y+(s.pan[1]+85)*u,'#70503d','#f5cf97','#a5633c','#edba8a'),'#f3c792',.9);
  shade(143,96,24,5,'#a56543','#74604a',1);
  shade(136,88,21,0,grad(X+(s.pan[0]-100)*u,Y+(s.pan[1]-94)*u,X+(s.pan[0]+75)*u,Y+(s.pan[1]+100)*u,'#3e3331','#624234','#381f19'),'#d58f5766',1.1);
@@ -746,7 +749,7 @@ function releaseSettle(lift){
  },145)
 }
 function drawSettling(x,y,m,d){
- const S=sheetSize(f()),u0=Math.min(m,1.16),base=y+6*u0,span=Math.min(H*.20,(87+21*(S.length-1)+(s.king?14:0))*u0),
+ const S=sheetSize(f()),u0=Math.min(m,1.16),base=y+6*u0,span=Math.min(H*.24,propMM.paper[+s.king]*Math.min(S.length,s.king?1.56:1.86)*u0),
   flight=settleFlight?.craft===f()?settleFlight:null,q=flight?cl((lastDraw-flight.at)/145,0,1):1,
   lift=(d?.settleLift|| (flight?flight.lift*(1-q*q):0))*u0,foot=base-lift,top=foot-span,ink=PAPERS[s.paperId],tip=TIPS[s.tipId],
   left=cl((3.5+f().fill*3)*Math.sqrt(S.bulk)*rollProfile(s.tipId,0,f().bias),3,12)*u0,
@@ -771,19 +774,24 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  if(k==='paper'&&st===14&&isHeld){drawSettling(x,y,m,act);return}
  let drift=cl(dx/130,-1,1),progress=cl(mode()==='side'?Math.abs(dx)/85:mode()==='up'?-dy/74:dy/39,0,1);
  if(k==='paper'&&isHeld&&!motion){
-  const S=sheetSize(f()),ext=68*Math.min(s.king?1.56:1.86,S.length)*(s.king?1.21:1);
+  const S=sheetSize(f()),ext=propMM.paper[+s.king]/2*Math.min(s.king?1.56:1.86,S.length);
   m=Math.min(m,(W/2-9)/(ext*1.16),H*.19/(22*S.width+27));
   const reach=ext*m*1.16;
-  x=cl(x,reach+7,W-reach-7);
+  if(!s.bench?.direct)x=cl(x,reach+7,W-reach-7);
  }
  const yaw=scoop?scoop.yaw:({bag:-.14,book:.09,tip:-.28,tray:.085,paper:-.035})[k]||0;
  let P=basis(x,y,m,yaw*(at||scoop?1:.34),scoop?scoop.pitch:isHeld?-.125+cl(-dy*.002,-.12,.1):0,tilt+drift*.08,at);
- if(s.king&&(k==='book'||k==='paper')){
-  const map=P;P=(x,z,h)=>map(x*1.21,z,h)
- }
- if(k==='paper'){
-  const map=P,S=sheetSize(f()),L=Math.min(S.length,(s.king?1.56:1.86));
-  P=(x,z,h)=>map(x*L,z*S.width,h)
+ if(k==='mill'){
+  const map=P,q=propMM.grinder/74.8;P=(x,z,h)=>map(x*q,z*q,h*.92)
+ }else if(k==='bag'){
+  const map=P;P=(x,z,h)=>map(x*propMM.bag[0]/94,z*propMM.bag[1]/115,h*.82)
+ }else if(k==='tip'){
+  const map=P;P=(x,z,h)=>map(x*propMM.tip[1]/26,z*(f().tip?1:propMM.tip[0]/84),h)
+ }else if(k==='book'){
+  const map=P,q=bookScale(s.king);P=(x,z,h)=>map(x*q,z*.62,h*.8)
+ }else if(k==='paper'){
+  const map=P,S=sheetSize(f()),L=Math.min(S.length,s.king?1.56:1.86);
+  P=(x,z,h)=>map(x*L*paperScale(s.king),z*S.width,h)
  }
  if(k==='paper'&&flipAnim){
   const elapsed=cl((lastDraw-flipAnim)/360,0,1),a=PI*ease(elapsed),map=P;
@@ -837,7 +845,7 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  const origin=stockOrigin(), jar=origin==='grown'||origin==='old';
  if(jar){
   const count=s.mixReserved?s.garden?.crossJars?.find(j=>j.mix.code?s.mix?.code===j.mix.code:j.mix.a===s.mix?.a&&j.mix.b===s.mix?.b)?.n:unitCount(s.garden,s.budId,origin);
-  g.save();g.translate(x,y);g.scale(m,m);g.drawImage(containerArt(s.budId,s.mix,origin,gap>0,count||0),-41,-72,82,99);g.restore()
+  const q=at?deskScale(at[1]):m;g.save();g.translate(x,y);g.scale(q,q);g.drawImage(containerArt(s.budId,s.mix,origin,gap>0,count||0),-propMM.jar[0]/2,-propMM.jar[1]*.8,...propMM.jar);g.restore()
  }else decal(containerArt(s.budId,null,'pack',gap>0),P(-47,-57,5),P(47,-57,5),P(-47,58,5));
  if(!jar&&gap>0){let a=gap*26;
  face([P(-26,-44,5),P(-26+a,-41-gap*4,10),P(-26+2*a,-44,5),P(-26+a,-41+gap*8,7)],'#241910','#b09f73');
@@ -877,11 +885,11 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
    if(t===1)return;
    if(!t){fleck(a,q,q.x*7-3,q.z*13,4+q.y*.6);return}
    const A=a(q.x*7-3,q.z*13,4+q.y*.6);
-   const B=targetP(q.x*(33+n*20)*(s.king?1.21:1),q.z*(8+5*n),2+q.y);
+   const B=targetP(q.x*(33+n*20)*paperScale(s.king),q.z*(8+5*n),2+q.y);
    fleck((x,z,h)=>[mix(A[0],B[0],t)+x*u,mix(A[1],B[1],t*t)+(z*.84-h*.55)*u],q,0,0,0)
   });
  }
- }else if(k==='bud'){g.save();g.translate(x,y);g.scale(m,m);bud(0,0,20-3*s.p);g.restore()}
+ }else if(k==='bud'){g.save();g.translate(x,y);g.scale(m,m);bud(0,0,propMM.bud*.365-2*s.p);g.restore()}
  else if(k==='tip'){
   // Accordion and curl share an axis. The cut edge stays legible when selected.
   const tip=TIPS[s.tipId],folds=f().folds,roll=f().tip||st>=6?1:cl((isHeld?drag?.spin||0:drag?.free&&drag.obj?.craft===f()?Math.abs(drag.tipTurn?.sum||0):0)/PI,0,1);
@@ -1224,7 +1232,7 @@ function render(now){
   }g.restore();tool(k,x,y,u,0,pos)
  }
  if(arranging)return;
- let [x,y]=grip(),z=1.23*u,tilt=0,move=drag?.action&&held()?drag:null;
+ let [x,y]=grip(),z=s.held==='paper'&&s.bench?.direct?deskScale(s.pos.paper[1]):1.23*u,tilt=0,move=drag?.action&&held()?drag:null;
  let du=move?cl((move.x-move.sx)/u,-88,88):0,dv=move?cl((move.y-move.sy)/u,-65,65):0;
  if(s.step!==14){x+=du*u*.14;y+=dv*u*.18-shake*u;}
  if(drag?.scoop&&drag.moved){
@@ -1440,19 +1448,20 @@ function finish(from,store=false){
 // The unfolded strip lies across the table. Use the projected long axis
 // for the contact patch, target and touch test, even with a custom position.
 function flatCard(pos){
- const z=42-1.5*f().folds,P=basis(0,0,1,1.42,0,0,pos),a=P(0,z,2),b=P(0,-42,2);
+ const z=42-1.5*f().folds,P=basis(0,0,1,1.42,0,0,pos),a=P(0,z*propMM.tip[0]/84,2),b=P(0,-propMM.tip[0]/2,2);
  return {x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,angle:Math.atan2(b[1]-a[1],b[0]-a[0]),w:len(b[0]-a[0],b[1]-a[1])/(2*u)}
 }
 function hit(x,y,skip=''){
  let order=arranging?keys.slice().sort((a,b)=>len(x-point(a)[0],y-point(a)[1])-len(x-point(b)[0],y-point(b)[1])):[target(),...keys.slice().reverse()].filter(Boolean);
- for(let k of order){if(k==='tray'&&(arranging||!(target()==='tray'||held()&&s.step===3))||k===skip||(!arranging&&k===s.held&&!(s.step===2&&k==='mill'))||!visible(k))continue;let [a,b]=point(k),[w,h]=({bag:[42,48],tray:[31,20],mill:[45,44],bud:[24,24],tip:[25,21],book:[s.king?59:49,29],paper:[s.king?86:71,27],boss:[60,53]})[k];
+ for(let k of order){if(k==='tray'&&(arranging||!(target()==='tray'||held()&&s.step===3))||k===skip||(!arranging&&k===s.held&&!(s.step===2&&k==='mill'))||!visible(k))continue;let [a,b]=point(k),[w,h]=k==='boss'?[60,53]:k==='tray'?[31,20]:dimensions({k,king:s.king,craft:f(),units:s.looseMass||1,step:s.step});
+ const mag=k==='boss'?u:deskScale(s.pos[k]?.[1]||0);
  if(k==='tip'&&!f().tip&&s.step<6){
   const q=flatCard(s.pos.tip),dx=x-q.x,dy=y-q.y;
   if(Math.abs(dx*cs(q.angle)+dy*sn(q.angle))<=Math.max(23,u*(q.w+6))&&Math.abs(dy*cs(q.angle)-dx*sn(q.angle))<=Math.max(22,18*u))return k;
   continue
  }
- if(k==='mill'&&((x-a)/Math.max(23,u*42))**2+((y-b)/Math.max(23,u*41))**2>1)continue;
- if(Math.abs(x-a)<=Math.max(23,u*w)&&Math.abs(y-b)<=Math.max(23,u*h))return k}
+ if(k==='mill'&&((x-a)/Math.max(24,mag*w))**2+((y-b)/Math.max(24,mag*h))**2>1)continue;
+ if(Math.abs(x-a)<=Math.max(23,mag*w)&&Math.abs(y-b)<=Math.max(23,mag*h))return k}
  return ''
 }
 function clear(){motion=lidTween=null;s.held='';drag=null;save();ui()}
@@ -1476,10 +1485,10 @@ function cancel(){const changed=drag?.action&&drag.moved&&(s.step===3||s.step===
 // Keep the approaching edge on the same side even when a finger overshoots.
 function scoopPose(d){
  const [tx,ty]=point('tray'),x=d.x-d.offset[0],y=d.y-d.offset[1];
- const k=d.scoop,dx=tx-x,dy=(ty-y)/.835,size=s.king?1.21:1;
+ const k=d.scoop,dx=tx-x,dy=(ty-y)/.835;
  const t=ease(cl(len(d.x-d.sx,d.y-d.sy)/(66*u),0,1));
  const yaw=k.yaw??mix(.0306,Math.atan2(-dy,-dx),t);
- const scale=mix(1.23,1,t),r=43*u*size*scale;
+ const scale=mix(1.23,1,t),r=43*u*bookScale(s.king)*scale;
  const slide=k.yaw==null?0:Math.max(0,r-8*u+dx*cs(yaw)+dy*sn(yaw));
  const cx=x+slide*cs(yaw),cy=y+slide*sn(yaw)*.835;
  return {x:cx,y:cy,yaw,pitch:-.125*(1-t),scale,amount:k.amount,edge:[cx-cs(yaw)*r,cy-sn(yaw)*r*.835]}
@@ -1558,7 +1567,8 @@ c.onpointerdown=e=>{
  const x=e.clientX,y=e.clientY,[a,b]=grip(),dx=(x-a)/u,dy=(y-b)/u;
  // Prioritize the actual foreground shape, not the whole forgiving gesture halo.
  const under=hit(x,y), planted=s.step===2&&s.held==='mill';
- const [rx,ry]=({mill:[Math.max(50,42/u),Math.max(50,42/u)],tip:f().tip?[34,25]:[83,34],book:[s.king?75:62,31],paper:[(s.king?117:97)*sheetSize(f()).length,37*sheetSize(f()).width],bud:[26,25],tray:[67,60],bag:[48,63]})[s.held]||[1,1];
+ const paperHit=propMM.paper[+s.king]/2*Math.min(sheetSize(f()).length,s.king?1.56:1.86);
+ const [rx,ry]=({mill:[Math.max(34,29/u),Math.max(34,29/u)],tip:f().tip?[25,25]:[55,30],book:[propMM.book[+s.king]*.67,27],paper:[Math.max(32,paperHit*(s.bench?.direct?1.18:1.4)+9),Math.max(25,33*sheetSize(f()).width)],bud:[24,24],tray:[67,60],bag:[47,54]})[s.held]||[1,1];
  const solid=s.held==='mill'?(dx/rx)**2+(dy/ry)**2<=1:s.step===14&&s.held==='paper'?Math.abs(dx)<=37&&dy>=-140&&dy<=47:Math.abs(dx)<=rx&&Math.abs(dy)<=ry;
  const onGrip=!arranging&&!!s.held&&(planted?under==='mill':solid);
  const id=onGrip?'':under;
@@ -1732,13 +1742,17 @@ lighter.id='benchLighter';lighter.hidden=true;lighter.textContent='火';lighter.
 lighterAim.id='lighterAim';lighterAim.hidden=true;lighterAim.setAttribute('aria-hidden','true');
 document.body.append(lighter,lighterAim);
 // Keep the existing sprite registration, but tie the prop to its lower body.
-const lighterScale=.82, lighterGrip=19, nozzle=[-5.25*lighterScale,-28.4*lighterScale];
-lighter.style.setProperty('--lighter-scale',lighterScale);
+// The fully opaque body occupies ~64 px of the 90 px source before scaling.
+const lighterRatio=propMM.lighter/64.1;
+function heldLighterScale(){return lighterRatio*u*1.15}
+function lighterPose(x,y,k){
+ lighter.style.setProperty('--lighter-scale',k);lighter.style.height=Math.max(54,64.1*k)+'px';
+ lighter.style.left=x+'px';lighter.style.top=y+'px'
+}
 function holdLighter(e){
- const cx=e.clientX,cy=e.clientY-lighterGrip;
- lighter.style.left=cx+'px';lighter.style.top=cy+'px';
- markLighter(lighterTarget());
- return [cx+nozzle[0],cy+nozzle[1]]
+ const k=heldLighterScale(),cx=e.clientX,cy=e.clientY-20*k;
+ lighterPose(cx,cy,k);markLighter(lighterTarget());
+ return [cx-5.25*k,cy-28.4*k]
 }
 let sparkTarget=null,lighterDrag=null,bigFrame=0;
 function playBigLighter(){
@@ -1757,7 +1771,7 @@ function lighterTarget(){
  }
  return sparkTarget
 }
-function syncLighter(){lighter.hidden=false;if(lighterDrag===null&&u){lighterAim.hidden=true;const [x,y]=project(-128,120);lighter.style.left=x+'px';lighter.style.top=y+'px'}}
+function syncLighter(){lighter.hidden=false;if(lighterDrag===null&&u){lighterAim.hidden=true;const [x,y]=project(-128,120);lighterPose(x,y,lighterRatio*deskScale(120))}}
 function markLighter(q){lighterAim.hidden=!q;if(q){lighterAim.style.left=q.x+'px';lighterAim.style.top=q.y+'px'}}
 function releaseLighter(){
  lighterDrag=null;if(bigFrame)cancelAnimationFrame(bigFrame);bigFrame=0;delete lighter.dataset.active;lighter.style.left='';lighter.style.top='';markLighter(null);syncLighter()
@@ -1798,7 +1812,7 @@ const personalView=(()=>{
   save();flash('灰を落とした');redraw();return true
  }
  const anchor=()=>project(...(ashDrag?.pos||s.ashPos||[68,158]));
- const ashScale=()=>cl(Math.min(W/365,H/620),.82,1.45);
+ const ashScale=()=>deskScale((ashDrag?.pos||s.ashPos||[68,158])[1])*propMM.ashtray/(2*31*1.53);
  const ashR=()=>[51*ashScale(),27*ashScale()];
  let paintedX,paintedY;
  window.syncAshAnchor=()=>{
@@ -1870,8 +1884,8 @@ const personalView=(()=>{
   if(!item)return;
   const paper=PAPERS[item.paperId]||PAPERS[0],tip=TIPS[item.tipId]||TIPS[0];
   const progress=consumed?cl((burn(now))/300000,0,1):0;
-  const unit=Math.min(w/380,h/570,1.75),L=Math.min(318,(item.king?296:259)+16*Math.max(0,(item.paperCount||1)-1-(item.paperWide||0)))*unit,
-   len=L*.47*(1-.53*progress),
+  const unit=parked?ashSize:u*1.18,parts=sheetSize(item),lengthMM=propMM.paper[+item.king]*Math.min(parts.length,item.king?1.56:1.86),
+   len=Math.max(23,lengthMM*unit*(1-.53*progress)),
    dockX=ax-27*ashSize,dockY=ay-3*ashSize,
    // The tip faces left into the dish. The clutch points right, slightly toward the player.
    // Angle the prop down further near the right edge rather than cutting off the clutch.
@@ -2255,7 +2269,8 @@ function bench(){
 }
 const chosen=()=>bench().items.find(t=>t.id===bench().hand);
 function dimensions(t){
- return {paper:[(t.king?84:69)*Math.min(sheetSize(t.craft).length,t.king?1.56:1.86),t.step>=12?15*sheetSize(t.craft).bulk:23*sheetSize(t.craft).width],tip:[t.craft.tip?17:44,16],supply:[46,18],mill:[39,41],bud:t.units>1||t.craft.torn?[27,22]:[19,19],pile:[30,19],book:[t.king?61:50,22],bag:[50,54]}[t.k]
+ const q=sheetSize(t.craft);
+ return {paper:[propMM.paper[+t.king]/2*Math.min(q.length,t.king?1.56:1.86),t.step>=12?13*q.bulk:23*q.width],tip:[t.craft.tip?12:30,11],supply:[30,12],mill:[31,32],bud:t.units>1||t.craft.torn?[19,14]:[13,12],pile:[30,19],book:[propMM.book[+t.king]/2,14],bag:[40,45]}[t.k]
 }
 // Unproject the actual finger-up coordinate onto the paper's local plane.
 // Keep this inverse in sync with tool('paper'), including King and desk perspective.
@@ -2263,7 +2278,7 @@ function onSheet(t,x,y){
  const a=(x-X)/u-s.pan[0],b=(y-Y)/u-s.pan[1],h=1;
  const z=(b*(1-.835*h/760)+.55*h)/(.835+.55*b/760);
  const dx=a*(1-(.55*z+.835*h)/760)-t.pos[0],dz=z-t.pos[1];
- const A=cs(-.035),B=sn(-.035),p=(dx*A+dz*B)/(t.king?1.21:1)/Math.min(sheetSize(t.craft).length,t.king?1.56:1.86),q=(dz*A-dx*B)/sheetSize(t.craft).width;
+ const A=cs(-.035),B=sn(-.035),p=(dx*A+dz*B)/paperScale(t.king)/Math.min(sheetSize(t.craft).length,t.king?1.56:1.86),q=(dz*A-dx*B)/sheetSize(t.craft).width;
  return Math.abs(p)<=69&&q>=-26&&q<=22?[cl(p,-68,68),cl(q,-22,22)]:null
 }
 function sheetHit(x,y,except=0){
@@ -2369,15 +2384,15 @@ function freeDraw(){
    }
    if(t.k==='supply')for(const offset of [6,3])tool(k,x,y,u,0,[at[0]+offset,at[1]+offset]);
    if(k==='bud'&&(s.looseMass!==1||s.craft.torn)){
-    const v=lots(t===pinch&&preview?preview:t),count=cl(Math.ceil(s.looseMass*4),1,8),r=u*cl(14+3*s.looseMass,14,23);
+    const v=lots(t===pinch&&preview?preview:t),count=cl(Math.ceil(s.looseMass*4),1,8),r=deskScale(at[1])*cl(8+2*s.looseMass,8,16);
     for(let i=0;i<count;i++){
-     const l=v[i%v.length],a=i*2.4,d=i?u*(9+1.9*i):0;
+     const l=v[i%v.length],a=i*2.4,d=i?u*(5+1.2*i):0;
      g.drawImage(loupe(l.id,l.mix),x+cs(a)*d-r,y+sn(a)*d*.77-r,r*2,r*2)
     }
    }else tool(k,x,y,u,0,s.held?null:at);
    if(t.k==='book'&&t.open&&!t.units){
-    const P=basis(x,y,u,.09,0,0,at),j=t.king?55:45;
-    face([P(-j,-19,4),P(j,-19,4),P(j,-42,6),P(-j,-42,6)],'#fffae5e6','#a98b65')
+    const P=basis(x,y,u,.09,0,0,at),j=propMM.book[+t.king]*.46;
+    face([P(-j,-11,4),P(j,-11,4),P(j,-36,6),P(-j,-36,6)],'#fffae5e6','#a98b65')
    }
    if(acceptsFill(t)&&t.units)fillMeter(t,x,y+r*u+11);
    if(d?.obj===t&&d.pick){
@@ -2547,7 +2562,7 @@ c.onpointerdown=e=>{
  if(!e.isPrimary||drag)return;
  e.preventDefault();c.setPointerCapture(e.pointerId);
  const x=e.clientX,y=e.clientY,obj=looseHit(x,y),[a,b]=obj?project(...obj.pos):[x,y];
- const turn=!arranging&&obj?.k==='mill'&&obj.units>0&&obj===chosen()&&len(x-a,y-b)>14*u;
+ const turn=!arranging&&obj?.k==='mill'&&obj.units>0&&obj===chosen()&&len(x-a,y-b)>11*u;
  drag={ptr:e.pointerId,free:true,sx:x,sy:y,x,y,obj,id:obj?.id,offset:[x-a,y-b],turn,r:Math.atan2(y-b,x-a),spin:0,previous:chosen(),pan:[...s.pan],started:performance.now()};
  const d=drag;
  if(!arranging&&obj?.k==='tip'&&!obj.craft.tip){
@@ -2556,7 +2571,7 @@ c.onpointerdown=e=>{
   try{s={...s,craft:obj.craft};q=flatCard(obj.pos)}finally{s=old}
   d.tipTurn={x:q.x,y:q.y,a:Math.atan2(y-q.y,x-q.x),sum:0}
  }
- if(!arranging&&(['bud','pile'].includes(obj?.k)||obj?.k==='mill'&&obj.units&&!turn&&len(x-a,y-b)<=14*u)){
+ if(!arranging&&(['bud','pile'].includes(obj?.k)||obj?.k==='mill'&&obj.units&&!turn&&len(x-a,y-b)<=11*u)){
   setTimeout(()=>{if(d===drag&&!d.moved){d.pick=true;draw()}},220)
  }
  if(!arranging&&obj?.k==='paper'&&!obj.step&&obj.craft.tipPlaced){
@@ -3161,10 +3176,10 @@ $('appUpdate').onclick=async()=>{
   };
   hit=[];
   if(pot){
-   const x=cx+dx,r=size*.58;
+   const x=cx+dx,r=size*(120/220)/1.06; // 120 mm outer rim on this room's 220 mm model unit
    const clay=ctx.createLinearGradient(x-r,0,x+r,0);
    ['#854332','#db9261','#b96546','#542d26'].forEach((c,i)=>clay.addColorStop(i/3,c));
-   const tilt=Math.sin(pitch),side=Math.cos(pitch),bottom=Y+1.12*r*side;
+   const tilt=Math.sin(pitch),side=Math.cos(pitch),bottom=Y+(100/120*2.12)*r*side;
    disc(x,bottom,1.28*r,.88*r*tilt,'#0e18196e');
    disc(x,bottom,.78*r,.78*r*tilt,clay);
    paint(path([[x-r,Y],[x+r,Y],[x+.78*r,bottom],[x-.78*r,bottom]]),clay);
