@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v61papers"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v62hud"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -66,11 +66,18 @@ body:has(dialog[open]) #personalView,body:has(dialog[open]) #benchLighter,body:h
 #lighterAim{position:fixed;z-index:4;width:17px;height:17px;transform:translate(-50%,-50%);border:1px dashed #ffefb3;border-radius:50%;pointer-events:none;background:#ffc15b39}
 
 #useOne{background:#cde797;color:#17231b}
-#deskZoom{position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 62px);left:max(10px,env(safe-area-inset-left));display:flex;align-items:center;gap:4px;pointer-events:none}
-#deskZoom button{width:36px;height:39px;min-width:36px;padding:0;border-radius:10px;background:#162821df;font-size:21px;line-height:1;pointer-events:auto}
-#deskZoom #deskZoomReset{width:45px;font-size:12px;font-variant-numeric:tabular-nums}
-#deskZoom button:disabled{opacity:.44}
-#toast{z-index:2;margin-top:38px}
+/* Shared safe-area rows keep scene effects and notices out of the controls. */
+body{--hud-inset:max(8px,env(safe-area-inset-top));--hud-row-two:calc(var(--hud-inset) + 60px);--hud-clear:calc(var(--hud-row-two) + 52px)}
+#room>header{z-index:8;padding-top:var(--hud-inset);padding-bottom:8px;background:#172422;border-bottom:1px solid #ffffff14}
+#room>header button{height:44px;background:#283833}
+#room>header #cash{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#deskZoom{position:absolute;z-index:8;top:var(--hud-row-two);left:max(10px,env(safe-area-inset-left));display:flex;align-items:center;gap:4px;pointer-events:none}
+#deskZoom button{width:40px;height:44px;min-width:40px;padding:0;border-radius:10px;background:#21332d;font-size:21px;line-height:1;pointer-events:auto}
+#deskZoom #deskZoomReset{width:47px;font-size:12px;font-variant-numeric:tabular-nums}
+#deskZoom button:disabled{opacity:1;color:#97a19a;background:#23302c;border-color:#66766c}
+#personalView #putBack{top:var(--hud-row-two);right:max(8px,env(safe-area-inset-right));min-height:44px;background:#263831}
+#toast,#err{z-index:7;top:var(--hud-clear);margin-top:0}
+#err:not(:empty){top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 68px);left:3%;width:94%;border-radius:10px;padding:5px 9px}
 </style><dialog id="buyers"><h2>納品先</h2><p id="buyerStatus"></p><div id="buyerList"></div><button onclick="this.closest('dialog').close()">閉じる</button></dialog>
 <main id="room"><canvas id="desk" aria-label="作業台。空いている場所をスワイプして視点を移動。道具はタップで取る、ドラッグで移動"></canvas><header><b>Rolling Weed</b><span id="cash"></span><button id="locker" aria-haspopup="dialog">保管庫<span id="stockCount">0</span></button><button id="materials">素材</button><button id="menu" aria-label="セーブ・ホーム画面">☰</button></header>
 <div id="deskZoom" role="group" aria-label="机の拡大表示"><button id="deskZoomOut" type="button" aria-label="机を縮小" disabled>−</button><button id="deskZoomReset" type="button" aria-label="机を等倍に戻す" disabled>1×</button><button id="deskZoomIn" type="button" aria-label="机を拡大">＋</button></div>
@@ -723,7 +730,8 @@ function customerExchange(t,ms){
   }
  }
  if(ready){
-  const cx=cl(ox,98,W-98),cy=cl(oy,126,H-170);
+  const top=Math.max(126,$('deskZoom').offsetTop+$('deskZoom').offsetHeight+7);
+  const cx=cl(ox,98,W-98),cy=cl(oy,top,Math.max(top,H-170));
   passControls.querySelector('[data-skip]').textContent=t.shared?'灰皿へ':'パス';
   passControls.style.left=cx+'px';passControls.style.top=(cy+13)+'px';passControls.hidden=false;
   label('ほら、回すよ。',cx,cy-15,13,'#fff2ca')
@@ -2563,15 +2571,15 @@ const personalView=(()=>{
   const now=performance.now(),length=Math.max(0,now-puffAt);
   if(length<85)return;
   const {mx,my}=zone();
-  cloud={at:now,x:mx,y:my,gain:.68+.37*fade(length/1850),seed:++smokeSerial*79}
+  cloud={at:now,x:mx,y:my,gain:.68+.37*fade(length/1850),seed:++smokeSerial*79,clearY:$('deskZoom').getBoundingClientRect().bottom+6}
  }
  function paintSmoke(now){
   if(!cloud)return false;
   const elapsed=(now-cloud.at)/1000,duration=low?.5:3.2;
   if(elapsed>=duration){cloud=null;return false}
   if(elapsed<0)return true;
-  const z=Math.min(W/390,H/690),{x:ox,y:oy,gain,seed:offset}=cloud;
-  g.save();
+  const z=Math.min(W/390,H/690),{x:ox,y:oy,gain,seed:offset,clearY}=cloud;
+  g.save();g.beginPath();g.rect(0,clearY,W,Math.max(0,H-clearY));g.clip();
   if(low){
    const a=.55*(1-fade(elapsed/duration)),r=76*z*gain;g.globalAlpha=a;
    g.drawImage(smokeTile(0),ox-r/2,oy-r*.64,r,r);g.restore();return true
@@ -2583,7 +2591,7 @@ const personalView=(()=>{
    const v=seed(i+133)-.5,w=seed(i+281)-.5,jet=1-Math.exp(-t*3.2),spread=31*jet+44*t,wave=Math.sin(t*3.1+i*1.31);
    const x=ox+z*(-47*jet*gain+v*spread*2.4+22*wave*t),y=oy-z*(71*jet+(86+22*v)*t+5*t*t+w*spread*1.34);
    const rad=z*gain*(16+seed(i+437)*24+(41+seed(i+263)*25)*Math.pow(t,.72));
-   const a=(j<9?.54:.35)*gain*fade(t/.115)*endFade*(1-.55*fade(t/2.7));
+   const a=(j<9?.54:.35)*gain*fade(t/.115)*endFade*(1-.55*fade(t/2.7))*fade((y-clearY)/Math.max(18,rad*.64));
    if(a<.014)continue;
    g.save();g.globalAlpha=cl(a,0,.85);g.translate(x,y);g.rotate((seed(i+132)-.5)*1.7+(seed(i+45)-.5)*1.25*t);
    g.drawImage(smokeTile(j%4),-rad,-rad*.80,2*rad,rad*1.6);g.restore()
