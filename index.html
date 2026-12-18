@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v57pass"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v58share"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -473,7 +473,7 @@ function deskZoomTo(direction){
  setDeskZoom(next,world,X,sy)
 }
 function valid(v){let n=(x,a,b)=>Number.isFinite(x)&&a<=x&&x<=b,integer=(x,a,b)=>Number.isSafeInteger(x)&&n(x,a,b),pair=(x,a,b)=>Array.isArray(x)&&x.length===2&&n(x[0],-a,a)&&n(x[1],-b,b);
- return v?.v===3&&(v.ashPos==null||pair(v.ashPos,1800,720)&&v.ashPos[1]>=-228)&&validBench(v.bench)&&validStock(v.stock)&&(v.personal==null||validStock([v.personal.item])&&integer(v.personal.at,0,Number.MAX_SAFE_INTEGER))&&(v.ashRest===undefined||Array.isArray(v.ashRest)&&v.ashRest.length<=1000&&v.ashRest.every(q=>q&&validStock([q.item])&&integer(q.at,0,Number.MAX_SAFE_INTEGER)))&&(v.paperReverse===undefined||typeof v.paperReverse==='boolean')&&(v.trim===undefined||n(v.trim,0,1))&&(v.grinderAngle===undefined||n(v.grinderAngle,-PI,PI))&&(v.jointAngle===undefined||n(v.jointAngle,-PI,PI))&&validCraft(v.craft)&&integer(v.coins,0,9e15)&&integer(v.no,0,1e9)&&integer(v.step,0,count)&&(!v.held&&v.held===''||keys.includes(v.held))&&keys.every(k=>Array.isArray(v.pos?.[k])&&v.pos[k].length===2&&n(v.pos[k][0],-1800,1800)&&n(v.pos[k][1],-228,720))&&pair(v.pan,116,94)&&n(v.p,0,3)&&Array.isArray(v.quality)&&v.quality.length===3&&v.quality.every(x=>n(x,0,100))&&integer(v.last,0,500)}
+ return v?.v===3&&(v.ashPos==null||pair(v.ashPos,1800,720)&&v.ashPos[1]>=-228)&&validBench(v.bench)&&(v.palmShare==null||v.palmShare.pass==='waiting'&&validStock([v.palmShare.item])&&v.palmShare.shared&&integer(v.palmShare.at,0,Number.MAX_SAFE_INTEGER)&&n(v.palmShare.shared.burn,0,300000)&&n(v.palmShare.shared.ashAt,0,v.palmShare.shared.burn))&&validStock(v.stock)&&(v.personal==null||validStock([v.personal.item])&&integer(v.personal.at,0,Number.MAX_SAFE_INTEGER))&&(v.ashRest===undefined||Array.isArray(v.ashRest)&&v.ashRest.length<=1000&&v.ashRest.every(q=>q&&validStock([q.item])&&integer(q.at,0,Number.MAX_SAFE_INTEGER)))&&(v.paperReverse===undefined||typeof v.paperReverse==='boolean')&&(v.trim===undefined||n(v.trim,0,1))&&(v.grinderAngle===undefined||n(v.grinderAngle,-PI,PI))&&(v.jointAngle===undefined||n(v.jointAngle,-PI,PI))&&validCraft(v.craft)&&integer(v.coins,0,9e15)&&integer(v.no,0,1e9)&&integer(v.step,0,count)&&(!v.held&&v.held===''||keys.includes(v.held))&&keys.every(k=>Array.isArray(v.pos?.[k])&&v.pos[k].length===2&&n(v.pos[k][0],-1800,1800)&&n(v.pos[k][1],-228,720))&&pair(v.pan,116,94)&&n(v.p,0,3)&&Array.isArray(v.quality)&&v.quality.length===3&&v.quality.every(x=>n(x,0,100))&&integer(v.last,0,500)}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(s));$('err').textContent='';$('status').textContent='端末に保存済み';return true}catch{$('status').textContent=$('err').textContent='自動保存できません。ファイルに書き出してください。';return false}}
 function legacy(s){
  const num=(v,lo,hi)=>Number.isFinite(v)&&v>=lo&&v<=hi, int=(v,lo,hi)=>Number.isSafeInteger(v)&&num(v,lo,hi);
@@ -586,13 +586,23 @@ passControls.innerHTML='<button type="button" data-take>受け取る</button> <b
 for(const b of passControls.children)b.style.cssText='width:auto;min-height:42px;padding:7px 13px;background:#173d32;color:#fff4cc';
 document.getElementById('room').append(passControls);
 const passAt=4700,passEnd=300000,passSpent=2450,palmIdle=45000;
-const passReady=(t,ms=Date.now()-t?.at)=>!!t?.item&&t.pass==='waiting'&&ms>=passAt&&ms<passEnd;
+const passReady=(t,ms=Date.now()-t?.at)=>!!t?.item&&t.pass==='waiting'&&ms>=passAt&&(!!t.shared||ms<passEnd);
+const palmScene=()=>s.palmShare||s.tasting;
+const palmTarget=document.createElement('span');
+palmTarget.hidden=true;palmTarget.setAttribute('aria-hidden','true');
+palmTarget.style.cssText='position:fixed;z-index:3;pointer-events:none;transform:translateX(-50%);padding:5px 9px;border-radius:9px;background:#15352fed;color:#fff4cc;font-weight:700;white-space:nowrap';
+document.getElementById('room').append(palmTarget);
+function palmSpot(){
+ const [x,y]=bossPos();
+ return y>=38&&y<H-170?[x,y-9*baseU]:null
+}
 passControls.querySelector('[data-take]').onclick=()=>{
- const t=s.tasting;if(!passReady(t)||drag||ashDrag||!validStock([t.item]))return;
+ const t=palmScene();if(!passReady(t)||drag||ashDrag||!validStock([t.item]))return;
  if(window.takePalmPass?.(t)){passControls.hidden=true;draw()}
 };
 passControls.querySelector('[data-skip]').onclick=()=>{
- const t=s.tasting;if(!passReady(t))return;
+ const t=palmScene();if(!passReady(t))return;
+ if(t.shared){if(window.takePalmPass?.(t,true)){passControls.hidden=true;draw()}return}
  t.pass='skipped';if(!save()){t.pass='waiting';flash('保存できませんでした');return}
  passControls.hidden=true;draw()
 };
@@ -606,7 +616,7 @@ function customerExchange(t,ms){
  const limited=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const x=mix(mix(px,mx,pickup*lift),ox,offer),y=mix(mix(py,my,pickup*lift),oy,offer)-Math.sin(Math.PI*pickup)*18*scale;
  const ready=passReady(t,ms),noSafeSpace=by<32||by>H-140;
- const q=t.item,ratio=cl((ms-1600)/1700,0,1),spent=ratio*passSpent/palmIdle,
+ const q=t.item,ratio=cl((ms-1600)/1700,0,1),spent=cl(((t.shared?.burn||0)+ratio*passSpent)/300000,0,1),
   len=(q.king?43:34)*scale*(1+.13*Math.min(3,(q.paperCount||1)-1))*mix(.96,1.22,offer)*(1-spent*.46),
   radius=(q.note?.fill===2?4.5:3.3)*scale,k=Math.sin(Math.PI*offer),a=mix(.28,-.14,offer)+.15*k,
   tx=x+Math.cos(a)*len,ty=y+Math.sin(a)*len;
@@ -622,7 +632,7 @@ function customerExchange(t,ms){
   g.save();g.translate(x,y);g.rotate(a);
   const p=PAPERS[q.paperId]||PAPERS[0];
   if(!rollPhoto(g,q,len,radius,spent))box(0,-radius,len,2*radius,2*scale,grad(0,-radius,0,radius,paperTone(p,69,q.reverse),paperTone(p,95,q.reverse),paperTone(p,77,q.reverse)));
-  if(ms>1700){oval(len-1,0,1.35*scale,radius*.87,'#58443d');if(ms<passAt+palmIdle)oval(len,0,.85*scale,radius*.59,ms<3400?'#ffc286':'#c36b45')}
+  if(t.shared||ms>1700){oval(len-1,0,1.35*scale,radius*.87,'#58443d');if(ms<passAt+palmIdle)oval(len,0,.85*scale,radius*.59,ms<3400?'#ffc286':'#c36b45')}
   if(pickup>.53){
    g.globalAlpha=cl((pickup-.53)/.32,0,1);
    oval(3*scale,1.7*scale,5.4*scale,2.5*scale,'#825036');
@@ -641,19 +651,21 @@ function customerExchange(t,ms){
  }
  if(ready){
   const cx=cl(ox,98,W-98),cy=cl(oy,126,H-170);
+  passControls.querySelector('[data-skip]').textContent=t.shared?'灰皿へ':'パス';
   passControls.style.left=cx+'px';passControls.style.top=(cy+13)+'px';passControls.hidden=false;
   label('ほら、回すよ。',cx,cy-15,13,'#fff2ca')
- }else if(ms>=2650&&ms<4300&&!noSafeSpace)label(opinion(t,1),cl(bx,98,W-98),Math.max(69,by-57*scale),12,'#fff2ca');
+ }else if(ms>=2650&&ms<4300&&!noSafeSpace)label(t.shared?'ありがと、回すね。':opinion(t,1),cl(bx,98,W-98),Math.max(69,by-57*scale),12,'#fff2ca');
  if(ms<passAt)puffTimer=setTimeout(draw,limited?90:32);
- else puffTimer=setTimeout(draw,Math.max(16,Math.min(passEnd-ms,ms<passAt+palmIdle?passAt+palmIdle-ms:passEnd-ms)));
+ else if(ms<passAt+palmIdle)puffTimer=setTimeout(draw,passAt+palmIdle-ms);
+ else if(!t.shared&&ms<passEnd)puffTimer=setTimeout(draw,passEnd-ms);
 }
 let puffTimer;
 function customerScene(){
  clearTimeout(puffTimer);
- const t=s.tasting,ms=Date.now()-t?.at;
- if(!Number.isSafeInteger(ms)||ms<0||ms>=307000||document.hidden){passControls.hidden=true;return}
+ const t=palmScene(),ms=Date.now()-t?.at;
+ if(!Number.isSafeInteger(ms)||ms<0||(!t.shared&&ms>=307000)||document.hidden){passControls.hidden=true;return}
  if(t.pass==='taken'){passControls.hidden=true;return}
- if(t.pass==='waiting'&&t.item){if(ms<passEnd){customerExchange(t,ms);return}passControls.hidden=true;return}
+ if(t.pass==='waiting'&&t.item){if(t.shared||ms<passEnd){customerExchange(t,ms);return}passControls.hidden=true;return}
  passControls.hidden=true;
  const n=Math.floor(ms/75000),phase=ms%25000,age=ms%75000;
  const [x,y]=bossPos(),end=n>=4;
@@ -2118,7 +2130,7 @@ c.onpointercancel=c.onlostpointercapture=e=>{if(drag?.ptr===e.pointerId||drag?.p
 $('arrange').onclick=()=>{if(drag)return;motion=lidTween=null;arranging=!arranging;selected='';fine=false;ui()};
 $('fine').onclick=()=>{if(!drag){fine=!fine;ui()}};
 $('center').onclick=()=>{if(drag)return;s.pan=[0,0];s.pos=fresh().pos;save();ui()};
-function nextOrder(){return {...fresh(s.coins,s.no),client:customerId(),tasting:s.tasting,personal:s.personal,ashRest:s.ashRest,ashPos:s.ashPos,ashBits:s.ashBits,pos:s.pos,...picks(s),king:s.king,stock:s.stock,garden:s.garden,rosin:s.rosin,rosinLots:s.rosinLots}}
+function nextOrder(){return {...fresh(s.coins,s.no),client:customerId(),tasting:s.tasting,palmShare:s.palmShare,personal:s.personal,ashRest:s.ashRest,ashPos:s.ashPos,ashBits:s.ashBits,pos:s.pos,...picks(s),king:s.king,stock:s.stock,garden:s.garden,rosin:s.rosin,rosinLots:s.rosinLots}}
 function validStock(items){
  if(items===undefined)return true;
  return Array.isArray(items)&&items.length<=1000&&items.every(t=>{
@@ -2491,7 +2503,7 @@ const personalView=(()=>{
  let freeX=.5,freeY=.48;
  function redraw(){if(!frame&&!document.hidden)frame=requestAnimationFrame(paint)}
  function close(){
-  clearTimeout(expiry);cancelAnimationFrame(frame);frame=0;ashDrag=null;finger=null;item=null;consumed=false;state='idle';d.hidden=false;handle.hidden=back.hidden=true;delete d.dataset.state;delete d.dataset.lit;sparkTarget=null;syncLighter();redraw()
+  palmTarget.hidden=true;clearTimeout(expiry);cancelAnimationFrame(frame);frame=0;ashDrag=null;finger=null;item=null;consumed=false;state='idle';d.hidden=false;handle.hidden=back.hidden=true;delete d.dataset.state;delete d.dataset.lit;sparkTarget=null;syncLighter();redraw()
  }
  function dropActive(keep){
   if(!s.personal)return true;
@@ -2592,6 +2604,28 @@ const personalView=(()=>{
   if(Math.abs(e.clientX-mx)<=mouthW+touchPad&&Math.abs(e.clientY-my)<=mouthH+touchPad)return 'mouth';
   return 'free'
  }
+ function palmDrop(x,y){
+  const p=palmSpot();
+  return !!p&&Math.abs(x-p[0])<=64*baseU&&Math.abs(y-p[1])<=48*baseU
+ }
+ function shareFromHand(e){
+  if(!lit()||s.palmShare||!palmDrop(e.clientX,e.clientY))return false;
+  if(state==='mouth')settle();
+  const current=s.personal,share=passNote(current.item);
+  share.fromX=e.clientX/W;share.fromY=e.clientY/H;
+  share.shared={burn:current.burn||0,ashAt:current.ashAt||0};
+  s.palmShare=share;delete s.personal;
+  if(!valid(s)||!save()){delete s.palmShare;s.personal=current;flash('保存できませんでした');return false}
+  palmTarget.hidden=true;close();
+  if(s.ashRest?.length)pickParked(0);
+  draw();return true
+ }
+ function indicatePalm(x,y){
+  const p=lit()&&!s.palmShare&&finger?.moved?palmSpot():null;
+  palmTarget.hidden=!p;if(!p)return;
+  palmTarget.style.left=cl(p[0],80,W-80)+'px';palmTarget.style.top=Math.max(64,p[1]-47*baseU)+'px';
+  palmTarget.textContent=palmDrop(x,y)?'離して渡す':'DJ PALM に回す';
+ }
  handle.onpointermove=e=>{
   if(finger?.id!==e.pointerId)return;
   const {w,h}=zone();
@@ -2603,6 +2637,7 @@ const personalView=(()=>{
   if(!finger.moved&&Math.hypot(e.clientX-finger.sx,e.clientY-finger.sy)<6)return;
   finger.moved=true;finger.x=cl(e.clientX,w*.22,w*.78);finger.y=cl(e.clientY,100,h-95);freeX=finger.x/w;freeY=finger.y/h;
   if(finger.done)return;
+  indicatePalm(e.clientX,e.clientY);
  if(finger.before==='ash'){
   const dx=e.clientX-finger.sx,dy=e.clientY-finger.sy;
   if(ashAmount()>=.075&&Math.abs(dx)<17&&dy>=-31&&dy<10&&(finger.ashRaised||dy<-7&&-dy>Math.abs(dx))){
@@ -2625,24 +2660,33 @@ const personalView=(()=>{
  };
  handle.onpointerup=e=>{
   if(finger?.id!==e.pointerId)return;
+  palmTarget.hidden=true;
+  if(finger.moved&&shareFromHand(e))return;
   if(finger.ashRaised&&finger.before==='ash'&&Math.abs(e.clientX-finger.sx)<17&&Math.abs(e.clientY-finger.sy)<5)knockAsh();
   const place=dest(e),next=finger.done||finger.before==='ash'&&state==='ash'?'ash':finger.moved?(place==='ash'?'ash':place==='mouth'&&!lit()?'mouth':'free'):state;finger=null;move(next==='mouth'&&lit()?'free':next);
  };
- handle.onlostpointercapture=handle.onpointercancel=e=>{if(finger?.id===e.pointerId){finger=null;move('ash')}};
+ handle.onlostpointercapture=handle.onpointercancel=e=>{if(finger?.id===e.pointerId){finger=null;palmTarget.hidden=true;move('ash')}};
  handle.onclick=e=>{if(e.detail===0&&performance.now()-lastDirect>450&&!finger&&item){if(state==='ash')move('free');else move('ash')}};
  back.onclick=()=>{if(!consumed){close();if(s.ashRest?.length)pickParked(0);showStock();$('stockDialog').showModal()}else finish()};
  window.addEventListener('resize',redraw);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){settle();if(state==='mouth')move('free')}else if(consumed){idleCheck();update()}else redraw()});
- window.takePalmPass=t=>{
-  if(finger||ashDrag||lighterDrag!==null||!passReady(t))return false;
-  const previous=s.personal,parked=s.ashRest;
+ window.takePalmPass=(t,park=false)=>{
+  if(finger||ashDrag||lighterDrag!==null||!passReady(t)||t!==palmScene())return false;
+  const previous=s.personal,parked=s.ashRest,share=s.palmShare;
   if(previous&&(parked?.length||0)>=1000){flash('灰皿のストックがいっぱいです');return false}
-  const now=Date.now(),expiresAt=t.at+passAt+palmIdle;
-  const passed={item:t.item,at:now,burn:passSpent,ashAt:0,out:now>=expiresAt,expiresAt};
-  t.pass='taken';s.personal=passed;
-  if(previous)s.ashRest=[previous,...(parked||[])];
-  if(!valid(s)||!save()){t.pass='waiting';s.personal=previous;s.ashRest=parked;flash('保存できませんでした');return false}
-  sync();freeX=.53;freeY=.49;move('free');return true
+  const now=Date.now(),expiresAt=t.at+passAt+palmIdle,ashAt=t.shared?.ashAt||0;
+  const spent=Math.min(lifetime,ashAt+ashLimit,(t.shared?.burn||0)+passSpent);
+  const passed={item:t.item,at:now,burn:spent,ashAt,out:spent>=lifetime||now>=expiresAt,expiresAt};
+  if(t.shared)delete s.palmShare;else t.pass='taken';
+  if(park&&previous){s.ashRest=[passed,...(parked||[])]}
+  else{
+   s.personal=passed;
+   if(previous)s.ashRest=[previous,...(parked||[])]
+  }
+  if(!valid(s)||!save()){t.pass='waiting';s.palmShare=share;s.personal=previous;s.ashRest=parked;flash('保存できませんでした');return false}
+  sync();
+  if(!park){freeX=.53;freeY=.49;move('free')}
+  return true
  };
  window.syncPersonal=sync;
  window.checkPersonal=()=>{if(item&&!consumed&&!s.stock.includes(item)){close();if(s.ashRest?.length)pickParked(0)}};
