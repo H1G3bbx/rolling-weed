@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v56touch"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v57pass"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -578,11 +578,83 @@ function opinion(t,n){
   wrap===0?'巻きがかなり緩いな。':wrap===2?'巻きがきつく感じるな。':wrap===3?'紙のシワが目立つな。':uneven?'場所によってだいぶムラがあるな。':null;
  return [t.reverse?'裏巻きで来たか。':'じゃ、ひと口。',issue||(t.q>=70?'うん、いい仕上がりだ。':'なるほど、こう来たか。'),'もう少し味わってみるか。','ふう、あと少しだ。','吸い終わったよ。ありがとな。'][n]||'ふう、あと少しだ。'
 }
+// Passing a sale sample transfers the original, already-paid item only once.
+const passControls=document.createElement('div');
+passControls.hidden=true;passControls.id='palmPass';
+passControls.style.cssText='position:fixed;z-index:3;transform:translateX(-50%);text-align:center;white-space:nowrap';
+passControls.innerHTML='<button type="button" data-take>受け取る</button> <button type="button" data-skip>パス</button>';
+for(const b of passControls.children)b.style.cssText='width:auto;min-height:42px;padding:7px 13px;background:#173d32;color:#fff4cc';
+document.getElementById('room').append(passControls);
+const passAt=4700,passEnd=300000,passSpent=2450,palmIdle=45000;
+const passReady=(t,ms=Date.now()-t?.at)=>!!t?.item&&t.pass==='waiting'&&ms>=passAt&&ms<passEnd;
+passControls.querySelector('[data-take]').onclick=()=>{
+ const t=s.tasting;if(!passReady(t)||drag||ashDrag||!validStock([t.item]))return;
+ if(window.takePalmPass?.(t)){passControls.hidden=true;draw()}
+};
+passControls.querySelector('[data-skip]').onclick=()=>{
+ const t=s.tasting;if(!passReady(t))return;
+ t.pass='skipped';if(!save()){t.pass='waiting';flash('保存できませんでした');return}
+ passControls.hidden=true;draw()
+};
+function passNote(item){return {at:Date.now(),item,pass:'waiting',note:item.note,q:item.quality[0],reverse:item.reverse}}
+function customerExchange(t,ms){
+ const [bx,by]=bossPos(),scale=baseU,spot=Number.isFinite(t.fromX)?t.fromX:.49;
+ const px=cl(W*spot,38,W-38),py=cl(H*(Number.isFinite(t.fromY)?t.fromY:.56),126,H-106);
+ const mx=bx+5*scale,my=by-(art.boss?.naturalWidth?8:-6)*scale;
+ const ox=cl(bx+68*scale,91,W-88),oy=cl(by+78*scale,125,H-171);
+ const pickup=ease(cl(ms/960,0,1)),lift=ease(cl((ms-930)/680,0,1)),offer=ease(cl((ms-3590)/1110,0,1));
+ const limited=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const x=mix(mix(px,mx,pickup*lift),ox,offer),y=mix(mix(py,my,pickup*lift),oy,offer)-Math.sin(Math.PI*pickup)*18*scale;
+ const ready=passReady(t,ms),noSafeSpace=by<32||by>H-140;
+ const q=t.item,ratio=cl((ms-1600)/1700,0,1),spent=ratio*passSpent/palmIdle,
+  len=(q.king?43:34)*scale*(1+.13*Math.min(3,(q.paperCount||1)-1))*mix(.96,1.22,offer)*(1-spent*.46),
+  radius=(q.note?.fill===2?4.5:3.3)*scale,k=Math.sin(Math.PI*offer),a=mix(.28,-.14,offer)+.15*k,
+  tx=x+Math.cos(a)*len,ty=y+Math.sin(a)*len;
+ // Sit the fingers on the clutch; the forearm reaches from the portrait.
+ if(!noSafeSpace){
+  if(pickup>.38){
+   const alpha=cl((pickup-.38)/.42,0,1),fx=x+5*scale,fy=y+6*scale,qx=bx+30*scale,qy=by+35*scale;
+   g.save();g.globalAlpha=alpha;
+   line([qx,qy,mix(qx,fx,.58),mix(qy,fy,.58)+12*scale,fx,fy],'#233b35',14*scale);
+   line([mix(qx,fx,.71),mix(qy,fy,.71)+8*scale,fx,fy],'#824b35',10*scale);
+   oval(fx,fy,7.5*scale,5.7*scale,'#ad7452');g.restore()
+  }
+  g.save();g.translate(x,y);g.rotate(a);
+  const p=PAPERS[q.paperId]||PAPERS[0];
+  if(!rollPhoto(g,q,len,radius,spent))box(0,-radius,len,2*radius,2*scale,grad(0,-radius,0,radius,paperTone(p,69,q.reverse),paperTone(p,95,q.reverse),paperTone(p,77,q.reverse)));
+  if(ms>1700){oval(len-1,0,1.35*scale,radius*.87,'#58443d');if(ms<passAt+palmIdle)oval(len,0,.85*scale,radius*.59,ms<3400?'#ffc286':'#c36b45')}
+  if(pickup>.53){
+   g.globalAlpha=cl((pickup-.53)/.32,0,1);
+   oval(3*scale,1.7*scale,5.4*scale,2.5*scale,'#825036');
+   oval(7*scale,-2.1*scale,4.4*scale,2.5*scale,'#bf8a63')
+  }
+  g.restore();
+  if(ms>=2550&&ms<4320&&!limited){
+   for(let i=0;i<7;i++){
+    const t=cl((ms-2550-i*60)/1200,0,1);if(!t||t===1)continue;
+    const sx=mx-(8+30*t)*scale+i*2,sy=my-(6+37*t)*scale,rad=(5+12*t)*scale;
+    const fade=g.createRadialGradient(sx,sy,0,sx,sy,rad);
+    fade.addColorStop(0,'#e7edfa');fade.addColorStop(1,'#dae5f600');
+    g.save();g.globalAlpha=sn(t*PI)*.25;oval(sx,sy,rad,rad,fade);g.restore()
+   }
+  }
+ }
+ if(ready){
+  const cx=cl(ox,98,W-98),cy=cl(oy,126,H-170);
+  passControls.style.left=cx+'px';passControls.style.top=(cy+13)+'px';passControls.hidden=false;
+  label('ほら、回すよ。',cx,cy-15,13,'#fff2ca')
+ }else if(ms>=2650&&ms<4300&&!noSafeSpace)label(opinion(t,1),cl(bx,98,W-98),Math.max(69,by-57*scale),12,'#fff2ca');
+ if(ms<passAt)puffTimer=setTimeout(draw,limited?90:32);
+ else puffTimer=setTimeout(draw,Math.max(16,Math.min(passEnd-ms,ms<passAt+palmIdle?passAt+palmIdle-ms:passEnd-ms)));
+}
 let puffTimer;
 function customerScene(){
  clearTimeout(puffTimer);
  const t=s.tasting,ms=Date.now()-t?.at;
- if(!Number.isSafeInteger(ms)||ms<0||ms>=307000||document.hidden)return;
+ if(!Number.isSafeInteger(ms)||ms<0||ms>=307000||document.hidden){passControls.hidden=true;return}
+ if(t.pass==='taken'){passControls.hidden=true;return}
+ if(t.pass==='waiting'&&t.item){if(ms<passEnd){customerExchange(t,ms);return}passControls.hidden=true;return}
+ passControls.hidden=true;
  const n=Math.floor(ms/75000),phase=ms%25000,age=ms%75000;
  const [x,y]=bossPos(),end=n>=4;
  const talk=age>=1100&&age<9000||end;
@@ -1710,13 +1782,15 @@ function finish(from,store=false){
  if(prev===8&&f().tipPlaced)s.step=10;
  if(prev===7&&!f().fill)f().fill=.58;
  if(s.step===count){
-  const r=s.appraisal=makeOffer();s.quality=r.q;s.last=r.price;if(store){
-   const item={paperCount:f().paperCount||1,paperWide:f().paperWide||0,tipCount:sheetSize(f()).k,note:tastingNote(f()),buyer:customerId(),signal:{aroma:r.aroma,taste:r.taste,tempo:r.tempo,power:r.power,even:r.even,grade:r.grade},price:s.last,quality:s.quality.slice(),king:!!s.king,recipe:recipeName(),paperId:s.paperId??0,tipId:s.tipId??0,budId:s.budId??0,reverse:!!s.paperReverse};
+  const r=s.appraisal=makeOffer();s.quality=r.q;s.last=r.price;
+  const item={paperCount:f().paperCount||1,paperWide:f().paperWide||0,tipCount:sheetSize(f()).k,note:tastingNote(f()),buyer:customerId(),signal:{aroma:r.aroma,taste:r.taste,tempo:r.tempo,power:r.power,even:r.even,grade:r.grade},price:s.last,quality:s.quality.slice(),king:!!s.king,recipe:recipeName(),paperId:s.paperId??0,tipId:s.tipId??0,budId:s.budId??0,reverse:!!s.paperReverse};
+  if(store){
    motion=null;s={...nextOrder(),stock:[...s.stock,item]};
    if(!save()){s=before;ui();return flash('保存できません。完成品は机に残しました')}
    ui();return flash('保管しました　'+s.stock.length+'本')
   }
-  const tasting={at:Date.now(),note:tastingNote(f()),q:r.q[0],reverse:s.paperReverse};
+  const tasting=passNote(item),hand=Array.isArray(from)?from:grip();
+  tasting.fromX=hand[0]/W;tasting.fromY=hand[1]/H;
   motion=null;s={...nextOrder(),coins:s.coins+s.last,no:s.no+1,tasting};
   if(!valid(s)||!save()){s=before;ui();return flash('納品を保存できません。完成品は机に残しました')}
   return ui()
@@ -2559,6 +2633,17 @@ const personalView=(()=>{
  back.onclick=()=>{if(!consumed){close();if(s.ashRest?.length)pickParked(0);showStock();$('stockDialog').showModal()}else finish()};
  window.addEventListener('resize',redraw);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){settle();if(state==='mouth')move('free')}else if(consumed){idleCheck();update()}else redraw()});
+ window.takePalmPass=t=>{
+  if(finger||ashDrag||lighterDrag!==null||!passReady(t))return false;
+  const previous=s.personal,parked=s.ashRest;
+  if(previous&&(parked?.length||0)>=1000){flash('灰皿のストックがいっぱいです');return false}
+  const now=Date.now(),expiresAt=t.at+passAt+palmIdle;
+  const passed={item:t.item,at:now,burn:passSpent,ashAt:0,out:now>=expiresAt,expiresAt};
+  t.pass='taken';s.personal=passed;
+  if(previous)s.ashRest=[previous,...(parked||[])];
+  if(!valid(s)||!save()){t.pass='waiting';s.personal=previous;s.ashRest=parked;flash('保存できませんでした');return false}
+  sync();freeX=.53;freeY=.49;move('free');return true
+ };
  window.syncPersonal=sync;
  window.checkPersonal=()=>{if(item&&!consumed&&!s.stock.includes(item)){close();if(s.ashRest?.length)pickParked(0)}};
  setTimeout(sync,0);
@@ -2598,7 +2683,7 @@ function showStock(message=''){
 function deliverStock(item){
  if(!$('stockDialog').open||!s.stock.length||(item&&!s.stock.includes(item)))return;
  const sold=item?[item]:s.stock,price=sold.reduce((a,b)=>a+b.price,0),before=s;
- const sample=sold[sold.length-1],tasting={at:Date.now(),note:{...sample.note,paperId:sample.paperId,tipId:sample.tipId,king:sample.king,paperCount:sample.paperCount,paperWide:sample.paperWide},q:sample.quality[0],reverse:sample.reverse};
+ const sample=sold[sold.length-1],tasting=passNote(sample);
  s={...s,tasting,coins:s.coins+price,no:s.no+sold.length,stock:item?s.stock.filter(t=>t!==item):[]};
  if(!valid(s)||!save()){s=before;return showStock('保存できないため納品を中止しました')}
  $('stockDialog').close();window.checkPersonal?.();ui()
