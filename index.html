@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v62hud"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v63palm"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -665,8 +665,19 @@ passControls.style.cssText='position:fixed;z-index:3;transform:translateX(-50%);
 passControls.innerHTML='<button type="button" data-take>受け取る</button> <button type="button" data-skip>パス</button>';
 for(const b of passControls.children)b.style.cssText='width:auto;min-height:42px;padding:7px 13px;background:#173d32;color:#fff4cc';
 document.getElementById('room').append(passControls);
-const passAt=4700,passEnd=300000,passSpent=2450,palmIdle=45000;
-const passReady=(t,ms=Date.now()-t?.at)=>!!t?.item&&t.pass==='waiting'&&ms>=passAt&&(!!t.shared||ms<passEnd);
+const passEnd=300000,passSpent=2450,palmIdle=90000;
+const plans=new Map();
+function passPlan(t){
+ const key=Number.isSafeInteger(t.seed)&&t.seed>=0&&t.seed<0x100000000?t.seed:-1;
+ if(plans.has(key))return plans.get(key);
+ // Old pending samples keep their original wait; new passes keep a stable per-item schedule.
+ const duration=key<0?4700:120000+Math.floor(key/5)%60001,n=key<0?1:1+key%5;
+ const puffs=Array.from({length:n},(_,i)=>i===0?(key<0?1600:2300):i===n-1?duration-5200:
+  Math.round(2300+(duration-7500)*(i+(seed(key+i*719)-.5)*.40)/(n-1)));
+ const p={duration,puffs};if(plans.size>=32)plans.clear();plans.set(key,p);return p
+}
+const passBurn=(p,ms)=>p.puffs.reduce((total,n)=>total+Math.round(passSpent*cl((ms-n)/1300,0,1)),0);
+const passReady=(t,ms=Date.now()-t?.at)=>!!t?.item&&t.pass==='waiting'&&ms>=passPlan(t).duration&&(!!t.shared||ms<passEnd);
 const palmScene=()=>s.palmShare||s.tasting;
 const palmTarget=document.createElement('span');
 palmTarget.hidden=true;palmTarget.setAttribute('aria-hidden','true');
@@ -686,59 +697,101 @@ passControls.querySelector('[data-skip]').onclick=()=>{
  t.pass='skipped';if(!save()){t.pass='waiting';flash('保存できませんでした');return}
  passControls.hidden=true;draw()
 };
-function passNote(item){return {at:Date.now(),item,pass:'waiting',note:item.note,q:item.quality[0],reverse:item.reverse}}
+function passNote(item){
+ return {at:Date.now(),seed:Math.floor(Math.random()*0x100000000),item,pass:'waiting',note:item.note,q:item.quality[0],reverse:item.reverse}
+}
+function tipVapor(ctx,x,y,r,ms,offset=0){
+ if(y<58)return;
+ ctx.save();
+ for(let i=0;i<5;i++){
+  const p=((ms+490*i+offset)%2450)/2450,side=sn(p*6+i*.7+offset*.007);
+  const cx=x+r*(1.2*p+1.9*side*p),cy=y-r*(1+10*p),rad=r*(.8+2.6*p);
+  if(cy-rad<56)continue;
+  const fill=ctx.createRadialGradient(cx,cy,0,cx,cy,rad);
+  fill.addColorStop(0,'#dce5ed');fill.addColorStop(1,'#dce5ed00');
+  ctx.globalAlpha=(.28+.10*(1-p))*sn(PI*p);ctx.fillStyle=fill;ctx.beginPath();ctx.ellipse(cx,cy,rad*.73,rad,0,0,TAU);ctx.fill()
+ }
+ ctx.restore()
+}
+const palmHand=new Path2D('M-1 -4 Q2 -7 6 -5 Q12 -6 16 -2 Q20 2 19 8 L16 12 Q12 15 7 12 L4 10 Q0 10 0 7 L2 3 L-1 2 Q-3 0 -1 -4Z');
+const palmFinger=new Path2D('M10 2 Q7 2 5 .2 L2 -1 Q.8 -3 3.5 -3.5 L9 -2.4 Q12 -2 14 .7 L15 3.4 Q14.4 5.4 12.7 4.4Z');
+function djSleeve(bx,by,x,y,a,k,offer,alpha){
+ const w=x+16*k*cs(a)-8*k*sn(a),v=y+16*k*sn(a)+8*k*cs(a);
+ const sx=bx+62*k,sy=by+30*k,ex=mix(bx+48*k,w,.29+offer*.19),ey=mix(by+54*k,v,.23+offer*.26);
+ const dx=w-ex,dy=v-ey,d=Math.hypot(dx,dy)||1,nx=-dy/d,ny=dx/d;
+ const width=6.2*k,upper=12*k;
+ g.save();g.globalAlpha=alpha;
+ g.beginPath();g.moveTo(sx-upper*.45,sy-upper*.78);g.quadraticCurveTo(ex+10*k,ey-5*k,w+nx*width,v+ny*width);
+ g.quadraticCurveTo(w+2*k,v+k,w-nx*width,v-ny*width);
+ g.quadraticCurveTo(ex-10*k,ey+11*k,sx+upper*.58,sy+upper*.80);g.closePath();
+ g.fillStyle=grad(sx-12*k,sy-17*k,sx+13*k,sy+18*k,'#535058','#3c393f','#232329');g.fill();
+ g.save();g.clip();line([sx-7*k,sy+2*k,ex+2*k,ey+3*k,w+2*k,v+2*k],'#635c592e',1.1*k);
+ line([ex-8*k,ey+7*k,w-4*k,v+4*k],'#15151c60',1.5*k);g.restore();
+ g.restore()
+}
 function customerExchange(t,ms){
- const [bx,by]=bossPos(),scale=baseU,spot=Number.isFinite(t.fromX)?t.fromX:.49;
+ const p=passPlan(t),ready=passReady(t,ms),q=t.item;
+ const [bx,by]=bossPos(),k=baseU,spot=Number.isFinite(t.fromX)?t.fromX:.49;
  const px=cl(W*spot,38,W-38),py=cl(H*(Number.isFinite(t.fromY)?t.fromY:.56),126,H-106);
- const mx=bx+5*scale,my=by-(art.boss?.naturalWidth?8:-6)*scale;
- const ox=cl(bx+68*scale,91,W-88),oy=cl(by+78*scale,125,H-171);
- const pickup=ease(cl(ms/960,0,1)),lift=ease(cl((ms-930)/680,0,1)),offer=ease(cl((ms-3590)/1110,0,1));
+ const mx=bx+4*k,my=by-(art.boss?.naturalWidth?5:-6)*k,rx=bx+34*k,ry=by+25*k;
+ const ox=cl(bx+65*k,91,W-88),oy=cl(by+71*k,125,H-130);
+ const ingress=ease(cl(ms/1150,0,1)),offer=ease(cl((ms-(p.duration-950))/950,0,1));
+ const active=p.puffs.find(n=>ms>=n-550&&ms<n+2900),dt=active==null?-Infinity:ms-active;
+ const lift=active==null?0:ease(cl((dt+550)/550,0,1))*(1-ease(cl((dt-1150)/650,0,1)));
+ const x=mix(mix(px,mix(rx,mx,lift),ingress),ox,offer),y=mix(mix(py,mix(ry,my,lift),ingress),oy,offer)-sn(PI*ingress)*10*k;
+ const a=mix(-.48,.17,lift)+offer*.33,spent=cl(((t.shared?.burn||0)+passBurn(p,ms))/300000,0,1);
+ const len=(q.king?43:34)*k*(1+.13*Math.min(3,(q.paperCount||1)-1))*mix(.94,1.17,offer)*(1-spent*.46),r=(q.note?.fill===2?4.5:3.3)*k;
+ const tx=x+cs(a)*len,ty=y+sn(a)*len,last=p.puffs.findLast(n=>n<=ms),glowing=spent<1&&(last==null?!!t.shared:ms<last+1300+palmIdle);
  const limited=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const x=mix(mix(px,mx,pickup*lift),ox,offer),y=mix(mix(py,my,pickup*lift),oy,offer)-Math.sin(Math.PI*pickup)*18*scale;
- const ready=passReady(t,ms),noSafeSpace=by<32||by>H-140;
- const q=t.item,ratio=cl((ms-1600)/1700,0,1),spent=cl(((t.shared?.burn||0)+ratio*passSpent)/300000,0,1),
-  len=(q.king?43:34)*scale*(1+.13*Math.min(3,(q.paperCount||1)-1))*mix(.96,1.22,offer)*(1-spent*.46),
-  radius=(q.note?.fill===2?4.5:3.3)*scale,k=Math.sin(Math.PI*offer),a=mix(.28,-.14,offer)+.15*k,
-  tx=x+Math.cos(a)*len,ty=y+Math.sin(a)*len;
- // Sit the fingers on the clutch; the forearm reaches from the portrait.
- if(!noSafeSpace){
-  if(pickup>.38){
-   const alpha=cl((pickup-.38)/.42,0,1),fx=x+5*scale,fy=y+6*scale,qx=bx+30*scale,qy=by+35*scale;
-   g.save();g.globalAlpha=alpha;
-   line([qx,qy,mix(qx,fx,.58),mix(qy,fy,.58)+12*scale,fx,fy],'#233b35',14*scale);
-   line([mix(qx,fx,.71),mix(qy,fy,.71)+8*scale,fx,fy],'#824b35',10*scale);
-   oval(fx,fy,7.5*scale,5.7*scale,'#ad7452');g.restore()
+ const top=$('deskZoom').offsetTop+$('deskZoom').offsetHeight+7;
+ if(by>=32&&by<=H-140){
+  const alpha=cl((ingress-.10)/.55,0,1);
+  if(alpha>0){
+   djSleeve(bx,by,x,y,a,k,offer,alpha);
+   g.save();g.globalAlpha=alpha;g.translate(x,y);g.rotate(a);g.scale(k,k);
+   g.fillStyle=grad(2,-6,16,13,'#bc8966','#935e43','#5a3429');g.fill(palmHand);
+   g.restore()
   }
   g.save();g.translate(x,y);g.rotate(a);
-  const p=PAPERS[q.paperId]||PAPERS[0];
-  if(!rollPhoto(g,q,len,radius,spent))box(0,-radius,len,2*radius,2*scale,grad(0,-radius,0,radius,paperTone(p,69,q.reverse),paperTone(p,95,q.reverse),paperTone(p,77,q.reverse)));
-  if(t.shared||ms>1700){oval(len-1,0,1.35*scale,radius*.87,'#58443d');if(ms<passAt+palmIdle)oval(len,0,.85*scale,radius*.59,ms<3400?'#ffc286':'#c36b45')}
-  if(pickup>.53){
-   g.globalAlpha=cl((pickup-.53)/.32,0,1);
-   oval(3*scale,1.7*scale,5.4*scale,2.5*scale,'#825036');
-   oval(7*scale,-2.1*scale,4.4*scale,2.5*scale,'#bf8a63')
+  const paper=PAPERS[q.paperId]||PAPERS[0];
+  if(!rollPhoto(g,q,len,r,spent))box(0,-r,len,2*r,2*k,grad(0,-r,0,r,paperTone(paper,66,q.reverse),paperTone(paper,95,q.reverse),paperTone(paper,77,q.reverse)));
+  if(t.shared||last!=null)oval(len-1,0,1.4*k,r*.88,'#554940');
+  if(glowing)oval(len,0,1.1*k,r*.63,lift>.5?'#ffbf71':'#d66c47');
+  if(alpha>0){
+   g.scale(k,k);g.globalAlpha=alpha;
+   g.fillStyle=grad(3,-4,12,6,'#c99670','#a46e52','#694235');g.fill(palmFinger);
+   line([3,-2,6,-1.9,8,-1.3],'#ebbc8b70',.55);
+   line([10,4,13,5.4,14,5],'#58332788',.55)
   }
   g.restore();
-  if(ms>=2550&&ms<4320&&!limited){
+  if(glowing&&ty>top+9)tipVapor(g,tx,ty,Math.max(1.5,2.5*k),limited?940:ms);
+  if(dt>=1320&&dt<2900&&!limited){
+   g.save();g.beginPath();g.rect(0,top,W,H-top);g.clip();
    for(let i=0;i<7;i++){
-    const t=cl((ms-2550-i*60)/1200,0,1);if(!t||t===1)continue;
-    const sx=mx-(8+30*t)*scale+i*2,sy=my-(6+37*t)*scale,rad=(5+12*t)*scale;
-    const fade=g.createRadialGradient(sx,sy,0,sx,sy,rad);
-    fade.addColorStop(0,'#e7edfa');fade.addColorStop(1,'#dae5f600');
-    g.save();g.globalAlpha=sn(t*PI)*.25;oval(sx,sy,rad,rad,fade);g.restore()
+    const j=cl((dt-1320-i*58)/1210,0,1);if(!j||j===1)continue;
+    const sx=mx-(7+27*j)*k+i*1.5,sy=my-(4+33*j)*k,rad=(4+10*j)*k;
+    const fill=g.createRadialGradient(sx,sy,0,sx,sy,rad);fill.addColorStop(0,'#e8edf5');fill.addColorStop(1,'#dae5f600');
+    g.globalAlpha=sn(j*PI)*.26;oval(sx,sy,rad,rad,fill)
    }
+   g.restore()
   }
  }
  if(ready){
-  const top=Math.max(126,$('deskZoom').offsetTop+$('deskZoom').offsetHeight+7);
-  const cx=cl(ox,98,W-98),cy=cl(oy,top,Math.max(top,H-170));
+  const lo=Math.max(126,top),cx=cl(ox,98,W-98),cy=cl(oy,lo,Math.max(lo,H-170));
   passControls.querySelector('[data-skip]').textContent=t.shared?'灰皿へ':'パス';
   passControls.style.left=cx+'px';passControls.style.top=(cy+13)+'px';passControls.hidden=false;
   label('ほら、回すよ。',cx,cy-15,13,'#fff2ca')
- }else if(ms>=2650&&ms<4300&&!noSafeSpace)label(t.shared?'ありがと、回すね。':opinion(t,1),cl(bx,98,W-98),Math.max(69,by-57*scale),12,'#fff2ca');
- if(ms<passAt)puffTimer=setTimeout(draw,limited?90:32);
- else if(ms<passAt+palmIdle)puffTimer=setTimeout(draw,passAt+palmIdle-ms);
- else if(!t.shared&&ms<passEnd)puffTimer=setTimeout(draw,passEnd-ms);
+ }else{
+  passControls.hidden=true;
+  const lineText=dt>=1490&&dt<2850?(t.shared?'…うん。':opinion(t,1)):ms>=1250&&ms<2050?(t.shared?'ありがと。':'ちょっと味見するよ。'):'';
+  if(lineText&&by>=32&&by<=H-140)label(lineText,cl(bx,103,W-103),Math.max(top+13,by-57*k),12,'#fff2ca')
+ }
+ if(document.hidden)return;
+ const next=p.puffs.find(n=>n-550>ms),transition=ms<1200||active!=null||ms>=p.duration-950&&ms<p.duration;
+ const delay=transition?(limited?90:40):glowing&&!limited?120:Math.min(ms<1250?1250-ms:ms<2050?2050-ms:Infinity,
+  next==null?Infinity:next-550-ms,ms<p.duration-950?p.duration-950-ms:Infinity,
+  last==null?Infinity:last+1300+palmIdle>ms?last+1300+palmIdle-ms:Infinity,!t.shared&&ms<passEnd?passEnd-ms:Infinity);
+ if(Number.isFinite(delay))puffTimer=setTimeout(draw,Math.max(18,delay))
 }
 let puffTimer;
 function customerScene(){
@@ -2342,7 +2395,8 @@ const personalView=(()=>{
   b.setAttribute('aria-label','灰皿の'+(i+1)+'本目を手に取る');b.onclick=()=>pickParked(i);d.append(b);return b
  });
  let item,consumed=false,frame=0,at=-5000,last=-100,low=false,state='preview',finger=null,cloud=null,expiry,entry=0,lastDirect=-Infinity;
- const lifetime=300000,idleLimit=45000,ashLimit=30000;
+ const lifetime=300000,idleLimit=palmIdle,ashLimit=30000;
+ let idlePaint=0,tipOffset=null;
  const dockTiltFor=item=>.27+.62*cl((propMM.paper[+item.king]*sheetSize(item).length-105)/60,0,1);
  let rollAngle=0,heatLevel=0,hotEdge=0;
  function previewHeat(value,mask){
@@ -2358,7 +2412,7 @@ const personalView=(()=>{
  const ashAmount=()=>cl((burn()-lastAsh())/ashLimit,0,1);
  const ashFull=()=>ashAmount()>=1;
  function knockAsh(){
-  if(!s.personal||ashAmount()<.075)return false;
+  if(!s.personal||ashAmount()<.004)return false;
   settle();s.personal.ashAt=s.personal.burn||0;
   s.ashBits=Math.min(24,(s.ashBits||0)+4);ashFall=performance.now();
   save();flash('灰を落とした');redraw();return true
@@ -2404,7 +2458,7 @@ const personalView=(()=>{
  const mouthW=41,mouthH=15,touchPad=11;
  const ease=t=>{t=cl(t,0,1);return t*t*(3-2*t)};
  function paint(now){
-  frame=0;if(d.hidden||document.hidden)return;
+  frame=0;clearTimeout(idlePaint);if(d.hidden||document.hidden)return;
   if(now-last<33){frame=requestAnimationFrame(paint);return}last=now;
   const w=cv.clientWidth,h=cv.clientHeight,dpr=Math.min(devicePixelRatio,1.65);
   if(!w||!h)return;
@@ -2434,6 +2488,7 @@ const personalView=(()=>{
   }
   g.restore();
   const extras=(s.ashRest||[]).slice(0,3);
+  let parkedSmoke=false;
   for(let i=0;i<restButtons.length;i++){
    const b=restButtons[i],extra=extras[i];b.hidden=!extra;if(!extra)continue;
    const body=extra.item,used=cl((extra.burn||0)/lifetime,0,1),len=propMM.paper[+body.king]*ashSize*Math.min(1.53,sheetSize(body).length)*(1-.53*used);
@@ -2442,12 +2497,14 @@ const personalView=(()=>{
    g.save();g.translate(px,py);g.rotate(angle+Math.PI);g.translate(-len,0);
    const radius=Math.min(7,ashSize*(body.note?.fill===2?5.6:4.4));
    if(!rollPhoto(g,body,len,radius,Math.max(.01,used)))rect(0,-radius,len,2*radius,3,paperTone(PAPERS[body.paperId]||PAPERS[0],87,body.reverse));
-   oval(len-2,0,2,radius*.63,extra.out||Date.now()>=(extra.expiresAt||0)?'#5d534a':'#e98941');g.restore();
+   const hot=!extra.out&&Date.now()<(extra.expiresAt||0)&&used<1;
+   oval(len-2,0,2,radius*.63,hot?'#e98941':'#5d534a');g.restore();
+   if(hot){parkedSmoke=true;tipVapor(g,px-cs(angle)*2,py-sn(angle)*2,Math.max(1.5,radius*.85),low?900:now,i*207)}
    // The selectable handle is toward the clutch, leaving the dish's rim draggable.
    const reach=Math.max(18,len*.46),rx=px+Math.cos(angle)*reach,ry=py+Math.sin(angle)*reach;
    Object.assign(b.style,{width:(len-reach)+'px',height:'20px',left:rx+'px',top:(ry-10)+'px',transform:'rotate('+angle+'rad)'})
   }
-  if(!item){if(paintSmoke(now))frame=requestAnimationFrame(paint);return}
+  if(!item){if(paintSmoke(now))frame=requestAnimationFrame(paint);else if(parkedSmoke&&!low)idlePaint=setTimeout(redraw,90);return}
   const paper=PAPERS[item.paperId]||PAPERS[0],tip=TIPS[item.tipId]||TIPS[0];
   const progress=consumed?cl((burn(now))/300000,0,1):0;
   const unit=parked?ashSize:baseU*1.18,parts=sheetSize(item),lengthMM=propMM.paper[+item.king]*Math.min(parts.length,item.king?1.56:1.86),
@@ -2462,6 +2519,7 @@ const personalView=(()=>{
    r=Math.min(21,unit*(item.note?.fill===2?15:item.note?.fill===0?8:11)*.55*Math.min(2.8,1+.23*((item.paperCount||1)-1)+.20*(item.paperWide||0)+.19*((item.tipCount||1)-1))),
    R=r*rollProfile(item.tipId,1,item.note?.bias)/rollProfile(item.tipId,0,item.note?.bias),end=len*(.91+.035*charred),tx=cx+Math.cos(rot)*(charred?end:len*.98),ty=cy+Math.sin(rot)*(charred?end:len*.98);
   d.dataset.state=state;d.dataset.lit=String(!!ember);
+  tipOffset=[tx-midX,ty-midY];
     const mode=near?'mouth':!parked&&finger?'hand':null;
   sparkTarget=ember||progress>=1||!mode?null:{x:tx,y:ty,mode,angle:rollAngle,preview:previewHeat,release:stopLightingPull,light:lightProp};
 
@@ -2535,12 +2593,14 @@ const personalView=(()=>{
    stroke('#9eafa2',1.15,[-26,3],[-19,9],[-4,11],[16,8],[26,3]);g.restore()
   }
   if(consumed&&near&&ember){g.save();glow(tx,ty,Math.max(12,R*1.5),'#ff742b77');g.restore()}
+  if(ember)tipVapor(g,tx,ty,Math.max(1.8,R*.53),low?960:now);
   const smoky=paintSmoke(now);
   if(lit()&&near){
    if(progress>=1&&puffAt!==null){blowSmoke();settle();move('free');update()}
    else if(ashFull()&&puffAt!==null){blowSmoke();settle();idleStart();flash('灰皿に置いて上下にトントン');move('free')}
    else if(puffAt!==null)frame=requestAnimationFrame(paint)
-  }else if(smoky||!low&&(intro&&reveal<1||ashPop<1))frame=requestAnimationFrame(paint)
+  }else if(smoky||!low&&(intro&&reveal<1||ashPop<1))frame=requestAnimationFrame(paint);
+  if(!frame&&(ember||parkedSmoke)&&!low)idlePaint=setTimeout(redraw,90)
  }
  // 4 small procedural density maps, reused with fixed-budget Canvas composites.
  const smokeArt=[];
@@ -2599,7 +2659,7 @@ const personalView=(()=>{
   g.restore();return true
  }
  let freeX=.5,freeY=.48;
- function redraw(){if(!frame&&!document.hidden)frame=requestAnimationFrame(paint)}
+ function redraw(){clearTimeout(idlePaint);if(!frame&&!document.hidden)frame=requestAnimationFrame(paint)}
  function close(){
   palmTarget.hidden=true;clearTimeout(expiry);cancelAnimationFrame(frame);frame=0;ashDrag=null;finger=null;item=null;consumed=false;state='idle';d.hidden=false;handle.hidden=back.hidden=true;delete d.dataset.state;delete d.dataset.lit;sparkTarget=null;syncLighter();redraw()
  }
@@ -2702,6 +2762,19 @@ const personalView=(()=>{
   if(Math.abs(e.clientX-mx)<=mouthW+touchPad&&Math.abs(e.clientY-my)<=mouthH+touchPad)return 'mouth';
   return 'free'
  }
+ // Held ash tap: only a short up-then-down stroke whose lit end is over the bowl.
+ function tapHeldAsh(f,x,y){
+  if(!tipOffset||!consumed||f.before==='ash')return;
+  const [ax,ay]=anchor(),[rx,ry]=ashR(),tx=x+tipOffset[0],ty=y+tipOffset[1];
+  const near=Math.abs(tx-ax)<rx+9&&ty>=ay-ry-48&&ty<=ay+ry+12;
+  if(!near){f.tapPeak=f.tapBase=null;return}
+  if(f.tapBase==null){f.tapBase=y;f.tapPeak=y;return}
+  if(y<f.tapPeak)f.tapPeak=y;
+  if(f.tapBase-f.tapPeak>=8&&y-f.tapPeak>=8&&ty>=ay-ry-11){
+   if(knockAsh())f.ashTapped=true;
+   f.tapBase=f.tapPeak=y
+  }else if(f.tapBase-f.tapPeak<8&&y>f.tapBase){f.tapBase=f.tapPeak=y}
+ }
  function palmDrop(x,y){
   const p=palmSpot();
   return !!p&&Math.abs(x-p[0])<=64*baseU&&Math.abs(y-p[1])<=48*baseU
@@ -2738,9 +2811,9 @@ const personalView=(()=>{
   indicatePalm(e.clientX,e.clientY);
  if(finger.before==='ash'){
   const dx=e.clientX-finger.sx,dy=e.clientY-finger.sy;
-  if(ashAmount()>=.075&&Math.abs(dx)<17&&dy>=-31&&dy<10&&(finger.ashRaised||dy<-7&&-dy>Math.abs(dx))){
+  if(ashAmount()>=.004&&Math.abs(dx)<19&&dy>=-38&&dy<10&&(finger.ashRaised||dy<-7&&-dy>Math.abs(dx))){
    finger.ashLift=cl(-dy,0,27);
-   if(dy<=-12)finger.ashRaised=true;
+   if(dy<=-8)finger.ashRaised=true;
    if(finger.ashRaised&&dy>=-3){finger.ashRaised=false;knockAsh()}
    move('ash');return
   }
@@ -2753,6 +2826,7 @@ const personalView=(()=>{
   }
   finger.before='free'
  }
+ if(state==='free')tapHeldAsh(finger,finger.x,finger.y);
  const next=dest(e)==='mouth'?'mouth':'free';
   if(next!==state)move(next);else redraw()
  };
@@ -2760,8 +2834,8 @@ const personalView=(()=>{
   if(finger?.id!==e.pointerId)return;
   palmTarget.hidden=true;
   if(finger.moved&&shareFromHand(e))return;
-  if(finger.ashRaised&&finger.before==='ash'&&Math.abs(e.clientX-finger.sx)<17&&Math.abs(e.clientY-finger.sy)<5)knockAsh();
-  const place=dest(e),next=finger.done||finger.before==='ash'&&state==='ash'?'ash':finger.moved?(place==='ash'?'ash':place==='mouth'&&!lit()?'mouth':'free'):state;finger=null;move(next==='mouth'&&lit()?'free':next);
+  if(finger.ashRaised&&finger.before==='ash'&&Math.abs(e.clientX-finger.sx)<19&&e.clientY-finger.sy>=-38&&e.clientY-finger.sy<10)knockAsh();
+  const place=dest(e),next=finger.done||finger.before==='ash'&&state==='ash'?'ash':finger.ashTapped?'free':finger.moved?(place==='ash'?'ash':place==='mouth'&&!lit()?'mouth':'free'):state;finger=null;move(next==='mouth'&&lit()?'free':next);
  };
  handle.onlostpointercapture=handle.onpointercancel=e=>{if(finger?.id===e.pointerId){finger=null;palmTarget.hidden=true;move('ash')}};
  handle.onclick=e=>{if(e.detail===0&&performance.now()-lastDirect>450&&!finger&&item){if(state==='ash')move('free');else move('ash')}};
@@ -2772,8 +2846,8 @@ const personalView=(()=>{
   if(finger||ashDrag||lighterDrag!==null||!passReady(t)||t!==palmScene())return false;
   const previous=s.personal,parked=s.ashRest,share=s.palmShare;
   if(previous&&(parked?.length||0)>=1000){flash('灰皿のストックがいっぱいです');return false}
-  const now=Date.now(),expiresAt=t.at+passAt+palmIdle,ashAt=t.shared?.ashAt||0;
-  const spent=Math.min(lifetime,ashAt+ashLimit,(t.shared?.burn||0)+passSpent);
+  const now=Date.now(),p=passPlan(t),expiresAt=t.at+p.puffs.at(-1)+1300+palmIdle,ashAt=t.shared?.ashAt||0;
+  const spent=Math.min(lifetime,ashAt+ashLimit,(t.shared?.burn||0)+passBurn(p,now-t.at));
   const passed={item:t.item,at:now,burn:spent,ashAt,out:spent>=lifetime||now>=expiresAt,expiresAt};
   if(t.shared)delete s.palmShare;else t.pass='taken';
   if(park&&previous){s.ashRest=[passed,...(parked||[])]}
