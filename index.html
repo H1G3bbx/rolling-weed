@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v52smoke"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v53zoom"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -66,8 +66,14 @@ body:has(dialog[open]) #personalView,body:has(dialog[open]) #benchLighter,body:h
 #lighterAim{position:fixed;z-index:4;width:17px;height:17px;transform:translate(-50%,-50%);border:1px dashed #ffefb3;border-radius:50%;pointer-events:none;background:#ffc15b39}
 
 #useOne{background:#cde797;color:#17231b}
+#deskZoom{position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 62px);left:max(10px,env(safe-area-inset-left));display:flex;align-items:center;gap:4px;pointer-events:none}
+#deskZoom button{width:36px;height:39px;min-width:36px;padding:0;border-radius:10px;background:#162821df;font-size:21px;line-height:1;pointer-events:auto}
+#deskZoom #deskZoomReset{width:45px;font-size:12px;font-variant-numeric:tabular-nums}
+#deskZoom button:disabled{opacity:.44}
+#toast{z-index:2;margin-top:38px}
 </style><dialog id="buyers"><h2>納品先</h2><p id="buyerStatus"></p><div id="buyerList"></div><button onclick="this.closest('dialog').close()">閉じる</button></dialog>
 <main id="room"><canvas id="desk" aria-label="作業台。空いている場所をスワイプして視点を移動。道具はタップで取る、ドラッグで移動"></canvas><header><b>Rolling Weed</b><span id="cash"></span><button id="locker" aria-haspopup="dialog">保管庫<span id="stockCount">0</span></button><button id="materials">素材</button><button id="menu" aria-label="セーブ・ホーム画面">☰</button></header>
+<div id="deskZoom" role="group" aria-label="机の拡大表示"><button id="deskZoomOut" type="button" aria-label="机を縮小" disabled>−</button><button id="deskZoomReset" type="button" aria-label="机を等倍に戻す" disabled>1×</button><button id="deskZoomIn" type="button" aria-label="机を拡大">＋</button></div>
 <div id="toast" role="status"></div><div id="err"></div>
 <footer><div aria-live="polite"><button id="phase" aria-haspopup="dialog"></button><b id="hint"></b></div><button id="flipPaper" hidden></button><button id="commit" hidden></button><button id="fine" hidden aria-pressed="false">微調整</button><button id="center" hidden aria-label="視点と道具を元の位置に戻す">整頓</button><button id="arrange" aria-pressed="false">配置</button></footer>
 </main>
@@ -425,6 +431,28 @@ function normalize(x){x={stock:[],paperReverse:false,trim:0,...x,...picks(x),kin
  if(x.craft)return {...x,grinderAngle:x.grinderAngle||0,jointAngle:x.jointAngle||0};let c=craft(x.step);if(x.step===3)c.grind=x.p*1.5;if(x.step===11)c.roll=x.p*.5;return {...x,craft:c,grinderAngle:x.grinderAngle||0,jointAngle:x.jointAngle||0}}
 function fresh(coins=0,no=0){return {v:3,stock:[],layoutRev:1,deskRev:2,coins,no,paperId:0,tipId:0,budId:0,king:false,step:0,held:'',pos:JSON.parse(JSON.stringify(layout)),pan:[0,0],p:0,quality:[0,0,0],last:0,paperReverse:false,trim:0,grinderAngle:0,jointAngle:0,craft:craft()}}
 let arranging=false,fine=false,selected="",s=fresh(),W,H,u,X,Y,drag=null,shake=0,timer,disabled=false;
+const zoomStops=[1,1.35,1.8,2.35];
+let zoomStep=0,baseU,zoomPan=null;
+const viewPan=()=>zoomPan||s.pan;
+function moveDesk(dx,dy){
+ const [x,y]=viewPan();
+ if(zoomPan)zoomPan=[cl(x+dx,-230,230),cl(y+dy,-260,180)];
+ else s.pan=[cl(x+dx,-116,116),cl(y+dy,-94,94)]
+}
+function deskZoomTo(step){
+ const next=cl(step,0,zoomStops.length-1);if(next===zoomStep)return;
+ const scene=viewPan(),focus=!zoomStep?(freeDesk()&&chosen()?project(...chosen().pos):s.held?grip():null):null;
+ const [sx,sy]=focus&&focus[0]>18&&focus[0]<W-18&&focus[1]>90&&focus[1]<H-95?focus:[X,H*.58];
+ const [wx,wy]=[(sx-X)/u-scene[0],(sy-Y)/u-scene[1]];
+ if(drag)cancel();
+ zoomStep=next;u=baseU*zoomStops[next];
+ // Keep normal framing and every placed object's saved position intact.
+ zoomPan=next?[cl(-wx,-230,230),cl((H*.58-Y)/u-wy,-260,180)]:null;
+ $('deskZoomOut').disabled=$('deskZoomReset').disabled=!next;
+ $('deskZoomIn').disabled=next===zoomStops.length-1;
+ $('deskZoomReset').textContent=zoomStops[next]+'×';
+ draw();window.syncAshAnchor?.()
+}
 function valid(v){let n=(x,a,b)=>Number.isFinite(x)&&a<=x&&x<=b,integer=(x,a,b)=>Number.isSafeInteger(x)&&n(x,a,b),pair=(x,a,b)=>Array.isArray(x)&&x.length===2&&n(x[0],-a,a)&&n(x[1],-b,b);
  return v?.v===3&&(v.ashPos==null||pair(v.ashPos,1800,720)&&v.ashPos[1]>=-228)&&validBench(v.bench)&&validStock(v.stock)&&(v.personal==null||validStock([v.personal.item])&&integer(v.personal.at,0,Number.MAX_SAFE_INTEGER))&&(v.ashRest===undefined||Array.isArray(v.ashRest)&&v.ashRest.length<=1000&&v.ashRest.every(q=>q&&validStock([q.item])&&integer(q.at,0,Number.MAX_SAFE_INTEGER)))&&(v.paperReverse===undefined||typeof v.paperReverse==='boolean')&&(v.trim===undefined||n(v.trim,0,1))&&(v.grinderAngle===undefined||n(v.grinderAngle,-PI,PI))&&(v.jointAngle===undefined||n(v.jointAngle,-PI,PI))&&validCraft(v.craft)&&integer(v.coins,0,9e15)&&integer(v.no,0,1e9)&&integer(v.step,0,count)&&(!v.held&&v.held===''||keys.includes(v.held))&&keys.every(k=>Array.isArray(v.pos?.[k])&&v.pos[k].length===2&&n(v.pos[k][0],-1800,1800)&&n(v.pos[k][1],-228,720))&&pair(v.pan,116,94)&&n(v.p,0,3)&&Array.isArray(v.quality)&&v.quality.length===3&&v.quality.every(x=>n(x,0,100))&&integer(v.last,0,500)}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(s));$('err').textContent='';$('status').textContent='端末に保存済み';return true}catch{$('status').textContent=$('err').textContent='自動保存できません。ファイルに書き出してください。';return false}}
@@ -443,7 +471,7 @@ for(const key of [KEY,'rw76.v1','rw76'])try{
 function flash(msg){$('toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',1800)}
 const earlyTip=()=>s.held==='tip'&&(s.step===7||s.step===8)&&!s.craft.tipPlaced;
 const active=()=>todo[earlyTip()?9:s.step],mode=()=>needsTrim()?'side':active()?.[3],held=()=>s.held===active()?.[0],target=()=>held()&&names[mode()]?mode():active()?.[0];
-function resize(){W=innerWidth;H=innerHeight;let d=Math.min(devicePixelRatio||1,1.5);c.width=Math.round(W*d);c.height=Math.round(H*d);g.setTransform(d,0,0,d,0,0);u=Math.min(W/377,H/621,1.7);X=W/2;Y=H*.532;draw()}
+function resize(){W=innerWidth;H=innerHeight;let d=Math.min(devicePixelRatio||1,1.5);c.width=Math.round(W*d);c.height=Math.round(H*d);g.setTransform(d,0,0,d,0,0);baseU=Math.min(W/377,H/621,1.7);u=baseU*zoomStops[zoomStep];X=W/2;Y=H*.532;draw()}
 const poly=(a,col)=>{g.beginPath();for(let i=0;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.closePath();g.fillStyle=col;g.fill()},
  box=(x,y,w,h,r,col)=>{g.fillStyle=col;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()},
  oval=(x,y,w,h,col)=>{g.fillStyle=col;g.beginPath();g.ellipse(x,y,w,h,0,0,TAU);g.fill()},
@@ -590,8 +618,8 @@ function customerScene(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(puffTimer)});
 
-function bossPos(){return [X+s.pan[0]*u*.38,Y+(-214+s.pan[1])*u]}
-function boss(){g.save();g.translate(...bossPos());g.scale(u,u);
+function bossPos(){return zoomStep?[X+viewPan()[0]*baseU*.38,project(0,deskFar)[1]-49*baseU]:[X+s.pan[0]*u*.38,Y+(-214+s.pan[1])*u]}
+function boss(){g.save();g.translate(...bossPos());g.scale(baseU,baseU);
  if(target()==='boss')oval(0,4,69,65,'#ddfb7e66');
  if(sprite('boss',-82,-63,164,110)){box(-42,32,84,17,3,'#0a1014dd');label('DJ  PALM',0,44,10,'#ddd0a0');g.restore();return}
  box(-57,5,114,88,25,'#173639');poly([-38,8,-5,55,-4,80,-28,35],'#327b73');poly([38,8,5,55,4,80,28,35],'#327b73');line([-30,10,0,48,30,10],'#eab756',3);
@@ -611,7 +639,7 @@ const deskScale=(z=0,h=0)=>u*760/(760-.55*z-.835*h);
 const sn=Math.sin,cs=Math.cos,mix=(a,b,q)=>a+(b-a)*q,ease=t=>t*t*(3-2*t);
 function project(x,z,h=0){
  const m=deskScale(z,h);
- return [X+u*s.pan[0]+x*m,Y+u*s.pan[1]+(.835*z-.55*h)*m]
+ const p=viewPan();return [X+u*p[0]+x*m,Y+u*p[1]+(.835*z-.55*h)*m]
 }
 function point(k){if(k==='boss')return bossPos();if(k==='tray')return project(63,-63);return project(...s.pos[k])}
 // The desk extends to the visible wood, not just the central tray.
@@ -620,7 +648,7 @@ function surfaceAt(x,y){
  return x>=0&&x<=W&&y>=Math.max(0,project(0,deskFar)[1])&&y<=H
 }
 function dropAt(x,y){
- const a=(x-X)/u-s.pan[0],b=(y-Y)/u-s.pan[1];
+ const p=viewPan(),a=(x-X)/u-p[0],b=(y-Y)/u-p[1];
  const z=b<=.835*deskFar/(1-.55*deskFar/760)?deskFar:cl(b/(.835+.55*b/760),deskFar,deskNear);
  return [cl(a*(1-.55*z/760),-deskSide,deskSide),z]
 }
@@ -630,25 +658,25 @@ function visible(k){return k==='bud'?s.step===2:k==='paper'?s.step>=7:k==='tip'?
 // Move each layer at a fixed scale; resizing it on every swipe made the room breathe.
 function desk(){
  window.syncAshAnchor?.();syncLighter();
- const im=art.room,dx=s.pan[0]*u,dy=s.pan[1]*u,edge=project(0,deskFar)[1],center=edge-dy;
+ const p=viewPan(),im=art.room,dx=p[0]*u,dy=p[1]*u,edge=project(0,deskFar)[1],center=edge-dy;
  if(im.naturalWidth){
   const cut=Math.round(im.naturalHeight*.448), iw=im.naturalWidth, ih=im.naturalHeight;
-  const roomW=W+90*u, roomX=(W-roomW)/2+dx*.38, roomH=Math.max(1,center)+94*u;
-  const woodW=W+232*u, woodX=(W-woodW)/2+dx, woodH=Math.max(1,H-center)+94*u;
+  const roomW=W+90*baseU, roomX=(W-roomW)/2+p[0]*baseU*.38, roomH=Math.max(1,center)+94*baseU;
+  const woodW=W+Math.max(232,2*Math.abs(p[0])+140)*u, woodX=(W-woodW)/2+dx, woodH=Math.max(1,H-edge)+94*u;
   // The two layers meet at the far edge of the table; overdraw stays off screen.
   g.drawImage(im,0,0,iw,cut,roomX,edge-roomH,roomW,roomH);
   g.drawImage(im,0,cut,iw,ih-cut,woodX,edge,woodW,woodH);
  }else box(0,0,W,H,0,'#342518');
- boss();
+ if(!zoomStep)boss();else if(edge>30){g.save();g.beginPath();g.rect(0,0,W,edge);g.clip();boss();g.restore()}
  const rim=(w,d,r,h)=>[[w-r,d-r],[-w+r,d-r],[-w+r,-d+r],[w-r,-d+r]].flatMap(([a,b],i)=>Array.from({length:8},(_,j)=>{let t=(i+j/7)*PI*.5;return project(a+r*cs(t),b+r*sn(t),h)}));
  const shade=(w,d,r,h,col,stroke,width)=>{
  const q=rim(w,d,r,h).flat();poly(q,col);line([...q,...q.slice(0,2)],stroke,width*u);
  };
  shade(149,103,28,-7,'#160d07bb','#26150c55',3);
  shade(propMM.tray[0]/2,propMM.tray[1]/2,27,-4,'#54301f','#422619',1.2);
- shade(147,100,27,5,grad(X+(s.pan[0]-130)*u,Y+(s.pan[1]-80)*u,X+(s.pan[0]+117)*u,Y+(s.pan[1]+85)*u,'#70503d','#f5cf97','#a5633c','#edba8a'),'#f3c792',.9);
+ shade(147,100,27,5,grad(X+(p[0]-130)*u,Y+(p[1]-80)*u,X+(p[0]+117)*u,Y+(p[1]+85)*u,'#70503d','#f5cf97','#a5633c','#edba8a'),'#f3c792',.9);
  shade(143,96,24,5,'#a56543','#74604a',1);
- shade(136,88,21,0,grad(X+(s.pan[0]-100)*u,Y+(s.pan[1]-94)*u,X+(s.pan[0]+75)*u,Y+(s.pan[1]+100)*u,'#3e3331','#624234','#381f19'),'#d58f5766',1.1);
+ shade(136,88,21,0,grad(X+(p[0]-100)*u,Y+(p[1]-94)*u,X+(p[0]+75)*u,Y+(p[1]+100)*u,'#3e3331','#624234','#381f19'),'#d58f5766',1.1);
  for(let j=-76;j<=76;j+=3)line([...project(-118,j),...project(117,j+1)],'#f2c79306',.6*u)
 
 }
@@ -1646,7 +1674,7 @@ c.onpointermove=e=>{
  if(s.step===15){s.p=Math.min(.98,s.p);draw();return}}
  else if(!d.action&&!d.id&&!d.transport){
   const vx=d.x-(d.panX??d.sx),vy=d.y-(d.panY??d.sy);
-  s.pan=[cl(s.pan[0]+vx/u,-116,116),cl(s.pan[1]+vy/u,-94,94)];
+  moveDesk(vx/u,vy/u);
   d.panX=d.x;d.panY=d.y;
  }
  draw()
@@ -1780,7 +1808,7 @@ document.body.append(lighter,lighterAim);
 // Keep the existing sprite registration, but tie the prop to its lower body.
 // The fully opaque body occupies ~64 px of the 90 px source before scaling.
 const lighterRatio=propMM.lighter/64.1;
-function heldLighterScale(){return lighterRatio*u*1.15}
+function heldLighterScale(){return lighterRatio*Math.min(u,baseU*1.45)*1.15}
 function lighterPose(x,y,k){
  lighter.style.setProperty('--lighter-scale',k);lighter.style.height=Math.max(54,64.1*k)+'px';
  lighter.style.left=x+'px';lighter.style.top=y+'px'
@@ -1893,7 +1921,7 @@ const personalView=(()=>{
   save();flash('灰を落とした');redraw();return true
  }
  const anchor=()=>project(...(ashDrag?.pos||s.ashPos||[68,158]));
- const ashScale=()=>deskScale((ashDrag?.pos||s.ashPos||[68,158])[1])*propMM.ashtray/(2*31*1.53);
+ const ashScale=()=>Math.min(W/130,deskScale((ashDrag?.pos||s.ashPos||[68,158])[1])*propMM.ashtray/(2*31*1.53));
  const ashR=()=>[51*ashScale(),27*ashScale()];
  let paintedX,paintedY;
  window.syncAshAnchor=()=>{
@@ -1979,7 +2007,7 @@ const personalView=(()=>{
   if(!item){if(paintSmoke(now))frame=requestAnimationFrame(paint);return}
   const paper=PAPERS[item.paperId]||PAPERS[0],tip=TIPS[item.tipId]||TIPS[0];
   const progress=consumed?cl((burn(now))/300000,0,1):0;
-  const unit=parked?ashSize:u*1.18,parts=sheetSize(item),lengthMM=propMM.paper[+item.king]*Math.min(parts.length,item.king?1.56:1.86),
+  const unit=parked?ashSize:baseU*1.18,parts=sheetSize(item),lengthMM=propMM.paper[+item.king]*Math.min(parts.length,item.king?1.56:1.86),
    len=Math.max(23,lengthMM*unit*(1-.53*progress)),
    dockX=ax-27*ashSize,dockY=ay-3*ashSize,
    // Panning may crop the same prop; it never changes how the prop rests on the dish.
@@ -2461,7 +2489,7 @@ function dimensions(t){
 // Unproject the actual finger-up coordinate onto the paper's local plane.
 // Keep this inverse in sync with tool('paper'), including King and desk perspective.
 function onSheet(t,x,y){
- const a=(x-X)/u-s.pan[0],b=(y-Y)/u-s.pan[1],h=1;
+ const pan=viewPan(),a=(x-X)/u-pan[0],b=(y-Y)/u-pan[1],h=1;
  const z=(b*(1-.835*h/760)+.55*h)/(.835+.55*b/760);
  const dx=a*(1-(.55*z+.835*h)/760)-t.pos[0],dz=z-t.pos[1];
  const A=cs(-.035),B=sn(-.035),p=(dx*A+dz*B)/paperScale(t.king)/Math.min(sheetSize(t.craft).length,t.king?1.56:1.86),q=(dz*A-dx*B)/sheetSize(t.craft).width;
@@ -2729,7 +2757,7 @@ $('commit').onclick=()=>{if(freeDesk()){if(chosen())freeTake(chosen());return}pr
 $('flipPaper').onclick=()=>{if(freeDesk()){if(chosen()?.k==='paper'){chosen().reverse=!chosen().reverse;benchSave()}return}previousFlip()};
 $('arrange').onclick=()=>{if(s.bench?.focus&&s.step>=10&&s.step<count)return putBack();previousArrange()};
 $('center').onclick=()=>{
- if(drag||ashDrag)return;delete s.ashPos;
+ if(drag||ashDrag)return;deskZoomTo(0);delete s.ashPos;
  if(!freeDesk())return previousCenter();
  s.pan=[0,0];const b=bench();b.pan=[0,0];b.hand=0;
  for(const t of b.items)if(t.k in layout||t.k==='supply')t.pos=[...layout[t.k==='supply'?'tip':t.k]];
@@ -2790,7 +2818,7 @@ c.onpointermove=e=>{
   }else t.a=null
  }
  if(!d.obj){
-  s.pan=[cl(s.pan[0]+dx/u,-116,116),cl(s.pan[1]+dy/u,-94,94)];
+  moveDesk(dx/u,dy/u);
   bench().pan=[...s.pan]
  }else if(d.turn){
   const o=d.obj,[x,y]=project(...o.pos),r=Math.atan2(d.y-y,d.x-x),da=Math.atan2(sn(r-d.r),cs(r-d.r));d.r=r;
@@ -2856,6 +2884,9 @@ c.onpointerup=e=>{
 };
 // FREE_BENCH_END
 
+$('deskZoomOut').onclick=()=>deskZoomTo(zoomStep-1);
+$('deskZoomReset').onclick=()=>deskZoomTo(0);
+$('deskZoomIn').onclick=()=>deskZoomTo(zoomStep+1);
 resize();ui();save();if(!s.step&&!s.held&&!(Date.now()-s.tasting?.at<307000))flash('タップで持つ → 空き場所に置く');
 const appMarker='meta[name="studio76-build"]',appVersion=document.querySelector(appMarker).content;
 const swApi=/^https?:$/.test(location.protocol)?navigator.serviceWorker:null;
