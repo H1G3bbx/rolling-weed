@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v50canopy"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v51light"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#121c21;color:#fff9df;font:15px system-ui,-apple-system,sans-serif}#room{position:fixed;inset:0;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}canvas{width:100%;height:100%;display:block;cursor:grab}header,footer{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;pointer-events:none;padding:12px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left))}header{top:0;padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(#10181af7,transparent)}header b{font:italic 900 24px Georgia;letter-spacing:-1.2px;text-shadow:1px 2px #112}header span{margin-left:auto;font-weight:850;color:#d9fa82;white-space:nowrap}button{background:#23322e;color:#fcf4d9;border:1px solid #fce8b646;border-radius:12px;font:inherit;font-weight:700;padding:11px 13px;touch-action:manipulation;cursor:pointer;pointer-events:auto}header button{font-size:24px;line-height:1;width:45px;height:45px;padding:0}footer{bottom:0;padding-bottom:max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#101818ed 28%);padding-top:10px}footer div{flex:1}small{color:#d6f986;font:700 13px monospace;letter-spacing:1px}#hint{display:block;font-size:clamp(14px,4.1vw,19px);margin-top:4px;line-height:1.35;text-shadow:0 1px 4px #000}#drop{background:#e7fa9f;color:#193127}#toast{pointer-events:none;position:absolute;top:calc(env(safe-area-inset-top) + 65px);left:50%;transform:translateX(-50%);max-width:94%;width:max-content;background:#102523de;padding:8px 14px;border-radius:16px}#toast:empty{display:none}dialog{background:#162823;color:#f6ead3;border:1px solid #f0db9a50;width:min(90vw,410px);max-height:83dvh;border-radius:20px;padding:20px}dialog::backdrop{background:#071311ae}dialog h2{font-size:19px;margin:0 0 10px}dialog button{width:100%;margin-top:8px}p{line-height:1.55;font-size:14px}#status{color:#d4ec80}#close{background:#caf177;color:#122a20}button:disabled{opacity:.5}#receipt{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);width:min(85%,350px);background:#fff2cf;color:#332921;box-shadow:0 6px 18px #0005;padding:16px;border-radius:3px}#receipt h2{margin:0;font:900 30px Georgia}#receipt button{width:100%}#receipt p{margin:8px 0}#receipt strong{float:right;color:#25634a;font:800 24px Georgia}#err{position:absolute;top:65px;width:100%;text-align:center;background:#6d2618;font-size:14px;pointer-events:none}
 @media (max-height:480px){header,footer{padding-top:5px;padding-bottom:6px}#receipt{bottom:6%;padding:10px}#receipt p{margin:4px 0}header b{font-size:21px}#toast{top:52px}#hint{font-size:14px}}
@@ -1785,7 +1785,32 @@ function holdLighter(e){
  lighterPose(cx,cy,k);markLighter(lighterTarget());
  return [cx-5.25*k,cy-28.4*k]
 }
-let sparkTarget=null,lighterDrag=null,bigFrame=0;
+let sparkTarget=null,lighterDrag=null,bigFrame=0,heatFrame=0,gameHeat=null;
+function checkHeat(now){
+ heatFrame=0;const h=gameHeat;
+ if(lighterDrag===null||!h)return;
+ const dt=Math.min(38,now-h.last);h.last=now;
+ const q=lighterTarget(),near=q&&!q.trim&&Math.hypot(h.x-q.x,h.y-q.y)<=20;
+ h.mode=near?q.mode:null;if(near)h.preview=q.preview;
+ if(near){
+  h.ms=Math.min(1400,h.ms+dt);
+  if(q.mode==='hand'){
+   const index=Math.floor(q.angle/TAU*12),past=h.lastSector??index;
+   const step=index>=past?1:-1,from=Math.abs(index-past)>12?index-step*12:past;
+   for(let i=from;step*(index-i)>=0;i+=step)h.edge=(h.edge||0)|(1<<((i%12+12)%12));
+   h.lastSector=index
+  }
+  const spots=(h.edge||0).toString(2).replace(/0/g,'').length;
+  q.preview(q.mode==='mouth'?cl(h.ms/460,0,1):spots/12,h.edge||0);
+  if(!h.done&&(q.mode==='mouth'?h.ms>=460:h.ms>=320&&spots>=12)){
+   h.done=true;h.release=q.release;q.light();markLighter(null)
+  }
+ }else if(!h.done){
+  h.ms=0;h.lastSector=null;
+  sparkTarget?.preview?.(0,0)
+ }
+ if(!h.done)heatFrame=requestAnimationFrame(checkHeat)
+}
 function playBigLighter(){
  const start=performance.now();
  function paint(now){
@@ -1805,29 +1830,35 @@ function lighterTarget(){
 function syncLighter(){lighter.hidden=false;if(lighterDrag===null&&u){lighterAim.hidden=true;const [x,y]=project(-128,120);lighterPose(x,y,lighterRatio*deskScale(120))}}
 function markLighter(q){lighterAim.hidden=!q;if(q){lighterAim.style.left=q.x+'px';lighterAim.style.top=q.y+'px'}}
 function releaseLighter(){
- lighterDrag=null;if(bigFrame)cancelAnimationFrame(bigFrame);bigFrame=0;delete lighter.dataset.active;lighter.style.left='';lighter.style.top='';markLighter(null);syncLighter()
+ const h=gameHeat;
+ lighterDrag=null;if(bigFrame)cancelAnimationFrame(bigFrame);if(heatFrame)cancelAnimationFrame(heatFrame);
+ gameHeat=null;bigFrame=heatFrame=0;delete lighter.dataset.active;lighter.style.left='';lighter.style.top='';markLighter(null);syncLighter();
+ h?.release?.();h?.preview?.(0,0);sparkTarget?.preview?.(0,0)
 }
 lighter.onpointerdown=e=>{
- if(lighterDrag!==null||!e.isPrimary||e.button!==0)return;
- e.preventDefault();lighter.setPointerCapture(e.pointerId);lighterDrag=e.pointerId;lighter.dataset.active='';holdLighter(e);playBigLighter()
+ if(lighterDrag!==null||e.button!==0)return;
+ e.preventDefault();lighter.setPointerCapture(e.pointerId);lighterDrag=e.pointerId;lighter.dataset.active='';
+ const [x,y]=holdLighter(e);gameHeat={x,y,last:performance.now(),ms:0,edge:0};
+ if(!lighterTarget()&&document.querySelector('#personalView')?.dataset.state==='preview')flash('口元へ運ぶか、片方の指で持ってから点火');
+ playBigLighter();heatFrame=requestAnimationFrame(checkHeat)
 };
 lighter.onpointermove=e=>{
  if(lighterDrag!==e.pointerId)return;
- holdLighter(e)
+ const [x,y]=holdLighter(e);if(gameHeat)Object.assign(gameHeat,{x,y})
 };
 lighter.onpointerup=e=>{
  if(lighterDrag!==e.pointerId)return;
- const q=lighterTarget(),[x,y]=holdLighter(e),hit=q&&Math.hypot(x-q.x,y-q.y)<=23;
+ const q=lighterTarget(),done=gameHeat?.done,[x,y]=holdLighter(e),hit=q&&Math.hypot(x-q.x,y-q.y)<=23;
  releaseLighter();
- if(!hit){if(q)flash('火口を点線に合わせる');return}
- if(q.trim){s.trim=1;save();ui();flash('余り紙を外した')}
- else q.light()
+ if(done)return;
+ if(q?.trim&&hit){s.trim=1;save();ui();flash('余り紙を外した');return}
+ if(q)flash(!hit?'火口を点線に合わせる':q.mode==='hand'?'手元の1本を上下に動かして回す':'口元で少しホールド')
 };
 lighter.onlostpointercapture=lighter.onpointercancel=e=>{if(lighterDrag===e.pointerId)releaseLighter()};
 let ashDrag=null;
 const personalView=(()=>{
  const d=document.createElement('div');d.id='personalView';d.hidden=true;
- d.innerHTML='<canvas aria-hidden="true"></canvas><span id="ashSpot" aria-hidden="true"></span><button id="puffHandle" aria-label="手元の1本を移動"></button><button id="putBack">保管庫に戻す</button>';
+ d.innerHTML='<canvas aria-hidden="true"></canvas><button id="ashSpot" type="button" aria-label="灰皿を移動"></button><button id="puffHandle" aria-label="手元の1本を移動"></button><button id="putBack">保管庫に戻す</button>';
  document.body.append(d);
  const cv=d.querySelector('canvas'),g=cv.getContext('2d'),back=$('putBack'),handle=$('puffHandle'),dish=$('ashSpot');
  const restButtons=Array.from({length:3},(_,i)=>{
@@ -1836,6 +1867,16 @@ const personalView=(()=>{
  });
  let item,consumed=false,frame=0,at=-5000,last=-100,low=false,state='preview',finger=null,cloud=-5000,expiry,entry=0,lastDirect=-Infinity;
  const lifetime=300000,idleLimit=45000,ashLimit=30000;
+ const dockTiltFor=item=>.27+.62*cl((propMM.paper[+item.king]*sheetSize(item).length-105)/60,0,1);
+ let rollAngle=0,heatLevel=0,hotEdge=0;
+ function previewHeat(value,mask){
+  if(value===heatLevel&&mask===hotEdge)return;
+  heatLevel=value;hotEdge=mask;redraw()
+ }
+ function stopLightingPull(){
+  previewHeat(0,0);
+  if(state==='mouth'&&puffAt!==null){if(lit())cloud=performance.now();settle();idleStart();redraw()}
+ }
  let ashFall=-Infinity;
  const lastAsh=()=>cl(s.personal?.ashAt||0,0,s.personal?.burn||0);
  const ashAmount=()=>cl((burn()-lastAsh())/ashLimit,0,1);
@@ -1921,7 +1962,7 @@ const personalView=(()=>{
    const b=restButtons[i],extra=extras[i];b.hidden=!extra;if(!extra)continue;
    const body=extra.item,used=cl((extra.burn||0)/lifetime,0,1),len=propMM.paper[+body.king]*ashSize*Math.min(1.53,sheetSize(body).length)*(1-.53*used);
    const px=ax-16*ashSize+i*11*ashSize,py=ay+(.5+i*8)*ashSize;
-   const angle=Math.acos(cl((w-10-px)/Math.max(1,len),.13,.91));
+   const angle=dockTiltFor(body)+i*.10;
    g.save();g.translate(px,py);g.rotate(angle+Math.PI);g.translate(-len,0);
    const radius=Math.min(7,ashSize*(body.note?.fill===2?5.6:4.4));
    if(!rollPhoto(g,body,len,radius,Math.max(.01,used)))rect(0,-radius,len,2*radius,3,paperTone(PAPERS[body.paperId]||PAPERS[0],87,body.reverse));
@@ -1936,9 +1977,8 @@ const personalView=(()=>{
   const unit=parked?ashSize:u*1.18,parts=sheetSize(item),lengthMM=propMM.paper[+item.king]*Math.min(parts.length,item.king?1.56:1.86),
    len=Math.max(23,lengthMM*unit*(1-.53*progress)),
    dockX=ax-27*ashSize,dockY=ay-3*ashSize,
-   // The tip faces left into the dish. The clutch points right, slightly toward the player.
-   // Angle the prop down further near the right edge rather than cutting off the clutch.
-   rot=parked?PI+Math.acos(cl((w-12-dockX)/Math.max(1,len),.22,.994)):near?-2.18:-.37,
+   // Panning may crop the same prop; it never changes how the prop rests on the dish.
+   rot=parked?PI+dockTiltFor(item):near?-2.18:-.37,
    dock=len*(charred?.445:.48),
    midX=parked?dockX-Math.cos(rot)*dock:near?mx:state==='free'?finger?.x??freeX*w:w*.5,
    midY=parked?dockY-Math.sin(rot)*dock-(finger?.ashLift||0):near?my:state==='free'?finger?.y??freeY*h:h*.46,
@@ -1946,7 +1986,9 @@ const personalView=(()=>{
    r=Math.min(21,unit*(item.note?.fill===2?15:item.note?.fill===0?8:11)*.55*Math.min(2.8,1+.23*((item.paperCount||1)-1)+.20*(item.paperWide||0)+.19*((item.tipCount||1)-1))),
    R=r*rollProfile(item.tipId,1,item.note?.bias)/rollProfile(item.tipId,0,item.note?.bias),end=len*(.91+.035*charred),tx=cx+Math.cos(rot)*(charred?end:len*.98),ty=cy+Math.sin(rot)*(charred?end:len*.98);
   d.dataset.state=state;d.dataset.lit=String(!!ember);
-  sparkTarget=ember||progress>=1||finger?.moved?null:{x:tx,y:ty,light:lightProp};
+    const mode=near?'mouth':!parked&&finger?'hand':null;
+  sparkTarget=ember||progress>=1||!mode?null:{x:tx,y:ty,mode,angle:rollAngle,preview:previewHeat,release:stopLightingPull,light:lightProp};
+
   syncLighter();
   Object.assign(handle.style,{width:Math.max(46,len)+'px',height:(parked?Math.max(24,r*2.1+8):Math.max(42,r*2.1))+'px',left:midX+'px',top:midY+'px',transform:'translate(-50%,-50%) rotate('+rot+'rad)'});
   const tint=n=>paperTone(paper,n,item.reverse);
@@ -1955,13 +1997,26 @@ const personalView=(()=>{
   function oval(x,y,a,b,col){g.fillStyle=col;g.beginPath();g.ellipse(x,y,a,b,0,0,TAU);g.fill()}
   function glow(x,y,r,col){let z=g.createRadialGradient(x,y,0,x,y,r);z.addColorStop(0,col);z.addColorStop(1,'#ffb34600');oval(x,y,r,r,z)}
   function stroke(col,b,...pts){g.lineWidth=b;g.strokeStyle=col;g.beginPath();g.moveTo(...pts[0]);for(const pt of pts.slice(1))g.lineTo(...pt);g.stroke()}
-  if(finger||intro){
+  if(finger||intro||near){
    g.fillStyle='#10281dce';g.font='bold 12px system-ui';g.textAlign='center';
    rect(ax-23,ay+22*ashSize,46,19,8,'#0b1b19d4');g.fillStyle='#e6efcf';g.fillText('灰皿',ax,ay+22*ashSize+14);
-   rect(mx-mouthW,my-mouthH,2*mouthW,2*mouthH,14,'#13241fe6');g.fillStyle='#cbf59b';g.fillText('口元',mx,my+4)
+   rect(mx-mouthW,my-mouthH,2*mouthW,2*mouthH,14,'#13241fe6');g.fillStyle='#cbf59b';g.fillText(!ember&&near?'口元・点火':'口元',mx,my+4)
   }
   g.save();g.translate(cx,cy);g.rotate(rot);g.globalAlpha=.3+.7*reveal;
   const photographed=rollPhoto(g,item,charred?end:len,R,charred?Math.max(.01,progress):0);
+  if(finger&&lighterDrag!==null&&state==='free'){
+   // Grain bands and a rim highlight rotate axially instead of merely turning the whole sprite.
+   const band=Math.sin(rollAngle)*R*.62;
+   stroke('#f5e5be87',Math.max(.65,R*.13),[.1*len,band*.72],[.82*len,band],[.94*len,band*.7]);
+   oval(len*.981,band*.28,Math.max(1.0,R*.21),R*.43,'#99744d72')
+  }
+  if(heatLevel>0&&!ember){
+   glow(len*.975,0,R*(.7+heatLevel),'#ff963c70');
+   for(let i=0;i<12;i++)if(!hotEdge||(hotEdge>>i&1)){
+    const a=i*TAU/12+rollAngle;
+    oval(len*.976+R*.24*Math.cos(a),R*.72*Math.sin(a),R*.095,R*.11,i%3?'#e99145':'#ffd693');
+   }
+  }
   if(!photographed){
   const skin=gradient(0,-R,0,R,tint(63),tint(92),tint(97),tint(81),tint(51));
   g.beginPath();g.moveTo(0,-r);g.bezierCurveTo(len*.34,-r,len*.65,-R*.97,end,-R);
@@ -2088,29 +2143,34 @@ const personalView=(()=>{
   }else if(item&&!consumed){redraw()}else if(s.ashRest?.length){pickParked(0)}else close()
  }
  function lightProp(){
-  if(!item||finger?.moved||lit())return;
+  if(!item||lit()||state!=='mouth'&&(!finger||state==='ash'))return;
   if(consumed){
    if(!s.personal||(s.personal.burn||0)>=lifetime)return;
-   s.personal.out=false;idleStart();redraw();return
+   s.personal.out=false;at=performance.now();idleStart();if(state==='mouth'&&lighterDrag!==null){puffAt=performance.now();clearTimeout(expiry)}redraw();return
   }
   const boosted=!!canBoost();
   if(!window.useStoredItem(item,boosted)){flash('保存できません。保管庫に残しました');return}
-  consumed=true;at=performance.now();sparkTarget=null;syncLighter();idleStart();ui();update();
+  consumed=true;at=performance.now();sparkTarget=null;syncLighter();idleStart();if(state==='mouth'&&lighterDrag!==null){puffAt=performance.now();clearTimeout(expiry)}ui();update();
   flash(boosted?'点火 ・ 成長 ＋90秒':'灰皿で1本を左右にこすると消せる');redraw()
  }
  function move(next){
-  if(state==='mouth'&&next!=='mouth'){if(lit())cloud=performance.now();settle();idleStart()}
+  if(state==='mouth'&&next!=='mouth'){if(lit()&&puffAt!==null)cloud=performance.now();settle();idleStart()}
   if(state!=='mouth'&&next==='mouth'){
    idleCheck();
    if(lit()&&!ashFull()){puffAt=performance.now();clearTimeout(expiry)}
-   else{if(lit()&&!finger?.ashHint){if(finger)finger.ashHint=true;flash('灰皿に置いて上下にトントン')}next='free'}
+   else if(lit()){if(!finger?.ashHint){if(finger)finger.ashHint=true;flash('灰皿に置いて上下にトントン')}next='free'}
   }
   state=next;if(consumed)update();redraw()
  }
  handle.onpointerdown=e=>{
-  if(ashDrag||finger||drag||!item||!e.isPrimary)return;
+  // On small screens touch target adjustment may snap a rim touch to the other button.
+  // Honor the actual coordinates when the point is on the dish's exposed rim.
+  if(state==='ash'&&document.elementFromPoint(e.clientX,e.clientY)===dish){dish.onpointerdown(e);return}
+  if(ashDrag||finger||drag||!item||(!e.isPrimary&&e.pointerType!=='touch'))return;
   lastDirect=performance.now();handle.setPointerCapture(e.pointerId);e.preventDefault();
-  finger={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,before:state};redraw()
+  finger={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,before:state};
+  if(state==='preview')move('free');
+  redraw()
  };
  function dest(e){
   const {ax,ay,mx,my}=zone();
@@ -2122,6 +2182,11 @@ const personalView=(()=>{
  handle.onpointermove=e=>{
   if(finger?.id!==e.pointerId)return;
   const {w,h}=zone();
+  if(gameHeat?.mode==='hand'&&!lit()&&state==='free'){
+   const prev=finger.turnY??finger.y;
+   rollAngle+=(prev-e.clientY)*.14;finger.turnY=e.clientY;redraw();return
+  }
+  finger.turnY=null;
   if(!finger.moved&&Math.hypot(e.clientX-finger.sx,e.clientY-finger.sy)<6)return;
   finger.moved=true;finger.x=cl(e.clientX,w*.22,w*.78);finger.y=cl(e.clientY,100,h-95);freeX=finger.x/w;freeY=finger.y/h;
   if(finger.done)return;
@@ -2142,13 +2207,13 @@ const personalView=(()=>{
   }
   finger.before='free'
  }
- const next=lit()&&dest(e)==='mouth'?'mouth':'free';
+ const next=dest(e)==='mouth'?'mouth':'free';
   if(next!==state)move(next);else redraw()
  };
  handle.onpointerup=e=>{
   if(finger?.id!==e.pointerId)return;
   if(finger.ashRaised&&finger.before==='ash'&&Math.abs(e.clientX-finger.sx)<17&&Math.abs(e.clientY-finger.sy)<5)knockAsh();
-  const next=finger.done||finger.before==='ash'&&state==='ash'?'ash':finger.moved?(dest(e)==='ash'?'ash':'free'):state;finger=null;move(next==='mouth'?'free':next);
+  const place=dest(e),next=finger.done||finger.before==='ash'&&state==='ash'?'ash':finger.moved?(place==='ash'?'ash':place==='mouth'&&!lit()?'mouth':'free'):state;finger=null;move(next==='mouth'&&lit()?'free':next);
  };
  handle.onlostpointercapture=handle.onpointercancel=e=>{if(finger?.id===e.pointerId){finger=null;move('ash')}};
  handle.onclick=e=>{if(e.detail===0&&performance.now()-lastDirect>450&&!finger&&item){if(state==='ash')move('free');else move('ash')}};
@@ -2161,10 +2226,10 @@ const personalView=(()=>{
  return selected=>{
   if(!$('stockDialog').open||!s.stock.includes(selected))return;
   if(consumed&&!dropActive(true))return;
-  clearTimeout(expiry);puffAt=null;sparkTarget=null;
+  clearTimeout(expiry);puffAt=null;sparkTarget=null;rollAngle=0;previewHeat(0,0);
   $('stockDialog').close();item=selected;consumed=false;state='preview';finger=null;d.hidden=handle.hidden=false;entry=performance.now();at=cloud=-5000;
   low=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  back.hidden=false;back.textContent='保管庫に戻す';flash('ライターで点火 → 口元へドラッグ');redraw()
+  back.hidden=false;back.textContent='保管庫に戻す';flash('口元へ運ぶか、手元で持って点火');redraw()
  }
 })();
 
