@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v59packs"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v60desk"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -518,7 +518,7 @@ function setDeskZoom(next,world,sx,sy){
  draw();window.syncAshAnchor?.()
 }
 function deskZoomTo(direction){
- const next=direction>0?zoomStops.find(z=>z>zoomFactor+.015):direction<0?zoomStops.slice().reverse().find(z=>z<zoomFactor-.015):1;
+ const next=direction>0?(zoomStops.find(z=>z>zoomFactor+.015)??zoomMax):direction<0?(zoomStops.slice().reverse().find(z=>z<zoomFactor-.015)??zoomStops[0]):1;
  if(next==null||next===zoomFactor)return;
  const focus=freeDesk()&&chosen()?project(...chosen().pos):s.held?grip():null;
  const seen=focus&&focus[0]>0&&focus[0]<W&&focus[1]>60&&focus[1]<H-48;
@@ -813,17 +813,34 @@ function dropAt(x,y){
 // With no hands rendered, the paper stays on the work surface through its gestures.
 function grip(){if(s.held==='paper')return project(0,39,2);if(s.step===2&&s.held==='mill')return point('mill');return [X+5*u,Y+Math.min(183*u,H*.253,H-Y-Math.max(s.held==='tip'&&!f().tip?158:128,85*u))]}
 function visible(k){return k==='bud'?s.step===2:k==='paper'?s.step>=7:k==='tip'?s.step<10&&!f().tipPlaced:true}
-// Move each layer at a fixed scale; resizing it on every swipe made the room breathe.
+// Pan translates each texture: only intentional zoom changes the wood's scale.
 function desk(){
  window.syncAshAnchor?.();syncLighter();
- const p=viewPan(),im=art.room,dx=p[0]*u,dy=p[1]*u,edge=project(0,deskFar)[1],center=edge-dy;
+ const p=viewPan(),im=art.room,dx=p[0]*u,edge=project(0,deskFar)[1];
  if(im.naturalWidth){
-  const cut=Math.round(im.naturalHeight*.448), iw=im.naturalWidth, ih=im.naturalHeight;
-  const roomW=W+90*baseU, roomX=(W-roomW)/2+p[0]*baseU*.38, roomH=Math.max(1,center)+94*baseU;
-  const woodW=W+Math.max(232,2*Math.abs(p[0])+140)*u, woodX=(W-woodW)/2+dx, woodH=Math.max(1,H-edge)+94*u;
-  // The two layers meet at the far edge of the table; overdraw stays off screen.
-  g.drawImage(im,0,0,iw,cut,roomX,edge-roomH,roomW,roomH);
-  g.drawImage(im,0,cut,iw,ih-cut,woodX,edge,woodW,woodH);
+  const cut=Math.round(im.naturalHeight*.448),iw=im.naturalWidth,ih=im.naturalHeight;
+  const neutralEdge=Y+.835*deskFar*baseU/(1-.55*deskFar/760);
+  const roomW=W+90*baseU,roomX=cl((W-roomW)/2+p[0]*baseU*.38,W-roomW,0);
+  const roomH=Math.max(1,neutralEdge)+94*baseU,roomY=edge-roomH;
+  // Reflect only the newly exposed margin; the main image and the join don't stretch.
+  if(roomY>0){
+   g.save();g.translate(0,2*roomY);g.scale(1,-1);
+   g.drawImage(im,0,0,iw,cut,roomX,roomY,roomW,roomH);g.restore()
+  }
+  g.drawImage(im,0,0,iw,cut,roomX,roomY,roomW,roomH);
+  const woodW=(W+232*baseU)*zoomFactor,woodH=(Math.max(1,H-neutralEdge)+94*baseU)*zoomFactor;
+  const woodX=(W-woodW)/2+dx,woodRight=woodX+woodW,woodBottom=edge+woodH;
+  const wood=(sx,sy,x,y)=>{
+   g.save();g.translate(x,y);g.scale(sx,sy);
+   g.drawImage(im,0,cut,iw,ih-cut,0,0,woodW,woodH);g.restore()
+  };
+  const side=woodX>0?woodX:woodRight<W?woodRight:null,below=woodBottom<H;
+  wood(1,1,woodX,edge);
+  if(side!==null)wood(-1,1,side,edge);
+  if(below){
+   wood(1,-1,woodX,2*woodBottom-edge);
+   if(side!==null)wood(-1,-1,side,2*woodBottom-edge)
+  }
  }else box(0,0,W,H,0,'#342518');
  if(zoomFactor===1)boss();else if(edge>30){g.save();g.beginPath();g.rect(0,0,W,edge);g.clip();boss();g.restore()}
  const rim=(w,d,r,h)=>[[w-r,d-r],[-w+r,d-r],[-w+r,-d+r],[w-r,-d+r]].flatMap(([a,b],i)=>Array.from({length:8},(_,j)=>{let t=(i+j/7)*PI*.5;return project(a+r*cs(t),b+r*sn(t),h)}));
