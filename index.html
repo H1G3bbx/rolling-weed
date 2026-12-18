@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v54specimen"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v55crease"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -972,21 +972,27 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  }else if(k==='bud'){g.save();g.translate(x,y);g.scale(m,m);bud(0,0,propMM.bud*.365-2*s.p);g.restore()}
  else if(k==='tip'){
   // Accordion and curl share an axis. The cut edge stays legible when selected.
-  const tip=TIPS[s.tipId],folds=f().folds,roll=f().tip||st>=6?1:cl((isHeld?drag?.spin||0:drag?.free&&drag.obj?.craft===f()?Math.abs(drag.tipTurn?.sum||0):0)/PI,0,1);
+  const tip=TIPS[s.tipId],bend=drag?.tipBend?.locked&&(isHeld||drag?.obj?.craft===f())?drag.tipBend:null,
+   folds=cl(f().folds+(bend?.crease||0),0,6),roll=f().tip||st>=6?1:bend?.curl||0,side=bend?.side||f().tipSide||1;
+  // Creases occupy the leading edge. The rest stays flat until the curl travels across it.
   const scale=isHeld?1.12:1;
-  const tipBasis=basis(x,y,m*scale,mix(at?1.42:1.43,-.82,roll),at?0:-.11,tilt-roll*.24,at);
+  const tipBasis=basis(x,y,m*scale,at?1.42:1.43,at?0:-.11,tilt,at);
   const Q=(x,z,h)=>{
    const widen=tip.flare>1?1+x*.022:tip.flare;
-   const t=z/83,arc=tip.flare>1?(at?.84:1):0;
+   z*=side;const t=z/83,arc=tip.flare>1?(at?.84:1):0;
    const bow=(1-roll)*arc;
    const a=mix(x,(83+x)*cs(t)-76,bow),b=mix(z,(83+x)*sn(t),bow);
    return tipBasis(a,b*mix(1,widen,roll),8+(h-8)*mix(1,widen,roll))
   };
   const rad=6.4;
   const edge=t=>{
-   const fold=Math.min(t*8,folds),angle=roll*t*TAU*1.09;
-   const z=(t-.5)*84-fold*3,h=2+(1-cs(PI*fold))*2.25;
-   return [mix(z,rad*sn(angle),roll),mix(h,8-rad*cs(angle),roll)]
+   const fold=Math.min(t*8,folds),z=(t-.5)*84-fold*3,h=2+(1-cs(PI*fold))*2.25;
+   if(roll<.001)return [z,h];
+   const winding=cl(t/roll,0,1),angle=(winding-1)*TAU*(.67+roll*.42);
+   const lip=mix(-42+84*roll-3*folds,0,roll*roll),r=rad*(.68+.32*roll)*(.83+.17*winding);
+   const contact=(1-fadeTip(roll, .73,1))*(z-(roll-.5)*84+folds*3);
+   return t<=roll?[lip+r*sn(angle),2+r*(1-cs(angle))]:[lip+contact,h]
+
   };
   for(let j=0;j<48;j++){
    const i=roll<.6?47-j:j;
@@ -995,9 +1001,9 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
    const color=s.tipId?tip.color:'hsl(42,50%,'+light+'%)';
    face([Q(-13,...a),Q(13,...a),Q(13,...b),Q(-13,...b)],color,color);
    if(i%4===0&&i>0&&i<=(s.tipId===1?28:16)&&roll<.82)for(let d=-17;d<17;d+=4)line([...Q(d,...a),...Q(d+2,...a)],'#61462e',m*.72);
-   if((i===0||i%6===0&&i<=folds*6)&&roll<.75)line([...Q(-13,...a),...Q(13,...a)],'#947443',m*.65)
+   if((i===0||i%6===0&&i<=folds*6)&&roll<.75){line([...Q(-13,...a),...Q(13,...a)],'#62441f',Math.max(.75,m*.67));if(i)line([...Q(-12,a[0]+1.1,a[1]),...Q(12,a[0]+1.1,a[1])],'#f7e1aa',m*.52)}
   }
-  if(roll>.88){
+  if(f().tip||st>=6){
    const end=(r,t)=>Q(-13,r*sn(t),8+r*cs(t));
    for(const [r,col] of [[6.6,'#ffefcb'],[5.5,'#6c492b'],[4.8,'#372818']])
     face(Array.from({length:32},(_,i)=>end(r,i*TAU/32)),col);
@@ -1172,7 +1178,7 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  if(st===12&&isHeld&&progress>0)line([...edgeAt(1,.46),...edgeAt(Math.round(1+progress*(grid.length-3)),.46)],'#c5b084',1.4*m)
  }
 }
-// A seeded 3-D cluster of textured botanical sprites. No timers while stationary.
+// Seeded botanical turntable mesh. No redraws while stationary.
 // Original turntable mesh: the reference photos inform the art direction only.
 function createSpecimen3D(canvas){
  const gl=canvas.getContext('webgl',{alpha:true,antialias:true,depth:true,powerPreference:'low-power'});
@@ -1206,15 +1212,16 @@ function createSpecimen3D(canvas){
   if(kind>1.5){float d=length(gl_PointCoord-.5);
    if(d>.49)discard;float a=(1.-smoothstep(.18,.48,d))*.81;gl_FragColor=vec4(col*(.56+.49*light)+rim*.08,a);return;}
   if(kind>.5){gl_FragColor=vec4(col*(.52+.48*light)+vec3(.07,.038,.008),1.);return;}
-  float sc=grain(p*34.+vec3(1.)),mid=grain(p*76.+8.),micro=grain(p*205.+21.);
-  float dust=smoothstep(.52,.85,.66*micro+.34*mid)*smoothstep(.18,.54,sc);
-  float crevice=.61+.38*smoothstep(.12,.73,sc);
-  float pores=clamp(.80+.25*mid+.24*micro,.6,1.22);
-  vec3 base=col*pores*crevice*(.62+.54*light);
-  vec3 frost=mix(vec3(.55,.57,.48),vec3(.92,.925,.81),light);
-  base=mix(base,frost,dust*.85);
-  float shine=pow(max(0.,dot(N,normalize(L+vec3(0.,0.,1.)))),24.)*(.11+dust*.20);
-  gl_FragColor=vec4(clamp(base+shine+rim*.025,0.,1.),1.);
+  float fold=grain(p*17.+vec3(4.,9.,2.));
+  float grainCoarse=grain(p*vec3(55.,32.,55.)+8.);
+  float grainFine=grain(p*231.+21.);
+  float coat=smoothstep(.20,.65,fold);
+  float dust=smoothstep(.39,.78,grainFine*.78+grainCoarse*.22)*coat;
+  float pocket=mix(.63,1.10,smoothstep(.22,.71,grainCoarse));
+  vec3 base=col*pocket*(.60+.49*light+rim*.08);
+  vec3 frost=mix(vec3(.56,.565,.475),vec3(.92,.92,.81),.78*light+.22*rim);
+  base=mix(base,frost,dust*.88);
+  gl_FragColor=vec4(clamp(base,0.,1.),1.);
  }`;
  function compile(kind,src){
   const q=gl.createShader(kind);gl.shaderSource(q,src);gl.compileShader(q);
@@ -1229,6 +1236,8 @@ function createSpecimen3D(canvas){
  let active=-1,sizes=[0,0];
  const norm=a=>{const z=Math.hypot(...a)||1;return a.map(x=>x/z)};
  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+ const minus=(a,b)=>a.map((x,i)=>x-b[i]);
  const rgb=h=>{const d=parseInt(h.slice(1),16);return [d>>16,(d>>8)&255,d&255].map(v=>v/255)};
  function mesh(profile,id){
   const [dark,mid,tip,leaf,hair,frost]=profile.colors.map(rgb),raw=[],dust=[];
@@ -1237,20 +1246,28 @@ function createSpecimen3D(canvas){
   function add(dst,p,n,c,m){dst.push(...p,...n,...c,m)}
   function bract(o,r,up,tint,detail,code){
    const A=norm(up),U=norm(cross(A,Math.abs(A[1])>.88?[1,0,0]:[0,1,0])),B=cross(U,A);
-   const quads=detail?11:8,seg=detail?9:6,v=[];
+   const quads=detail===2?11:detail?8:6,seg=detail===2?9:detail?7:5,v=[];
    for(let i=0;i<=seg;i++){
-    const p=PI*i/seg,cp=cs(p),snP=sn(p),narrow=.92-.23*cp;
+    const p=PI*i/seg,cp=cs(p),snP=sn(p),narrow=.88-.34*cp;
     for(let j=0;j<quads;j++){
      const a=TAU*j/quads,ca=cs(a),sa=sn(a);
-     const bump=1+.14*sn(3*a+p*3+code)*snP+.12*cs(7*a-p*6+code)*snP+.055*sn(14*a+10*p+code)*snP;
-     const axis=[snP*ca*narrow,cp,snP*sa*narrow],P=o.map((x,k)=>x+bump*(axis[0]*r[0]*U[k]+axis[1]*r[1]*A[k]+axis[2]*r[2]*B[k]));
+     const bump=1+(.16*sn(3*a+p*3+code)+.14*cs(5*a-p*6+code)+.07*sn(9*a+6*p+code))*snP;
+     const curl=.25*cp*cp+.11*sn(p*2+code),axis=[snP*ca*narrow,cp,snP*sa*narrow];
+     const P=o.map((x,k)=>x+(bump*axis[0]+curl)*r[0]*U[k]+bump*axis[1]*r[1]*A[k]+bump*axis[2]*r[2]*B[k]);
      const N=norm(P.map((x,k)=>axis[0]/r[0]*U[k]+axis[1]/r[1]*A[k]+axis[2]/r[2]*B[k]));
-     const shade=Math.max(.2,.7+.17*cp+.1*sn(a+p*5+code));
+     const shade=cl(.63+.26*cp+.12*sn(a+p*4+code)+.10*rnd(),.12,1);
      v.push([P,N,mix3(dark,tint,shade)]);
-     if(i&&i<seg&&rnd()<(detail?.52:.23)){
-      const D=P.map((x,k)=>x+N[k]*(.003+rnd()*.009)),N2=[N[0],N[1],2*rnd()-1];
-      add(dust,D,N2,mix3(frost,tip,rnd()*.23),2)
-     }
+    }
+   }
+   for(let i=1;i<seg;i++)for(let j=0;j<quads;j++){
+    const k=i*quads+j,[P,N,C]=v[k];
+    const dp=minus(v[k+quads][0],v[k-quads][0]),da=minus(v[i*quads+(j+1)%quads][0],v[i*quads+(j+quads-1)%quads][0]);
+    let nn=norm(cross(dp,da));
+    if(dot(nn,N)<0)nn=nn.map(x=>-x);
+    v[k][1]=norm(mix3(N,nn,.68));
+    if(rnd()<(detail===2?.31:.16)){
+     const D=P.map((x,k)=>x+N[k]*(.001+rnd()*.004));
+     add(dust,D,[N[0],N[1],2*rnd()-1],mix3(frost,C,rnd()*.44),2);
     }
    }
    for(let i=0;i<seg;i++)for(let j=0;j<quads;j++){
@@ -1274,27 +1291,30 @@ function createSpecimen3D(canvas){
     for(const k of [x,z,y,y,z,w])add(raw,...v[k],1)
    }
   }
-  // A short split stem below the tight lower node.
-  bract([-.07,-.93,0],[.068,.17,.059],[.18,1,.03],rgb('#938058'),false,2);
-  // Irregular levels around a taper, not a stack of identical rings.
+  // Woody nub, broad lower lobes, and two small shoulders near the tip.
   const [width,height,packed,purple,tuft]=profile.shape;
-  for(let i=0;i<13;i++){
-   const H=(i+.18)/13,rad=width*Math.pow(Math.sin(PI*(.133+.84*H)),.67)*(1.18-.39*H)*mix(1,.76,cl((H-.74)/.24,0,1));
-   const ny=(H*1.73-.80)*height,N=H>.86?5:8;
+  bract([-.035,-.91*height,.016],[.052,.147,.044],[.16,1,.07],rgb('#927b56'),1,2);
+  const idPhase=rnd()*TAU, copper=rgb('#ca844b'),amber=rgb('#e7ae72');
+  for(let i=0;i<14;i++){
+   const H=(i+.20)/14,ny=(H*1.71-.79)*height;
+   const rad=width*Math.pow(Math.sin(PI*(.23+.76*H)),.78)*(1.21-.56*H),N=H>.86?4:H>.68?6:8;
    for(let j=0;j<N;j++){
-    const angle=(j/N)*TAU+i*2.399+(rnd()-.5)*.53,ca=cs(angle),sa=sn(angle);
-    const group=.78+.31*sn(i*.91+j*.7)+rnd()*.22,z=rad*(.50+rnd()*.32),o=[z*ca+.12*sn(H*5.4),ny+(rnd()-.5)*.14,z*sa*(.88+.2*packed)];
-    const tint=mix3(mid,tip,cl((rnd()-.2)*1.53+purple*(H-.35),0,1));
-    const rr=Math.max(.045,rad*(.31+.19*rnd())*group),up=[ca*(.29+rnd()*.33),.65+rnd()*.35,sa*(.29+rnd()*.33)];
-    bract(o,[rr*(.83+rnd()*.26),rr*(1.26+.48*packed),rr*.82],up,tint,true,rnd()*TAU);
-    for(let k=0;k<2;k++){
-     const a=angle+(k-.5)*(.69+rnd()*.42),c=cs(a),s=sn(a),r=rr*(.44+rnd()*.24);
-     const p=[o[0]+c*rr*.59,o[1]+(rnd()-.32)*rr,o[2]+s*rr*.66];
-     bract(p,[r*.83,r*1.50,r*.76],[c*.57,.77,s*.59],mix3(tint,mid,.25*rnd()),false,rnd()*TAU);
-     if(rnd()<.78)filament([p[0]+c*r*.5,p[1]+r*.25,p[2]+s*r*.53],[c*.8,.64,s*.8],.005+rnd()*.003,.057+rr*(.45+tuft*.43),rnd()*TAU,mix3(hair,rgb('#f0ae69'),rnd()*.35));
-     if(rnd()<.53)filament([p[0]+c*r*.68,p[1]+r*.38,p[2]+s*r*.65],[c*.72,.64,s*.77],.003+rnd()*.002,.04+rr*.27,rnd()*TAU,hair)
+    const angle=(j/N)*TAU+i*2.399+(rnd()-.5)*.56,ca=cs(angle),sa=sn(angle);
+    const bulge=1+.19*sn(angle*3+H*8+idPhase)+.15*cs(angle*2-H*7)+.11*sn(i*1.6+angle);
+    const z=rad*bulge*(.49+rnd()*.37),o=[z*ca+.10*sn(H*5.4+idPhase),ny+(rnd()-.48)*.16,z*sa*(.84+.2*packed)];
+    const mult=cl(.47+rnd()*.54+.17*sn(angle*2.7+H*10)+purple*(H-.35)*.55,0,1);
+    const tint=mix3(mid,tip,mult),rr=Math.max(.052,rad*(.25+.25*rnd())*bulge),up=[ca*(.27+rnd()*.49),.58+rnd()*.42,sa*(.27+rnd()*.49)];
+    bract(o,[rr*(.78+rnd()*.23),rr*(1.05+.36*packed+rnd()*.21),rr*(.66+rnd()*.22)],up,tint,2,rnd()*TAU);
+    for(let k=0;k<4;k++){
+     const a=angle+(k-1.5)*(.43+rnd()*.18),c=cs(a),s=sn(a),r=rr*(.27+rnd()*.38);
+     const p=[o[0]+c*rr*(.60+rnd()*.49),o[1]+(rnd()-.43)*rr*1.42,o[2]+s*rr*(.59+rnd()*.48)];
+     bract(p,[r*.72,r*(1.15+rnd()*.66),r*.61],[c*(.34+rnd()*.64),.60+rnd()*.39,s*(.35+rnd()*.65)],mix3(tint,rnd()<.25?leaf:tip,.14+rnd()*.53),k===0?1:0,rnd()*TAU);
+     if(rnd()<.72){
+      const col=mix3(hair,rnd()<.38?amber:copper,.20+rnd()*.70);
+      filament([p[0]+c*r*.79,p[1]+r*.32,p[2]+s*r*.79],[c*.44,.30+rnd()*.34,s*.44],.0034+rnd()*.0022,.053+rr*(.23+tuft*.51+rnd()*.25),rnd()*TAU,col);
+     }
     }
-    if((i+j)%5===0)bract([o[0]+ca*rr*.72,o[1]-rr*.45,o[2]+sa*rr*.71],[rr*.21,rr*1.04,rr*.058],[ca*.48,.9,sa*.49],leaf,false,rnd()*TAU)
+    if((i+j)%4===0)bract([o[0]+ca*rr*.97,o[1]-rr*.36,o[2]+sa*rr*.97],[rr*(.22+rnd()*.15),rr*(.85+rnd()*.51),rr*.085],[ca*.61,.70,sa*.51],mix3(leaf,tip,rnd()*.28),0,rnd()*TAU);
    }
   }
   return [new Float32Array(raw),new Float32Array(dust)]
@@ -1311,7 +1331,7 @@ function createSpecimen3D(canvas){
   if(canvas.width!==size||canvas.height!==size)canvas.width=canvas.height=size;
   gl.viewport(0,0,size,size);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);
-  gl.uniform4f(view,cs(a),sn(a),cs(p),sn(p));gl.uniform2f(lens,.71*z,size/570*z*2.05);
+  gl.uniform4f(view,cs(a),sn(a),cs(p),sn(p));gl.uniform2f(lens,.71*z,size/570*z*1.45);
   for(let j=0;j<2;j++){
    gl.bindBuffer(gl.ARRAY_BUFFER,bufs[j]);
    attr.forEach((k,i)=>{gl.enableVertexAttribArray(k);gl.vertexAttribPointer(k,i===3?1:3,gl.FLOAT,false,40,i*12)});
@@ -1552,7 +1572,7 @@ const shapeLabel=b=>b<-.15?'先細り':b>.15?'先膨らみ':'均一';
 function recipeName(){return (setName(f())?setName(f())+' / ':'')+[batchName(s.craft)||(window.workbenchBud?.()??BUDS[s.budId].name),PAPERS[s.paperId].name+(s.king?' KS':''),TIPS[s.tipId].name].join(' · ')+' / '+(grain()<.28?'ざっくり':grain()<.62?'中粒':'細粒')+' / '+(f().folds?'折り目あり':'折り目なし')+' / '+(f().amount?amountLabel(f().amount):f().fill<.45?'軽め':f().fill<.73?'標準':'たっぷり')+' / '+(f().bias!==undefined&&Math.abs(f().bias)>.15?shapeLabel(f().bias):TIPS[s.tipId].flare>1?'ラッパ型':shapeLabel(f().bias||0))+(s.paperReverse?' / 裏巻き':'')}
 function recipeHint(){
  if(needsTrim()&&held())return '余り紙にライターを寄せる／横スワイプでも外せる';
- if(tipWork())return '横で折る・円で丸める';
+ if(tipWork())return '端を短く押すと折り目／奥まで押すと丸まる';
  if(held()&&s.step===16)return '空いた机にドラッグで保管／DJをタップで納品';
  if(held()&&s.step===3)return '回す → トレー';
  if(earlyTip())return '紙にクラッチを置く';
@@ -1696,9 +1716,38 @@ function finish(from,store=false){
 }
 // The unfolded strip lies across the table. Use the projected long axis
 // for the contact patch, target and touch test, even with a custom position.
-function flatCard(pos){
- const z=42-1.5*f().folds,P=basis(0,0,1,1.42,0,0,pos),a=P(0,z*propMM.tip[0]/84,2),b=P(0,-propMM.tip[0]/2,2);
+function flatCard(pos,heldPos=null){
+ const P=heldPos?basis(heldPos[0],heldPos[1],1.23*u*1.12,1.43,-.11,0,null):basis(0,0,1,1.42,0,0,pos);
+ const a=P(0,propMM.tip[0]/2,2),b=P(0,-propMM.tip[0]/2,2);
  return {x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,angle:Math.atan2(b[1]-a[1],b[0]-a[0]),w:len(b[0]-a[0],b[1]-a[1])/(2*u)}
+}
+const fadeTip=(v,a,b)=>ease(cl((v-a)/(b-a),0,1));
+function beginTipBend(d,q,old){
+ const ca=cs(q.angle),sa=sn(q.angle),px=d.sx-q.x,py=d.sy-q.y,w=q.w*u,axis=px*ca+py*sa;
+ if(Math.abs(axis)<Math.max(7,w*.41)||Math.abs(axis)>w+9||Math.abs(py*ca-px*sa)>Math.max(10,u*9))return;
+ d.tipBend={ca,sa,side:Math.sign(axis),w,old,locked:false,bad:false,crease:0,curl:0}
+}
+function trackTipBend(d){
+ const b=d.tipBend;if(!b||b.bad)return false;
+ const x=d.x-d.sx,y=d.y-d.sy,push=-(x*b.ca+y*b.sa)*b.side,across=Math.abs(y*b.ca-x*b.sa);
+ if(!b.locked&&(push<-4||across>Math.max(6,push*.83))){b.bad=true;return false}
+ if(!b.locked&&push>=Math.max(4,b.w*.15))b.locked=true;
+ if(!b.locked)return false;
+ const a=Math.max(4,b.w*.23),start=Math.max(12,b.w*.62),done=Math.max(21,b.w*1.14);
+ b.fraction=cl((push-start)/(done-start),0,1);
+ b.crease=b.fraction>.01?0:fadeTip(push,2,Math.max(8,b.w*.41))*(b.old<6?1:0);
+ b.curl=fadeTip(push,start-3,done);
+ b.fold=push>=a&&push<start&&across<Math.max(8,b.w*.38);
+ b.round=push>=done-1&&across<Math.max(10,b.w*.43);
+ $('hint').textContent=b.round?'離すと丸まりきる':b.curl>.15?'紙が巻き込まれていく':b.fold?'離すと折り目が付く':'端を内へ押す';
+ return true
+}
+function saveTipBend(d,card){
+ const b=d.tipBend;
+ if(!b?.locked)return '';
+ if(b.round){card.tipSide=b.side;card.tip=1;return 'クラッチを丸めた'}
+ if(b.fold&&card.folds<6){card.tipSide=b.side;card.folds++;return '折り目 '+card.folds}
+ return b.curl>.1?'もう少し奥まで押すと丸まる':''
 }
 function hit(x,y,skip=''){
  let order=arranging?keys.slice().sort((a,b)=>len(x-point(a)[0],y-point(a)[1])-len(x-point(b)[0],y-point(b)[1])):[target(),...keys.slice().reverse()].filter(Boolean);
@@ -1827,6 +1876,7 @@ c.onpointerdown=e=>{
  const transport=onGrip&&!action||action&&s.step===8&&!tipWork();
  const p=onGrip?[a,b]:id&&id!=='boss'?point(id):[x,y];
  drag={x,y,sx:x,sy:y,offset:[x-p[0],y-p[1]],id,action,onGrip,transport,ptr:e.pointerId,scoop,pan:s.pan.slice(),time:e.timeStamp,phase:s.step,r:len(dx,dy)>9?Math.atan2(dy,dx):null,spin:0,back:0,path:0,touch:e.pointerType==='touch'};
+ if(action&&tipWork())beginTipBend(drag,flatCard(null,grip()),f().folds);
  if(action&&held()&&s.step===3){
   const {grind,switches,dir}=f();drag.initialGrain={grind,switches,dir}
  }
@@ -1839,13 +1889,14 @@ c.onpointermove=e=>{
  if(d.scoop){
   sweepScoop(d);draw();return
  }
+ if(tipWork()&&d.action){trackTipBend(d);draw();return}
  if(s.step===14&&d.action){
   // A downward stroke never counts: the object settles only after release above the desk.
   d.settleLift=cl(-dy/u,0,47);
   draw();return
  }
  if(s.step===11&&d.action){rollFeedback(d);draw();return}
- if(d.action&&(mode()==='spin'||tipWork())){
+ if(d.action&&mode()==='spin'){
  const [x,y]=grip(),r=Math.atan2(d.y-y,d.x-x);
  // A radial swipe has no rotation. Ignore chords that cross the pivot.
  const dr=d.r==null?0:Math.atan2(Math.sin(r-d.r),Math.cos(r-d.r));
@@ -1853,7 +1904,6 @@ c.onpointermove=e=>{
  if(d.r===null||Math.abs(dr)<.0001||Math.abs(dr)>PI*.75){draw();return}
  if(s.step===3&&held())s.grinderAngle=Math.atan2(sn(s.grinderAngle+dr),cs(s.grinderAngle+dr));else if(s.step===15)s.jointAngle=Math.atan2(sn(s.jointAngle+dr),cs(s.jointAngle+dr));d.spin+=Math.abs(dr);
  if(s.step===3&&held()){rwFx.turn(d,dr);const dir=Math.sign(dr);if(Math.abs(dr)>.045&&dir!==f().dir){if(f().dir)f().switches=cl(f().switches+1,0,100);f().dir=dir}f().grind=cl(f().grind+Math.abs(dr)/TAU,0,20);s.p=grain();const size=sizeName();if(d.liveGrain!==size){d.liveGrain=size;$('hint').textContent=showGuide?'回す → トレー / 粒：'+size:'粒：'+size}draw();return}
- if(tipWork()){draw();return}
  if(d.dir&&Math.sign(dr)!==d.dir)d.back+=Math.abs(dr);if(Math.abs(dr)>.01)d.dir=Math.sign(dr);
  let goal=s.step===3?TAU*1.5:PI*1.22;s.p=Math.min(1,s.p+Math.abs(dr)/goal);
  if(s.step===15){s.p=Math.min(.98,s.p);draw();return}}
@@ -1894,9 +1944,9 @@ c.onpointerup=e=>{
  }
  if(s.step===2&&(d.id==='bud'||d.transport&&s.held==='bud')&&hit(x,y,'bud')==='mill')return feedBud();
  if(tipWork()&&d.action){
-  if(d.spin>PI&&Math.abs(dx)+Math.abs(dy)<125)settleTip();
-  else if(Math.abs(dx)>28)f().folds=cl(f().folds+1,0,6);
-  save();ui();return
+  const note=saveTipBend(d,f());
+  if(f().tip){settleTip();if(note)flash(note);return}
+  save();ui();if(note)flash(note);return
  }
  if(d.scoop&&d.scoop.amount>.16){motion={k:'book',step:-2,time:performance.now(),pose:scoopPose(d),duration:310};f().scooped=f().fill=cl(d.scoop.amount,.16,.67);s.step++;s.p=0;save();ui();return}
  if(d.transport){
@@ -2762,7 +2812,7 @@ function freeDraw(){
  }
  for(const t of items){
   if(t.id===b.focus)continue;
-  const active=t===h,at=d?.obj===t&&d.moved&&!d.turn&&!d.grabTip&&Math.abs(d.tipTurn?.sum||0)<.62?dragSpot(d,d.x,d.y):t.pos;
+  const active=t===h,at=d?.obj===t&&d.moved&&!d.turn&&!d.grabTip&&!d.tipBend?.locked?dragSpot(d,d.x,d.y):t.pos;
   const [x,y]=project(...at),[w,r]=dimensions(t);
   if(x<-100*u||x>W+100*u||y<-80*u||y>H+80*u)continue;
   const kind=t===pinch&&preview?preview.k:t.k,k=kind==='supply'?'tip':kind==='pile'?'tray':kind;
@@ -2779,7 +2829,14 @@ function freeDraw(){
    }
    g.save();oval(x+u*2,y+6*u,w*u,.62*r*u,'#130b0655');
    if(active){
-    g.beginPath();g.ellipse(x,y,u*(w+6),u*(r+6),0,0,TAU);g.strokeStyle='#defaa8';g.lineWidth=1.6;g.setLineDash([5,4]);g.stroke();g.setLineDash([])
+    g.beginPath();g.ellipse(x,y,u*(w+6),u*(r+6),0,0,TAU);g.strokeStyle='#defaa8';g.lineWidth=1.6;g.setLineDash([5,4]);g.stroke();g.setLineDash([]);
+    if(t.k==='tip'&&!t.craft.tip&&!d?.moved&&!arranging){
+     const q=flatCard(at);
+     for(const sign of [-1,1]){
+      const a=q.x+sign*u*q.w*.95*cs(q.angle),b=q.y+sign*u*q.w*.95*sn(q.angle);
+      oval(a,b,Math.max(2.2,u*2),Math.max(2.2,u*2),'#fff2ba');
+     }
+    }
    }
    if(t.k==='supply')for(const offset of [6,3])tool(k,x,y,u,0,[at[0]+offset,at[1]+offset]);
    if(k==='bud'&&(s.looseMass!==1||s.craft.torn)){
@@ -2815,7 +2872,7 @@ function freeUI(){
  const label={bud:t?.units>.125?'千切る':'',bag:t?.open?'バッズを出す':jar?'瓶を開ける':'袋を開ける',book:t?.open?'紙を1枚出す':'ケースを開く',supply:'1枚出す',tip:t?.craft.tip?'広げる':'丸める',paper:t?.step?'再開':t?.units&&t?.craft.tipPlaced?'手元で巻く':t?.craft.tipPlaced?'クラッチを外す':'',mill:t?.units?'中身を出す':''}[k];
  $('commit').hidden=!label||arranging;$('commit').textContent=label||'';
  $('flipPaper').hidden=k!=='paper'||!!t?.step||arranging;$('flipPaper').textContent=t?.reverse?'通常に戻す':'裏巻き';
- const tips={bag:(s.mix?.nick||BUDS[s.budId].name)+' ・ '+(jar?'瓶':'袋')+'を再タップ',book:t?.units?'紙に重ねて移す':'再タップで紙を出す／中身をすくう',supply:'もう1度タップで取り出す',tip:t?.craft.tip?'紙へドラッグ':'横スワイプでギザギザ／円で丸める',bud:'長押しで千切る／重ねてまとめる',paper:t?.units?amountLabel(t.units)+' ・ '+(t.step?'再開':t.craft.tipPlaced?'2本指でまとめる／再タップで手元へ':'クラッチも置ける'):'空き場所をタップで移動',pile:'長押しで量を選び、そのままドラッグ',mill:t?.units?'縁を回す／中央長押しで取り出す':'素材を重ねる'};
+ const tips={bag:(s.mix?.nick||BUDS[s.budId].name)+' ・ '+(jar?'瓶':'袋')+'を再タップ',book:t?.units?'紙に重ねて移す':'再タップで紙を出す／中身をすくう',supply:'もう1度タップで取り出す',tip:t?.craft.tip?'紙へドラッグ':'端を短く押すと折る／奥までで丸める',bud:'長押しで千切る／重ねてまとめる',paper:t?.units?amountLabel(t.units)+' ・ '+(t.step?'再開':t.craft.tipPlaced?'2本指でまとめる／再タップで手元へ':'クラッチも置ける'):'空き場所をタップで移動',pile:'長押しで量を選び、そのままドラッグ',mill:t?.units?'縁を回す／中央長押しで取り出す':'素材を重ねる'};
  if(!arranging)$('hint').textContent=showGuide?(k==='paper'&&(setName(t.craft)||(!t.units&&!t.craft.tipPlaced&&!t.step?'紙を重ねて連結 ・ クラッチも追加OK':''))||t&&batchName(t.craft)||tips[k]||'好きな道具をタップ・ドラッグで移動'):'';
  draw()
 }
@@ -2875,6 +2932,7 @@ function combineLoose(a,t,x,y,qty=a?.units){
  }else if((a.k==='pile'||a.k==='book'&&a.units)&&acceptsFill(t)||a.k==='tip'&&t.k==='paper'&&!t.step){
   if(a.k==='tip'){
    const at=onSheet(t,x,y);if(!at)return false;
+   if(!a.craft.tip){flash('先にクラッチを丸める');return true}
    if(t.craft.tipPlaced){
     if(sheetSize(t.craft).k>=16){flash('クラッチは16枚まで');return false}
     (t.craft.extras??=[]).push({tipId:a.tipId,folds:a.craft.folds,tipX:at[0],tipZ:at[1]})
@@ -2967,10 +3025,7 @@ c.onpointerdown=e=>{
  drag={ptr:e.pointerId,free:true,sx:x,sy:y,x,y,obj,id:obj?.id,offset:[x-a,y-b],turn,r:Math.atan2(y-b,x-a),spin:0,previous:chosen(),pan:[...s.pan],started:performance.now()};
  const d=drag;
  if(!arranging&&obj?.k==='tip'&&!obj.craft.tip){
-  // A gesture on the strip starts at the actual strip, not the bench centre.
-  const old=s;let q;
-  try{s={...s,craft:obj.craft};q=flatCard(obj.pos)}finally{s=old}
-  d.tipTurn={x:q.x,y:q.y,a:Math.atan2(y-q.y,x-q.x),sum:0}
+  beginTipBend(d,flatCard(obj.pos),obj.craft.folds)
  }
  if(!arranging&&(['bud','pile'].includes(obj?.k)||obj?.k==='mill'&&obj.units&&!turn&&len(x-a,y-b)<=11*u)){
   setTimeout(()=>{if(d===drag&&!d.moved){d.pick=true;draw()}},220)
@@ -2994,14 +3049,7 @@ c.onpointermove=e=>{
  if(!d.moved&&len(d.x-d.sx,d.y-d.sy)<(arranging?1:5))return;
  if(!d.moved)d.movedAt=performance.now();
  d.moved=true;
- if(d.tipTurn){
-  const t=d.tipTurn,rad=len(d.x-t.x,d.y-t.y)/u,a=Math.atan2(d.y-t.y,d.x-t.x);
-  if(rad>=8&&rad<=65){
-   const delta=t.a==null?0:Math.atan2(sn(a-t.a),cs(a-t.a));
-   if(Math.abs(delta)<1.4)t.sum+=delta;
-   t.a=a
-  }else t.a=null
- }
+ if(trackTipBend(d)){draw();return}
  if(!d.obj){
   moveDesk(dx/u,dy/u);
   bench().pan=[...s.pan]
@@ -3040,8 +3088,8 @@ c.onpointerup=e=>{
     }
     return benchSave()
    }
-   if(d.tipTurn&&Math.abs(d.tipTurn.sum)>=Math.PI*.88){
-    a.craft.tip=1;b.hand=a.id;benchSave();return flash('クラッチを丸めた')
+   if(d.tipBend?.locked){
+    const note=saveTipBend(d,a.craft);b.hand=a.id;benchSave();if(note)flash(note);return
    }
    const [px,py]=project(...dragSpot(d,x,y));
    const t=(!arranging&&['pile','book'].includes(a.k)&&a.units&&(fillHit(x,y,a.id)||fillHit(px,py,a.id)))||(!arranging&&['tip','paper'].includes(a.k)&&sheetHit(x,y,a.id))||looseHit(x,y,a.id);
@@ -3053,13 +3101,11 @@ c.onpointerup=e=>{
     }
    }
    if(!arranging&&prev===a&&['book','bag','supply'].includes(a.k)&&y<d.sy-25*u&&Math.abs(x-d.sx)<24*u)return freeTake(a);
-   if(!arranging&&d.tipTurn&&!t&&Math.abs(x-d.sx)>26*u&&Math.abs(y-d.sy)<14*u){
-    a.craft.folds=cl(a.craft.folds+1,0,6);b.hand=a.id;benchSave();return flash('折り目 '+a.craft.folds)
-   }else if(surfaceAt(x,y)){a.pos=dragSpot(d,x,y);b.hand=a.id}
+   if(surfaceAt(x,y)){a.pos=dragSpot(d,x,y);b.hand=a.id}
   }
  }else if(a){
   if(!arranging&&!d.pick&&combineLoose(prev,a,x,y))return benchSave();
-  if(!arranging&&!d.pick&&a===prev&&['book','supply','bag','tip','paper','bud'].includes(a.k))return freeTake(a);
+  if(!arranging&&!d.pick&&a===prev&&['book','supply','bag','paper','bud'].includes(a.k))return freeTake(a);
   b.hand=a.id;
   if(!arranging&&['book','bag'].includes(a.k))a.open=true
  }else if(prev&&surfaceAt(x,y)){
