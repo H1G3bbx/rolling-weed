@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v65macro"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v66split"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -1485,6 +1485,7 @@ function createSpecimen3D(canvas){
   float light=max(.0,dot(N,L)),rim=pow(max(0.,1.-abs(N.z)),2.8);
   if(kind>1.5){float d=length(gl_PointCoord-.5);
    if(d>.49)discard;float a=(1.-smoothstep(.18,.48,d))*.81;gl_FragColor=vec4(col*(.56+.49*light)+rim*.08,a);return;}
+  if(kind<-.5){float cut=grain(p*vec3(26.,72.,26.)+5.);gl_FragColor=vec4(col*(.47+.46*light)*mix(.64,1.22,smoothstep(.22,.78,cut)),1.);return;}
   if(kind>.5){gl_FragColor=vec4(col*(.52+.48*light)+vec3(.07,.038,.008),1.);return;}
   float fold=grain(p*17.+vec3(4.,9.,2.));
   float grainCoarse=grain(p*vec3(55.,32.,55.)+8.);
@@ -1517,6 +1518,7 @@ function createSpecimen3D(canvas){
   const [dark,mid,tip,leaf,hair,frost]=profile.colors.map(rgb),raw=[],dust=[];
   let s=918173+id*3217;
   const rnd=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296),mix3=(a,b,t)=>a.map((x,j)=>mix(x,b[j],t));
+  let inner=false;
   function add(dst,p,n,c,m){dst.push(...p,...n,...c,m)}
   function bract(o,r,up,tint,detail,code){
    const A=norm(up),U=norm(cross(A,Math.abs(A[1])>.88?[1,0,0]:[0,1,0])),B=cross(U,A);
@@ -1539,14 +1541,14 @@ function createSpecimen3D(canvas){
     let nn=norm(cross(dp,da));
     if(dot(nn,N)<0)nn=nn.map(x=>-x);
     v[k][1]=norm(mix3(N,nn,.68));
-    if(rnd()<(detail===2?.31:.16)){
+    if(rnd()<(inner?.025:detail===2?.27:.12)){
      const D=P.map((x,k)=>x+N[k]*(.001+rnd()*.004));
      add(dust,D,[N[0],N[1],2*rnd()-1],mix3(frost,C,rnd()*.44),2);
     }
    }
    for(let i=0;i<seg;i++)for(let j=0;j<quads;j++){
     const a=i*quads+j,b=i*quads+(j+1)%quads,c=a+quads,d=b+quads;
-    for(const k of [a,c,b,b,c,d])add(raw,...v[k],0)
+    for(const k of [a,c,b,b,c,d])add(raw,...v[k],inner?-1:0)
    }
   }
   function filament(o,axis,r,length,phase,color){
@@ -1592,26 +1594,39 @@ function createSpecimen3D(canvas){
    }
   }
   if(side){
-   // Render a small, fibrous interior, not a smooth flat slice or powder.
-   const core=rgb('#ac9e70'),y=side*.03;
-   for(let j=0;j<36;j++){
-    const a=j*2.39996,r=Math.sqrt((j+.25)/36)*width*.68,ca=cs(a),sa=sn(a),v=.037+rnd()*.036;
-    const o=[ca*r,y+(rnd()-.5)*.16,sa*r];
-    bract(o,[v,v*.83,v*.72],[ca*.55,side*.79,sa*.55],mix3(mid,core,.48+rnd()*.42),1,rnd()*TAU);
-    if(j%5===0)filament(o,[ca*.3,side*.84,sa*.3],.004,.085+rnd()*.08,rnd()*TAU,core);
-   }
-   const lay=side*.27,sy=.54-Math.min(.17,(tier-1)*.025);
+   // Break through alternating clusters. Keep the outer rind and sculpt the recessed face separately.
+   const plane=(y,z)=>.081*sn(y*13+z*5)+.040*cs(y*28-z*9)+.035*z;
    for(const dst of [raw,dust]){
     let n=0;
-    for(let i=0;i<dst.length;i+=(dst===raw?30:10)){
-     if(side*(dst[i+1]-.07)<-.16 && dst[i+1]*side<.18)continue;
-     // Keep whole triangles. Offset the craggy face and vertically shorten each piece.
-     for(let k=i;k<Math.min(i+(dst===raw?30:10),dst.length);k+=10){
-      for(let o=0;o<10;o++)dst[n+o]=dst[k+o];
-      dst[n+1]=(dst[k+1]-lay)*sy; n+=10
-     }
+    const stride=dst===raw?30:10;
+    for(let i=0;i<dst.length;i+=stride){
+     const x=dst[i],y=dst[i+1],z=dst[i+2];
+     if(side*(x-plane(y,z))<-.019)continue;
+     for(let k=i;k<i+stride;k+=10){for(let j=0;j<10;j++)dst[n+j]=dst[k+j];n+=10}
     }
     dst.length=n;
+   }
+   inner=true;
+   const straw=rgb('#c7b084'),fiber=rgb('#d1c197'),heart=mix3(mid,rgb('#b5b984'),.59);
+   for(let i=0;i<10;i++){
+    const y=(i/9*1.37-.70)*height,df=width*(.38+.30*sn((i+.8)/11*PI));
+    for(let j=0;j<6;j++){
+     const z=(j/5*2-1)*df+(rnd()-.5)*.045,yy=y+(rnd()-.5)*.12;
+     const x=plane(yy,z)+side*(.02+rnd()*.12),r=.054+rnd()*.065;
+     const shade=mix3(heart,leaf,.05+rnd()*.50);
+     bract([x,yy,z],[r*(.56+rnd()*.31),r*(1.13+rnd()*.40),r],[-side*.78,.40,(rnd()-.5)*.45],shade,j%2?1:0,rnd()*TAU);
+     if(i%2===0&&j%3===1)filament([x,yy,z],[-side*.77,.52,z],.003+rnd()*.007,.072+rnd()*.14,rnd()*TAU,fiber);
+    }
+   }
+   for(let i=0;i<8;i++){
+    const y=-.63*height+i*.145,z=.034*sn(i*2.0),x=plane(y,z)-side*.018;
+    bract([x,y,z],[.027,.11,.032],[.12*side,1,.09],straw,1,i);
+    if(i%2===1)filament([x,y,z],[-side*.70,.65,i%3?.44:-.36],.010,.115,i,fiber);
+   }
+   const shrink=1-Math.min(.22,(tier-1)*.07);
+   for(const dst of [raw,dust])for(let i=0;i<dst.length;i+=10){
+    dst[i]=(dst[i]-side*width*.20)*1.18;
+    dst[i+1]*=shrink;
    }
   }
   return [new Float32Array(raw),new Float32Array(dust)]
@@ -1640,7 +1655,7 @@ function createSpecimen3D(canvas){
   gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);
   for(const t of parts||[{x:0,y:0,scale:1}]){
    if(t.profile)use(t.profile,t.id,t.side,t.local);
-   const twist=a+(t.side||0)*.17,tilt=p+(t.side||0)*.55,scale=z*t.scale;
+   const twist=a+(t.side||0)*1.31,tilt=p+(t.side||0)*.12,scale=z*t.scale;
    gl.depthMask(true);gl.disable(gl.BLEND);
    gl.uniform4f(view,cs(twist),sn(twist),cs(tilt),sn(tilt));gl.uniform2f(lens,.71*scale,size/570*scale*1.45);gl.uniform2f(place,t.x,t.y);
    for(let j=0;j<2;j++){
@@ -3171,7 +3186,8 @@ function looseHit(x,y,except=0){
  for(const t of bench().items){
   if(t.id===except)continue;
   const [a,b]=project(...t.pos),[w,h]=dimensions(t),z=u/(1-.55*t.pos[1]/760);
-  const d=Math.max(Math.abs(x-a)/Math.max(20,w*z),Math.abs(y-b)/Math.max(18,h*z*.9));
+  const fragment=t.k==='bud'&&t.craft.torn;if(fragment&&(Math.abs(x-a)>Math.max(14,w*z*.8)||Math.abs(y-b)>Math.max(12,h*z*.75)))continue;
+  const d=fragment?Math.hypot(x-a,y-b)/Math.max(17,Math.min(w*z,21)):Math.max(Math.abs(x-a)/Math.max(20,w*z),Math.abs(y-b)/Math.max(18,h*z*.9));
   if(d<=dist){dist=d;best=t}
  }
  return best
@@ -3219,7 +3235,7 @@ function freeDraw(){
     const parts=[{...t.craft,tipId:t.tipId},...(t.craft.extras||[])];parts.splice(d.grabTip-1,1);
     s.craft={...t.craft,...parts[0],tipPlaced:!!parts.length,extras:parts.slice(1)};if(parts.length)s.tipId=parts[0].tipId
    }
-   g.save();oval(x+u*2,y+6*u,w*u,.62*r*u,'#130b0655');
+   g.save();const shadow=t.k==='bud'&&t.craft.torn?cl(Math.cbrt(t.units),.26,1):1;oval(x+u*2,y+6*u*shadow,w*u*shadow,.62*r*u*shadow,'#130b0655');
    if(active){
     g.beginPath();g.ellipse(x,y,u*(w+6),u*(r+6),0,0,TAU);g.strokeStyle='#defaa8';g.lineWidth=1.6;g.setLineDash([5,4]);g.stroke();g.setLineDash([]);
     if(t.k==='tip'&&!t.craft.tip&&!d?.moved&&!arranging){
@@ -3248,8 +3264,8 @@ function freeDraw(){
     const px=cl(d.x,52,W-52),py=Math.max(45,d.y-66),v=portion(d);
     box(px-51,py-17,102,30,12,'#0b231cf0');label('つまむ '+Math.max(1,Math.round(v/t.units*100))+'%',px,py+2,13,'#ffedbe');
     box(px-43,py+6,86*(v/t.units),3,1,'#b1ec79');if(!d.moved&&v<t.units)draw()
-   }else if((t.units>1&&t.k!=='paper')||(['bud','pile','mill'].includes(t.k)&&t.units&&t.units!==1)){
-    g.fillStyle='#fff6ce';g.font='bold 13px system-ui';g.textAlign='center';g.fillText('×'+t.units,x,y+r*u+11)
+   }else if(active&&['pile','mill'].includes(t.k)&&t.units>=1.1){
+    label('×'+t.units.toLocaleString('ja',{maximumFractionDigits:1}),x,y+r*u+11,11,'#fff6ce')
    }
    g.restore()
   }finally{s=old}
@@ -3265,7 +3281,7 @@ function freeUI(){
  const label={bud:'手元アップ',bag:t?.open?'バッズを出す':jar?'瓶を開ける':'袋を開ける',book:t?.open?'紙を1枚出す':'ケースを開く',supply:'1枚出す',tip:t?.craft.tip?'広げる':'丸める',paper:t?.step?'再開':t?.units&&t?.craft.tipPlaced?'手元で巻く':t?.craft.tipPlaced?'クラッチを外す':'',mill:t?.units?'中身を出す':''}[k];
  $('commit').hidden=!label||arranging;$('commit').textContent=label||'';
  $('flipPaper').hidden=k!=='paper'||!!t?.step||arranging;$('flipPaper').textContent=t?.reverse?'通常に戻す':'裏巻き';
- const tips={bag:(s.mix?.nick||BUDS[s.budId].name)+' ・ '+(jar?'瓶':'袋')+'を再タップ',book:t?.units?'紙に重ねて移す':'再タップで紙を出す／中身をすくう',supply:'もう1度タップで取り出す',tip:t?.craft.tip?'紙へドラッグ':'左右に小刻みで折る／長く払って巻く',bud:'もう1度タップで手元アップ／重ねてまとめる',paper:t?.units?amountLabel(t.units)+' ・ '+(t.step?'再開':t.craft.tipPlaced?'2本指でまとめる／再タップで手元へ':'クラッチも置ける'):'空き場所をタップで移動',pile:'長押しで量を選び、そのままドラッグ',mill:t?.flipped?'タップで落とす／2本指で元に戻す':t?.units?'縁を回す／2本指で上下に払うと裏返す':'素材を重ねる'};
+ const tips={bag:(s.mix?.nick||BUDS[s.budId].name)+' ・ '+(jar?'瓶':'袋')+'を再タップ',book:t?.units?'紙に重ねて移す':'再タップで紙を出す／中身をすくう',supply:'もう1度タップで取り出す',tip:t?.craft.tip?'紙へドラッグ':'左右に小刻みで折る／長く払って巻く',bud:'タップで手元アップ／重ねてまとめる',paper:t?.units?amountLabel(t.units)+' ・ '+(t.step?'再開':t.craft.tipPlaced?'2本指でまとめる／再タップで手元へ':'クラッチも置ける'):'空き場所をタップで移動',pile:'長押しで量を選び、そのままドラッグ',mill:t?.flipped?'タップで落とす／2本指で元に戻す':t?.units?'縁を回す／2本指で上下に払うと裏返す':'素材を重ねる'};
  if(!arranging)$('hint').textContent=showGuide?(k==='paper'&&(setName(t.craft)||(!t.units&&!t.craft.tipPlaced&&!t.step?'紙を重ねて連結 ・ クラッチも追加OK':''))||t&&batchName(t.craft)||tips[k]||'好きな道具をタップ・ドラッグで移動'):'';
  draw()
 }
@@ -3403,7 +3419,7 @@ $('center').onclick=()=>{
 const macro=(()=>{
  const el=document.createElement('section');
  el.id='budMacro';el.hidden=true;el.setAttribute('aria-label','机の手元アップ');
- el.innerHTML='<div class="macroView"><div class="macroTop"><strong></strong><button type="button" aria-label="手元アップを閉じる">×</button></div><div class="macroStage"><canvas class="macro3" width="456" height="456"></canvas><canvas class="macro2" width="320" height="320" hidden></canvas></div><small class="macroHint" aria-live="polite"></small></div><div class="macroDrop" hidden></div>';
+ el.innerHTML='<div class="macroView"><div class="macroTop"><strong></strong><button type="button" aria-label="手元アップを閉じる">×</button></div><div class="macroStage"><canvas class="macro3" width="456" height="456"></canvas><canvas class="macro2" width="320" height="320" hidden></canvas></div><div class="macroPair" hidden><button type="button" data-half="left">左</button><button type="button" data-half="right">右</button></div><small class="macroHint" aria-live="polite"></small></div><div class="macroDrop" hidden></div>';
  document.body.append(el);
  const style=document.createElement('style');style.textContent=`
  #budMacro{position:fixed;inset:0;z-index:22;background:linear-gradient(#080e0acd,#080e0a29 62%,transparent);touch-action:none;user-select:none;overscroll-behavior:contain}
@@ -3411,13 +3427,16 @@ const macro=(()=>{
  #budMacro .macroView{position:absolute;top:max(72px,calc(env(safe-area-inset-top) + 48px));left:50%;transform:translateX(-50%);width:min(calc(100% - 24px),450px,65dvh);border:1px solid #62724c;border-radius:20px;padding:0 12px 10px;background:radial-gradient(ellipse at 40% 34%,#404c35,#121e17 65%,#0b1410);box-shadow:0 16px 52px #0009;color:#f6ead2}
  #budMacro .macroTop{display:flex;justify-content:space-between;align-items:center;min-height:48px;gap:8px}
  #budMacro .macroTop button{font:700 22px system-ui;width:44px;min-width:44px;height:44px;padding:0;color:#f6ead2;background:#2c3927;border:0;border-radius:13px}
- #budMacro .macroStage{position:relative;aspect-ratio:1;width:min(100%,42dvh);margin:auto;touch-action:none}
+ #budMacro .macroStage{position:relative;aspect-ratio:1;width:min(100%,42dvh);margin:auto;touch-action:none;overflow:visible}
  #budMacro canvas{display:block;width:100%;height:100%;filter:drop-shadow(0 14px 20px #080d08b0)}
+ #budMacro .macroPair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 4px 8px}
+ #budMacro .macroPair button{min-height:44px;color:#e9ebce;background:#1e2b20;border:1px solid #5d6e50;border-radius:11px;font-weight:700}
+ #budMacro .macroPair button[aria-pressed=true]{background:#d1df9a;color:#182013;border-color:#e3eabf}
  #budMacro .macroHint{display:block;min-height:30px;line-height:1.4;color:#d8e3bf;text-align:center}
  #budMacro .macroDrop{position:fixed;pointer-events:none;transform:translate(-50%,-50%);width:54px;height:54px;background-size:contain;background-repeat:no-repeat;filter:drop-shadow(0 8px 5px #151004a0)}
  `;document.head.append(style);
- const panel=el.querySelector('.macroView'), stage=el.querySelector('.macroStage'),c3=el.querySelector('.macro3'),c2=el.querySelector('.macro2'),drop=el.querySelector('.macroDrop'),hint=el.querySelector('.macroHint');
- const pointers=new Map();let held=0,other=0,web,attempted=false,raf=0,yaw=.43,pitch=-.14,pair=null,placing=null,lift=0;
+ const panel=el.querySelector('.macroView'), stage=el.querySelector('.macroStage'),c3=el.querySelector('.macro3'),c2=el.querySelector('.macro2'),drop=el.querySelector('.macroDrop'),hint=el.querySelector('.macroHint'),choices=el.querySelector('.macroPair'),[leftChoice,rightChoice]=choices.querySelectorAll('button');
+ const pointers=new Map();let held=0,other=0,web,attempted=false,raf=0,yaw=.43,pitch=-.14,pair=null,placing=null,lift=0,selected=0;
  const live=id=>bench().items.find(t=>t.id===id), side=t=>t?.craft?.breakSide||0;
  function profile(t){
   const q=BUDS[t.budId],special=kkVariants.get(q.name);
@@ -3429,13 +3448,15 @@ const macro=(()=>{
   const a=live(held),b=live(other);if(!a)return close();
   const name=a.mix?.nick||BUDS[a.budId].name;
   el.querySelector('strong').textContent=name;
-  hint.textContent=b?'片側をつまんで机やトレーへ ・ 残った片側も分けられる':'1本指で回す ・ 2本指を左右に開いて分ける';
+  choices.hidden=!b;
+  if(b){leftChoice.setAttribute('aria-pressed',String(selected===a.id));rightChoice.setAttribute('aria-pressed',String(selected===b.id))}
+  hint.textContent=b?'2本指で開くと選んだ側を再分割 ・ 下へドラッグで置く':'1本指で回す ・ 2本指を左右に開いて分ける';
   const parts=b?[a,b]:[a], level=parts.length===1?1.02:.85;
   if(web){
    // Both specimens are drawn in one GPU context; only an input or resize requests a frame.
    web.draw(yaw,pitch,level,parts.map((t,i)=>({profile:profile(t),id:t.budId,side:side(t),local:t.craft.breakTier||0,
     scale:(b?Math.pow(t.units/(a.units+b.units),.18):1)*(1+.035*lift),
-    x:b?(i===0?-.47:.47):0,y:b?(i===0?.05:-.08):0})));
+    x:b?(i===0?-.52:.52):0,y:b?(selected===t.id?.06:-.04):0})));
   }else{
    const g=c2.getContext('2d');g.clearRect(0,0,320,320);
    parts.forEach((t,i)=>{const x=b?(i===0?91:231):160,y=b?(i===0?149:176):158,r=b?82:144;
@@ -3444,46 +3465,47 @@ const macro=(()=>{
  }
  function queue(){if(!raf&&!el.hidden)raf=requestAnimationFrame(paint)}
  function close(){
-  if(el.hidden)return;el.hidden=true;drop.hidden=true;panel.style.opacity='';pointers.clear();pair=placing=null;held=other=0;
+  if(el.hidden)return;el.hidden=true;drop.hidden=true;panel.style.opacity='';pointers.clear();pair=placing=null;held=other=selected=0;
   if(raf)cancelAnimationFrame(raf);raf=0;lift=0;
  }
  function open(t){
   if(!t||t.k!=='bud'||!freeDesk())return;
-  held=t.id;other=0;pair=placing=null;lift=0;yaw=.43;pitch=-.14;el.hidden=false;
+  held=selected=t.id;other=0;pair=placing=null;lift=0;yaw=.43;pitch=-.14;el.hidden=false;
   if(!attempted){attempted=true;try{web=createSpecimen3D(c3)}catch{}}
   c3.hidden=!web;c2.hidden=!!web;queue()
  }
  c3.addEventListener('webglcontextlost',e=>{e.preventDefault();web=null;c3.hidden=true;c2.hidden=false;queue()});
  c3.addEventListener('webglcontextrestored',()=>{try{web=createSpecimen3D(c3)}catch{}c3.hidden=!web;c2.hidden=!!web;queue()});
- el.querySelector('button').onclick=close;
+ el.querySelector('.macroTop button').onclick=close;
+ leftChoice.onclick=()=>{selected=held;queue()};rightChoice.onclick=()=>{selected=other;queue()};
  const at=(e)=>({x:e.clientX,y:e.clientY});
  function target(x){
   const b=stage.getBoundingClientRect();
   return other&&x>b.left+b.width/2?other:held
  }
- function tear(id,frac){
+ function tear(id){
   const t=live(id);if(!t||t.units<=1/8192)return false;
-  const prior=JSON.parse(JSON.stringify(s.bench)),before=t.units,qty=cl(Math.round(before*8192*frac),1,before*8192-1)/8192;
+  const prior=JSON.parse(JSON.stringify(s.bench)),before=t.units,qty=cl(Math.floor(before*4096),1,before*8192-1)/8192;
   const spot=freeSpot(t);splitLoose(t,qty,spot);
   const cut=chosen();if(!cut)return false;
   const depth=Math.min(40,(t.craft.breakTier||0)+1);
   t.craft.breakSide=-1;cut.craft.breakSide=1;t.craft.breakTier=cut.craft.breakTier=depth;
   bench().hand=t.id;
   if(!valid(s)||!save()){s.bench=prior;ui();hint.textContent='保存できなかったので分けていません';return false}
-  held=t.id;other=cut.id;yaw=.78;pitch=-.42;ui();queue();return true
+  held=selected=t.id;other=cut.id;yaw=0;pitch=-.10;ui();queue();return true
  }
  el.onpointerdown=e=>{
   if(e.target.closest('button'))return;
-  if(e.target!==c2&&e.target!==c3){if(!panel.contains(e.target)&&!pointers.size)close();return}
+  if(!pointers.size&&!stage.contains(e.target)){if(!panel.contains(e.target))close();return}
   if(pointers.size>=2)return;
   e.preventDefault();stage.setPointerCapture(e.pointerId);
-  const p=at(e);p.id=e.pointerId;p.start={...p};p.part=target(p.x);pointers.set(p.id,p);
+  const p=at(e);p.id=e.pointerId;p.start={...p};p.part=target(p.x);p.paired=false;pointers.set(p.id,p);
   if(pointers.size===2){
    if(placing){drop.hidden=true;panel.style.opacity='';placing=null}
    const [a,b]=[...pointers.values()].sort((l,r)=>l.x-r.x);
-   const mid=(a.x+b.x)/2,box=stage.getBoundingClientRect(),chosenId=target(mid);
-   pair={left:a,right:b,l:a.x,r:b.x,ly:a.y,ry:b.y,id:chosenId,done:false,
-    frac:cl(.5+(mid-box.left-box.width*(other?(chosenId===held?.26:.74):.5))/box.width,.30,.70)};
+   a.paired=b.paired=true;
+   const id=a.part===b.part?a.part:(selected||held);
+   pair={left:a,right:b,l:a.x,r:b.x,ly:a.y,ry:b.y,id,done:false};
   }
  };
  stage.onpointermove=e=>{
@@ -3493,11 +3515,12 @@ const macro=(()=>{
    if(pair.done)return;
    const {left:l,right:r}=pair,L=pair.l-l.x,R=r.x-pair.r,D=Math.max(Math.abs(l.y-pair.ly),Math.abs(r.y-pair.ry));
    lift=cl((L+R)/60,0,1);
-   if(L>=7&&R>=7&&L+R>=Math.max(33,stage.clientWidth*.145)&&D<(L+R)*.68){
-    pair.done=true;lift=0;if(!tear(pair.id,pair.frac))hint.textContent='これ以上は細かく分けられません';
+   if(L>=-5&&R>=-5&&L+R>=Math.max(20,stage.clientWidth*.073)&&D<(L+R)*.94){
+    pair.done=true;lift=0;if(!tear(pair.id))hint.textContent='これ以上は細かく分けられません';
    }
    queue();return
   }
+  if(p.paired)return;
   if(!placing&&other&&p.y>stage.getBoundingClientRect().bottom-10&&p.y-p.start.y>26){
    placing=p.part;const t=live(placing);
    if(t){drop.style.backgroundImage='url('+loupe(t.budId,t.mix).toDataURL()+')';drop.hidden=false;panel.style.opacity='.14'}
@@ -3507,13 +3530,14 @@ const macro=(()=>{
  };
  const end=(e,commit)=>{
   if(!pointers.has(e.pointerId))return;
-  pointers.delete(e.pointerId);
+  const p=pointers.get(e.pointerId);pointers.delete(e.pointerId);
+  if(commit&&!p.paired&&!placing&&other&&Math.hypot(p.x-p.start.x,p.y-p.start.y)<7){selected=p.part;queue()}
   if(placing){
    const t=live(placing);
    if(commit&&t&&surfaceAt(e.clientX,e.clientY)){
     const before=t.pos,hand=bench().hand,next=placing===held?other:held;
     t.pos=dropAt(e.clientX,e.clientY);bench().hand=next;
-    if(valid(s)&&save()){held=next;other=0;ui();if(!held)close()}
+    if(valid(s)&&save()){held=selected=next;other=0;ui();if(!held)close()}
     else{t.pos=before;bench().hand=hand;ui()}
    }
    placing=null;drop.hidden=true;panel.style.opacity='';queue()
@@ -3625,6 +3649,7 @@ c.onpointerup=e=>{
   }
  }else if(a){
   if(!arranging&&a.k==='mill'&&a.flipped&&dumpMill(a))return;
+  if(!arranging&&!d.pick&&a.k==='bud'){b.hand=a.id;benchSave();return macro.open(a)}
   if(!arranging&&!d.pick&&combineLoose(prev,a,x,y))return benchSave();
   if(!arranging&&!d.pick&&a===prev&&['book','supply','bag','paper','bud'].includes(a.k))return freeTake(a);
   b.hand=a.id;
