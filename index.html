@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v72paper2"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v73pack"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -1156,7 +1156,7 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  }else if(k==='tip'){
   const map=P;P=(x,z,h)=>map(x*propMM.tip[1]/26,z*(f().tip?1:propMM.tip[0]/84),h)
  }else if(k==='book'){
-  const map=P,q=bookScale(s.king);P=(x,z,h)=>map(x*q,z*.62,h*.8)
+  const map=P,q=bookScale(s.king);P=(x,z,h)=>map(x*q,z*(s.king?1.05:.86),h*.8)
  }else if(k==='paper'){
   const map=P,S=sheetSize(f()),L=Math.min(S.length,s.king?1.56:1.86);
   P=(x,z,h)=>map(x*L*paperScale(s.king),z*S.width,h)
@@ -1244,11 +1244,24 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  P=(a,b,h=0)=>origin.map((o,i)=>o+a*(ex[i]-o)+b*(ez[i]-o)+h*(eh[i]-o));
  
  const paper=PAPERS[s.paperId];
- // The booklet is a thin card box: page block on the front edge, spine at
- // the back, sheets interleaved and pulled from the slot under the flap.
- face([P(-49,21,0),P(49,21,0),P(49,21,5),P(-49,21,5)],'#4a3a28');
- for(let i=0;i<6;i++)line([...P(-48,21,.7+i*.75),...P(48,21,.7+i*.75)],i%2?'#b89a6e':'#d9c49c',m*.55);
- face([P(49,-21,0),P(49,21,0),P(49,21,5),P(49,-21,5)],'#3a2d1f');
+ // Package structure: card cover folded at the front spine (z=+21), flap
+ // folded over the top third, sheets folded in half and interleaved inside,
+ // next sheet peeking from the slot at the back edge (z=-21). The paper
+ // block shows only at the two short ends.
+ for(const e of [-49,49]){
+  face([P(e,-21,0),P(e,21,0),P(e,21,5),P(e,-21,5)],'#6b5638');
+  for(let i=0;i<6;i++)line([...P(e,-19,.7+i*.75),...P(e,19,.7+i*.75)],i%2?'#b89a6e':'#e2d0a8',m*.55);
+  line([...P(e,-21,5),...P(e,21,5)],'#2e2114',m*.8)
+ }
+ face([P(-49,21,0),P(49,21,0),P(49,21,5),P(-49,21,5)],'#54432c');
+ for(let i=0;i<3;i++)line([...P(-49,21,1.2+i*1.5),...P(49,21,1.2+i*1.5)],i?'#00000030':'#ffe9c455',m*.7);
+ if(st!==6){
+  for(let i=0;i<4;i++){
+   const z0=-21-1.6*i,z1=-21-1.6*(i+1),h0=4.2+i*i*.55,h1=4.2+(i+1)*(i+1)*.55;
+   face([P(-44,z0,h0),P(44,z0,h0),P(44,z1,h1),P(-44,z1,h1)],
+    'hsla('+paper.hue+','+paper.sat+'%,'+(60+paper.value*.5-i*3)+'%,.96)','#a98b6555')
+  }
+ }
  if(st===6){
   const q=progress*55,tone='hsla('+paper.hue+','+paper.sat+'%,'+(60+paper.value*.5)+'%,.94)';
   for(let i=0;i<9;i++){
@@ -1259,8 +1272,12 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
   for(let j=-3;j<=3;j++)line([...P(j*13,-18-q*.8,6.5),...P(j*13+16,0,3)],'#8a6a3d2e',m*.6);
  }
  decal('book',P(-49,-21,5),P(49,-21,5),P(-49,21,5));
- line([...P(-49,-16,5.1),...P(49,-16,5.1)],'#00000038',m*.8);
- line([...P(-49,-13,5.1),...P(49,-13,5.1)],'#fff3d455',m*.6);
+ // flap over the top third, its free edge casting a shadow line
+ face([P(-49,-21,5.5),P(49,-21,5.5),P(49,-7,5.9),P(-49,-7,5.9)],'#ffffff14');
+ line([...P(-49,-7,5.9),...P(49,-7,5.9)],'#00000055',m*1.1);
+ line([...P(-49,-6.2,5.2),...P(49,-6.2,5.2)],'#fff3d440',m*.6);
+ line([...P(-49,-20.4,5.6),...P(49,-20.4,5.6)],'#1c1208aa',m*1.2);
+ line([...P(-49,19.6,5.1),...P(49,19.6,5.1)],'#00000030',m*.8);
  if(scoop||st===8||motion?.step===8){
   const a=(a,b,h)=>P(-(44+a),b,h);
   face([a(-15,-17,5),a(8,-17,0),a(8,17,0),a(-15,17,5)],'#d0bb88','#f5ddb0');
@@ -2314,7 +2331,7 @@ c.onpointerdown=e=>{
  // Prioritize the actual foreground shape, not the whole forgiving gesture halo.
  const under=hit(x,y), planted=s.step===2&&s.held==='mill';
  const paperHit=propMM.paper[+s.king]/2*Math.min(sheetSize(f()).length,s.king?1.56:1.86);
- const [rx,ry]=({mill:[Math.max(34,29/u),Math.max(34,29/u)],tip:f().tip?[25,25]:[55,30],book:[propMM.book[+s.king]*.67,27],paper:[Math.max(32,paperHit*(s.bench?.direct?1.18:1.4)+9),Math.max(25,33*sheetSize(f()).width)],bud:[24,24],tray:[67,60],bag:[47,54]})[s.held]||[1,1];
+ const [rx,ry]=({mill:[Math.max(34,29/u),Math.max(34,29/u)],tip:f().tip?[25,25]:[55,30],book:[propMM.book[+s.king]*.67,32],paper:[Math.max(32,paperHit*(s.bench?.direct?1.18:1.4)+9),Math.max(25,33*sheetSize(f()).width)],bud:[24,24],tray:[67,60],bag:[47,54]})[s.held]||[1,1];
  const solid=s.held==='mill'?(dx/rx)**2+(dy/ry)**2<=1:s.step===14&&s.held==='paper'?Math.abs(dx)<=37&&dy>=-140&&dy<=47:Math.abs(dx)<=rx&&Math.abs(dy)<=ry;
  const onGrip=!arranging&&!!s.held&&(planted?under==='mill':solid);
  const id=onGrip?'':under;
@@ -3253,7 +3270,7 @@ function bench(){
 const chosen=()=>bench().items.find(t=>t.id===bench().hand);
 function dimensions(t){
  const q=sheetSize(t.craft);
- return {paper:[propMM.paper[+t.king]/2*Math.min(q.length,t.king?1.56:1.86),t.step>=12?13*q.bulk:23*q.width],tip:[t.craft.tip?12:30,11],supply:[30,12],mill:[31,32],bud:t.units>1||t.craft.torn?[19,14]:[13,12],pile:[30,19],book:[propMM.book[+t.king]/2,14],bag:[40,45]}[t.k]
+ return {paper:[propMM.paper[+t.king]/2*Math.min(q.length,t.king?1.56:1.86),t.step>=12?13*q.bulk:23*q.width],tip:[t.craft.tip?12:30,11],supply:[30,12],mill:[31,32],bud:t.units>1||t.craft.torn?[19,14]:[13,12],pile:[30,19],book:[propMM.book[+t.king]/2,22],bag:[40,45]}[t.k]
 }
 // Unproject the actual finger-up coordinate onto the paper's local plane.
 // Keep this inverse in sync with tool('paper'), including King and desk perspective.
@@ -3383,9 +3400,9 @@ function freeDraw(){
     }
    }else tool(k,x,y,u,0,s.held?null:at);
    if(t.k==='book'&&t.open&&!t.units){
-    const P=basis(x,y,u,.09,0,0,at),j=propMM.book[+t.king]*.46,paper=PAPERS[t.paperId];
+    const P=basis(x,y,u,.09,0,0,at),j=propMM.book[+t.king]*.44,paper=PAPERS[t.paperId];
     for(let i=0;i<9;i++){
-     const z0=-11-25*i/9,z1=-11-25*(i+1)/9;
+     const z0=-20-19*i/9,z1=-20-19*(i+1)/9;
      const h0=4+Math.sin(i/9*PI)*5+(i/9)**2*9,h1=4+Math.sin((i+1)/9*PI)*5+((i+1)/9)**2*9;
      face([P(-j,z0,h0),P(j,z0,h0),P(j,z1,h1),P(-j,z1,h1)],
       i===8?'hsla(34,60%,46%,.96)':'hsla('+paper.hue+','+paper.sat+'%,'+(62+paper.value*.5)+'%,.93)','#a98b6555')
