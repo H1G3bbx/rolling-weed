@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v75pack3"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v76pack4"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -1255,18 +1255,18 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  }
  face([P(-49,21,0),P(49,21,0),P(49,21,5),P(-49,21,5)],'#54432c');
  for(let i=0;i<3;i++)line([...P(-49,21,1.2+i*1.5),...P(49,21,1.2+i*1.5)],i?'#00000030':'#ffe9c455',m*.7);
- const open=s.bookOpen||st===6;
+ const open=!!s.bookOpen||!s.bench;
  if(open){
   // Bifold cover opened like a book: the cover panel stands up behind the
   // tray, printed inside face toward the user, hinged at the back edge.
-  const top=42,lean=-7;
+  const top=47,lean=-8;
   face([P(-49,-21,4),P(49,-21,4),P(49,-21+lean,top),P(-49,-21+lean,top)],paper.bg,'#00000066');
   face([P(-49,-21,4),P(49,-21,4),P(49,-21+lean*.35,17),P(-49,-21+lean*.35,17)],'#00000026');
   const at=(x,h)=>P(x,-21+lean*(h-4)/(top-4),h);
-  const [bx,by]=at(0,33);label(paper.brand,bx,by,15*m,paper.ink);
+  const [bx,by]=at(0,37);label(paper.brand,bx,by,17*m,paper.ink);
   for(let i=0;i<4;i++){
-   const h=27-i*4.2,w=34-i*3;
-   line([...at(-w,h),...at(w,h)],paper.ink+'88',m*1.5)
+   const h=30-i*4.4,w=32-i*4;
+   line([...at(-w,h),...at(w,h)],paper.ink+'55',m*.8)
   }
   const [tx,ty]=at(0,9);label(paper.edition,tx,ty,7*m,paper.ink);
   line([...P(-49,-21,4.2),...P(49,-21,4.2)],'#140c04',m*1.2)
@@ -1284,7 +1284,7 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  if(open){
   // dispensing slot across the top face; interleaving presents the next
   // sheet's folded half standing up out of it
-  line([...P(-45,-13,5.2),...P(45,-13,5.2)],'#140c04cc',m*1.6);
+  line([...P(-45,-13,5.2),...P(45,-13,5.2)],'#140c04aa',m*.9);
   if(st!==6)for(let i=0;i<7;i++){
    const t0=i/7,t1=(i+1)/7;
    const z0=-13+27*t0,z1=-13+27*t1;
