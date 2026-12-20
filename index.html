@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v73pack"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v74pack2"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -1255,28 +1255,42 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  }
  face([P(-49,21,0),P(49,21,0),P(49,21,5),P(-49,21,5)],'#54432c');
  for(let i=0;i<3;i++)line([...P(-49,21,1.2+i*1.5),...P(49,21,1.2+i*1.5)],i?'#00000030':'#ffe9c455',m*.7);
- if(st!==6){
-  for(let i=0;i<4;i++){
-   const z0=-21-1.6*i,z1=-21-1.6*(i+1),h0=4.2+i*i*.55,h1=4.2+(i+1)*(i+1)*.55;
-   face([P(-44,z0,h0),P(44,z0,h0),P(44,z1,h1),P(-44,z1,h1)],
-    'hsla('+paper.hue+','+paper.sat+'%,'+(60+paper.value*.5-i*3)+'%,.96)','#a98b6555')
+ const open=s.bookOpen||st===6;
+ if(open){
+  // flap folded back behind the pack, plain kraft underside
+  for(let i=0;i<5;i++){
+   const z0=-21-3*i,z1=-21-3*(i+1),h0=4.5-i*1.05,h1=4.5-(i+1)*1.05;
+   face([P(-49,z0,h0),P(49,z0,h0),P(49,z1,h1),P(-49,z1,h1)],'hsl(33,38%,'+(58-i*4)+'%)','#7a5c34')
   }
+  line([...P(-49,-21,4.6),...P(49,-21,4.6)],'#3a2a16',m*.9)
  }
  if(st===6){
-  const q=progress*55,tone='hsla('+paper.hue+','+paper.sat+'%,'+(60+paper.value*.5)+'%,.94)';
-  for(let i=0;i<9;i++){
-   const z0=3-(24+q)*i/9,z1=3-(24+q)*(i+1)/9;
-   const h0=2+Math.sin(i/9*PI)*5.5+(i/9)*(i/9)*9,h1=2+Math.sin((i+1)/9*PI)*5.5+((i+1)/9)**2*9;
-   face([P(-41,z0,h0),P(41,z0,h0),P(41,z1,h1),P(-41,z1,h1)],i===8?'hsla(34,60%,46%,.95)':tone,'#a98b6555')
+  const q=progress,tone='hsla('+paper.hue+','+paper.sat+'%,'+(60+paper.value*.5)+'%,.95)';
+  for(let i=0;i<12;i++){
+   const t0=i/12,t1=(i+1)/12;
+   const z0=-14-16*q*t0*t0,z1=-14-16*q*t1*t1;
+   const h0=5+(9+34*q)*Math.sin(t0*PI*.62),h1=5+(9+34*q)*Math.sin(t1*PI*.62);
+   face([P(-44,z0,h0),P(44,z0,h0),P(44,z1,h1),P(-44,z1,h1)],i===11?'hsla(34,60%,46%,.95)':tone,'#a98b6555')
   }
-  for(let j=-3;j<=3;j++)line([...P(j*13,-18-q*.8,6.5),...P(j*13+16,0,3)],'#8a6a3d2e',m*.6);
  }
  decal('book',P(-49,-21,5),P(49,-21,5),P(-49,21,5));
- // flap over the top third, its free edge casting a shadow line
- face([P(-49,-21,5.5),P(49,-21,5.5),P(49,-7,5.9),P(-49,-7,5.9)],'#ffffff14');
- line([...P(-49,-7,5.9),...P(49,-7,5.9)],'#00000055',m*1.1);
- line([...P(-49,-6.2,5.2),...P(49,-6.2,5.2)],'#fff3d440',m*.6);
- line([...P(-49,-20.4,5.6),...P(49,-20.4,5.6)],'#1c1208aa',m*1.2);
+ if(open){
+  // dispensing slot across the top face; interleaving presents the next
+  // sheet's folded half standing up out of it
+  line([...P(-45,-14,5.2),...P(45,-14,5.2)],'#140c04cc',m*1.6);
+  if(st!==6)for(let i=0;i<6;i++){
+   const t0=i/6,t1=(i+1)/6;
+   const z0=-14-4.5*t0*t0,z1=-14-4.5*t1*t1;
+   const h0=5+9.5*Math.sin(t0*PI*.6),h1=5+9.5*Math.sin(t1*PI*.6);
+   face([P(-44,z0,h0),P(44,z0,h0),P(44,z1,h1),P(-44,z1,h1)],
+    i===5?'hsla(34,60%,46%,.96)':'hsla('+paper.hue+','+paper.sat+'%,'+(62+paper.value*.5-i*2)+'%,.95)','#a98b6555')
+  }
+ }else{
+  // flap folded over the top third, covering the slot
+  face([P(-49,-21,5.5),P(49,-21,5.5),P(49,-7,5.9),P(-49,-7,5.9)],'#ffffff14');
+  line([...P(-49,-7,5.9),...P(49,-7,5.9)],'#00000055',m*1.1);
+  line([...P(-49,-6.2,5.2),...P(49,-6.2,5.2)],'#fff3d440',m*.6)
+ }
  line([...P(-49,19.6,5.1),...P(49,19.6,5.1)],'#00000030',m*.8);
  if(scoop||st===8||motion?.step===8){
   const a=(a,b,h)=>P(-(44+a),b,h);
@@ -3372,7 +3386,7 @@ function freeDraw(){
   try{
    let st=t.k==='book'?t.units?8:6:t.k==='bag'?+!!t.open:t.k==='mill'?t.units?3:2:t.k==='paper'?t.step||(t.units?9:7):t.k==='pile'?5:0;
    const live=['bag','supply','book'].includes(t.k);
-   s={...s,step:st,p:t.p,looseMass:t===pinch?part:t.units,held:t.k==='mill'&&t.units?'mill':'',craft:t.craft,paperReverse:t.reverse,grinderAngle:t.angle,millFlipped:t.k==='mill'&&t.flipped,...(live?(t.k==='bag'&&b.source?b.source:{}):{...picks(t),king:t.king,mix:t.mix})};
+   s={...s,step:st,p:t.p,looseMass:t===pinch?part:t.units,held:t.k==='mill'&&t.units?'mill':'',craft:t.craft,paperReverse:t.reverse,bookOpen:!!t.open,grinderAngle:t.angle,millFlipped:t.k==='mill'&&t.flipped,...(live?(t.k==='bag'&&b.source?b.source:{}):{...picks(t),king:t.king,mix:t.mix})};
    if(preview&&t===pinch){s.held='';s.step=k==='tray'?5:0;s.budId=preview.budId;s.mix=preview.mix;s.craft=preview.craft}
    if(t.k==='book'&&t.units){s.budId=t.budId;s.mix=t.mix}
    if(d?.grabTip&&d.obj===t&&d.moved){
@@ -3399,17 +3413,6 @@ function freeDraw(){
      else g.drawImage(loupe(l.id,l.mix),x+cs(a)*d-r,y+sn(a)*d*.77-r,r*2,r*2)
     }
    }else tool(k,x,y,u,0,s.held?null:at);
-   if(t.k==='book'&&t.open&&!t.units){
-    const P=basis(x,y,u,.09,0,0,at),j=propMM.book[+t.king]*.44,paper=PAPERS[t.paperId];
-    for(let i=0;i<9;i++){
-     const z0=-20-19*i/9,z1=-20-19*(i+1)/9;
-     const h0=4+Math.sin(i/9*PI)*5+(i/9)**2*9,h1=4+Math.sin((i+1)/9*PI)*5+((i+1)/9)**2*9;
-     face([P(-j,z0,h0),P(j,z0,h0),P(j,z1,h1),P(-j,z1,h1)],
-      i===8?'hsla(34,60%,46%,.96)':'hsla('+paper.hue+','+paper.sat+'%,'+(62+paper.value*.5)+'%,.93)','#a98b6555')
-    }
-    for(let q=-3;q<=3;q++)line([...P(q*j/3.4,-33,8.6),...P(q*j/3.4+13,-13,5)],'#8a6a3d2e',u*.6);
-    line([...P(-j,-23.5,6.8),...P(j,-23.5,6.8)],'#7a5c3426',u*.7);
-   }
    if(acceptsFill(t)&&t.units)fillMeter(t,x,y+r*u+11);
    if(d?.obj===t&&d.pick){
     const px=cl(d.x,52,W-52),py=Math.max(45,d.y-66),v=portion(d);
