@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v66split"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v67real"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -1484,7 +1484,10 @@ function createSpecimen3D(canvas){
   vec3 N=normalize(n),L=normalize(vec3(-.57,.72,.66));
   float light=max(.0,dot(N,L)),rim=pow(max(0.,1.-abs(N.z)),2.8);
   if(kind>1.5){float d=length(gl_PointCoord-.5);
-   if(d>.49)discard;float a=(1.-smoothstep(.18,.48,d))*.81;gl_FragColor=vec4(col*(.56+.49*light)+rim*.08,a);return;}
+   if(d>.49)discard;vec3 H=normalize(L+vec3(0.,0.,1.));
+   float glint=pow(max(0.,dot(N,H)),26.)*1.15+pow(max(0.,dot(N,H)),6.)*.22;
+   float a=(1.-smoothstep(.18,.48,d))*.88;
+   gl_FragColor=vec4(col*(.50+.44*light)+vec3(1.,.97,.86)*glint*(1.-d*1.4)+rim*.06,a);return;}
   if(kind<-.5){float cut=grain(p*vec3(26.,72.,26.)+5.);gl_FragColor=vec4(col*(.47+.46*light)*mix(.64,1.22,smoothstep(.22,.78,cut)),1.);return;}
   if(kind>.5){gl_FragColor=vec4(col*(.52+.48*light)+vec3(.07,.038,.008),1.);return;}
   float fold=grain(p*17.+vec3(4.,9.,2.));
@@ -1495,7 +1498,7 @@ function createSpecimen3D(canvas){
   float pocket=mix(.63,1.10,smoothstep(.22,.71,grainCoarse));
   vec3 base=col*pocket*(.60+.49*light+rim*.08);
   vec3 frost=mix(vec3(.56,.565,.475),vec3(.92,.92,.81),.78*light+.22*rim);
-  base=mix(base,frost,dust*.88);
+  base=mix(base,frost,dust*.42);
   gl_FragColor=vec4(clamp(base,0.,1.),1.);
  }`;
  function compile(kind,src){
@@ -1518,21 +1521,24 @@ function createSpecimen3D(canvas){
   const [dark,mid,tip,leaf,hair,frost]=profile.colors.map(rgb),raw=[],dust=[];
   let s=918173+id*3217;
   const rnd=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296),mix3=(a,b,t)=>a.map((x,j)=>mix(x,b[j],t));
-  let inner=false;
+  let inner=false;const amberRatio=.07+.30*(((id*37)%10)/10),amberHead=rgb('#d99a4e');
   function add(dst,p,n,c,m){dst.push(...p,...n,...c,m)}
   function bract(o,r,up,tint,detail,code){
    const A=norm(up),U=norm(cross(A,Math.abs(A[1])>.88?[1,0,0]:[0,1,0])),B=cross(U,A);
    const quads=detail===2?11:detail?8:6,seg=detail===2?9:detail?7:5,v=[];
    for(let i=0;i<=seg;i++){
     const p=PI*i/seg,cp=cs(p),snP=sn(p),narrow=.88-.34*cp;
+    const prof=Math.pow(Math.max(snP,0),.70)*(1.10-.45*(cp*.5+.5));
     for(let j=0;j<quads;j++){
      const a=TAU*j/quads,ca=cs(a),sa=sn(a);
      const bump=1+(.16*sn(3*a+p*3+code)+.14*cs(5*a-p*6+code)+.07*sn(9*a+6*p+code))*snP;
-     const curl=.25*cp*cp+.11*sn(p*2+code),axis=[snP*ca*narrow,cp,snP*sa*narrow];
+     const keel=1+.20*Math.pow(Math.max(0,-sa),3)*snP,pinch=1-.16*ca*ca*snP;
+     const curl=.25*cp*cp+.11*sn(p*2+code),flare=-.34*Math.pow(Math.max(0,cp),2.5);
+     const axis=[prof*ca*narrow*keel*pinch,cp,prof*sa*narrow*.80*keel+flare];
      const P=o.map((x,k)=>x+(bump*axis[0]+curl)*r[0]*U[k]+bump*axis[1]*r[1]*A[k]+bump*axis[2]*r[2]*B[k]);
      const N=norm(P.map((x,k)=>axis[0]/r[0]*U[k]+axis[1]/r[1]*A[k]+axis[2]/r[2]*B[k]));
      const shade=cl(.63+.26*cp+.12*sn(a+p*4+code)+.10*rnd(),.12,1);
-     v.push([P,N,mix3(dark,tint,shade)]);
+     v.push([P,N,mix3(dark,tint,shade),cp]);
     }
    }
    for(let i=1;i<seg;i++)for(let j=0;j<quads;j++){
@@ -1541,30 +1547,50 @@ function createSpecimen3D(canvas){
     let nn=norm(cross(dp,da));
     if(dot(nn,N)<0)nn=nn.map(x=>-x);
     v[k][1]=norm(mix3(N,nn,.68));
-    if(rnd()<(inner?.025:detail===2?.27:.12)){
+    const site=.30+1.15*Math.max(0,v[k][3]);
+    if(rnd()<(inner?.013:detail===2?.38:.18)*site){
      const D=P.map((x,k)=>x+N[k]*(.001+rnd()*.004));
-     add(dust,D,[N[0],N[1],2*rnd()-1],mix3(frost,C,rnd()*.44),2);
+     add(dust,D,[N[0],N[1],2*rnd()-1],rnd()<amberRatio?mix3(amberHead,frost,.30):mix3(frost,C,rnd()*.44),2);
     }
    }
    for(let i=0;i<seg;i++)for(let j=0;j<quads;j++){
     const a=i*quads+j,b=i*quads+(j+1)%quads,c=a+quads,d=b+quads;
-    for(const k of [a,c,b,b,c,d])add(raw,...v[k],inner?-1:0)
+    for(const k of [a,c,b,b,c,d])add(raw,v[k][0],v[k][1],v[k][2],inner?-1:0)
    }
   }
   function filament(o,axis,r,length,phase,color){
    const T=norm(axis),U=norm(cross(T,Math.abs(T[1])>.9?[1,0,0]:[0,1,0])),B=cross(T,U);
-   const v=[],steps=7,K=4;
+   const v=[],steps=5,K=3;
+   const baseCol=color.map(x=>x*.55),tipCol=color.map(x=>Math.min(1,x*1.25+.06));
    for(let i=0;i<=steps;i++){
-    const t=i/steps,a=phase+t*2.7,rr=r*(1-.80*t);
-    const center=o.map((x,j)=>x+T[j]*length*(.60*t+.32*sn(t*2.82))+U[j]*length*.34*(cs(a)-cs(phase))*t+B[j]*length*.34*(sn(a)-sn(phase))*t);
+    const t=i/steps,a=phase+t*1.4,rr=r*(1-.80*t);
+    const kink=.13*sn(t*15.7+phase*3.1)*t,kink2=.10*cs(t*11.3+phase*1.7)*t;
+    const center=o.map((x,j)=>x+T[j]*length*(.60*t+.32*sn(t*2.82))+U[j]*length*(.15*(cs(a)-cs(phase))*t+kink)+B[j]*length*(.15*(sn(a)-sn(phase))*t+kink2));
     for(let j=0;j<K;j++){
      const a=TAU*j/K,N=U.map((x,k)=>x*cs(a)+B[k]*sn(a));
-     v.push([center.map((x,k)=>x+rr*N[k]),N,color])
+     v.push([center.map((x,k)=>x+rr*N[k]),N,mix3(baseCol,tipCol,t)])
     }
    }
    for(let i=0;i<steps;i++)for(let j=0;j<K;j++){
     const x=i*K+j,y=i*K+(j+1)%K,z=x+K,w=y+K;
     for(const k of [x,z,y,y,z,w])add(raw,...v[k],1)
+   }
+  }
+  function sugarLeaf(o,dir,length,width,color){
+   const T=norm(dir),U=norm(cross(T,Math.abs(T[1])>.9?[1,0,0]:[0,1,0])),B=cross(T,U);
+   const seg=7,rows=[];
+   for(let i=0;i<=seg;i++){
+    const t=i/seg,tooth=i%2?.72:1,cut=i===seg?.46:1;
+    const w=width*Math.sin(PI*(.16+.72*t))*tooth*cut;
+    const spine=o.map((x,j)=>x+T[j]*length*t+B[j]*length*.16*t*t);
+    const vein=color.map(x=>x*.62);
+    rows.push([spine.map((x,j)=>x-U[j]*w),spine,spine.map((x,j)=>x+U[j]*w)]);
+    if(i>0&&rnd()<.75)for(const e of [0,2])add(dust,rows[i][e].map((x,j)=>x+B[j]*.004),[B[0],B[1],2*rnd()-1],rnd()<amberRatio?mix3(amberHead,frost,.3):frost,2);
+    rows[i]=rows[i].map((pt,k)=>[pt,B,k===1?vein:color]);
+   }
+   for(let i=0;i<seg;i++)for(let k=0;k<2;k++){
+    const a=rows[i][k],b=rows[i][k+1],c=rows[i+1][k],d=rows[i+1][k+1];
+    for(const v of [a,c,b,b,c,d])add(raw,v[0],v[1],v[2],0);
    }
   }
   // Woody nub, broad lower lobes, and two small shoulders near the tip.
@@ -1578,7 +1604,7 @@ function createSpecimen3D(canvas){
     const angle=(j/N)*TAU+i*2.399+(rnd()-.5)*.56,ca=cs(angle),sa=sn(angle);
     const bulge=1+.19*sn(angle*3+H*8+idPhase)+.15*cs(angle*2-H*7)+.11*sn(i*1.6+angle);
     const z=rad*bulge*(.49+rnd()*.37),o=[z*ca+.10*sn(H*5.4+idPhase),ny+(rnd()-.48)*.16,z*sa*(.84+.2*packed)];
-    const mult=cl(.47+rnd()*.54+.17*sn(angle*2.7+H*10)+purple*(H-.35)*.55,0,1);
+    const outward=cl(z/Math.max(rad,.001),0,1),mult=cl(.47+rnd()*.54+.17*sn(angle*2.7+H*10)+purple*(H-.35)*.55*outward*outward,0,1);
     const tint=mix3(mid,tip,mult),rr=Math.max(.052,rad*(.25+.25*rnd())*bulge),up=[ca*(.27+rnd()*.49),.58+rnd()*.42,sa*(.27+rnd()*.49)];
     bract(o,[rr*(.78+rnd()*.23),rr*(1.05+.36*packed+rnd()*.21),rr*(.66+rnd()*.22)],up,tint,2,rnd()*TAU);
     for(let k=0;k<4;k++){
@@ -1586,16 +1612,25 @@ function createSpecimen3D(canvas){
      const p=[o[0]+c*rr*(.60+rnd()*.49),o[1]+(rnd()-.43)*rr*1.42,o[2]+s*rr*(.59+rnd()*.48)];
      bract(p,[r*.72,r*(1.15+rnd()*.66),r*.61],[c*(.34+rnd()*.64),.60+rnd()*.39,s*(.35+rnd()*.65)],mix3(tint,rnd()<.25?leaf:tip,.14+rnd()*.53),k===0?1:0,rnd()*TAU);
      if(rnd()<.72){
-      const col=mix3(hair,rnd()<.38?amber:copper,.20+rnd()*.70);
-      filament([p[0]+c*r*.79,p[1]+r*.32,p[2]+s*r*.79],[c*.44,.30+rnd()*.34,s*.44],.0034+rnd()*.0022,.053+rr*(.23+tuft*.51+rnd()*.25),rnd()*TAU,col);
+      const col=mix3(hair,rnd()<.38?amber:copper,.20+rnd()*.70),flen=.053+rr*(.23+tuft*.51+rnd()*.25);
+      for(const off of[-.20,.20]){
+       const aa=a+off,cc=cs(aa),ss=sn(aa);
+       filament([p[0]+cc*r*.79,p[1]+r*.32,p[2]+ss*r*.79],[cc*.44,.30+rnd()*.34,ss*.44],.0034+rnd()*.0022,flen*(.85+rnd()*.3),rnd()*TAU,col);
+      }
      }
     }
-    if((i+j)%4===0)bract([o[0]+ca*rr*.97,o[1]-rr*.36,o[2]+sa*rr*.97],[rr*(.22+rnd()*.15),rr*(.85+rnd()*.51),rr*.085],[ca*.61,.70,sa*.51],mix3(leaf,tip,rnd()*.28),0,rnd()*TAU);
+    if((i+j)%4===0)sugarLeaf([o[0]+ca*rr*.72,o[1]-rr*.30,o[2]+sa*rr*.72],[ca*.85,.42+rnd()*.3,sa*.85],rr*(1.35+rnd()*.7),rr*.42,mix3(leaf,tip,rnd()*.28));
    }
+  }
+  const stemLeft=profile.stems===undefined?3:profile.stems;
+  for(let i=0;i<stemLeft;i++){
+   const a=idPhase+i*2.399+.7,ca=cs(a),sa=sn(a),yy=(-.42+i*.30)*height;
+   const rr2=width*.62;
+   filament([rr2*ca*.55,yy,rr2*sa*.55],[ca*.92,-.18+i*.16,sa*.92],.0115,.20+((id+i*7)%5)*.018,i*1.93,rgb('#b49b6d'));
   }
   if(side){
    // Break through alternating clusters. Keep the outer rind and sculpt the recessed face separately.
-   const plane=(y,z)=>.081*sn(y*13+z*5)+.040*cs(y*28-z*9)+.035*z;
+   const plane=(y,z)=>.10*sn(y*9+z*4)+.07*sn(y*23-z*11)+.045*Math.sign(sn(y*31+z*17))+.035*z;
    for(const dst of [raw,dust]){
     let n=0;
     const stride=dst===raw?30:10;
@@ -1607,7 +1642,7 @@ function createSpecimen3D(canvas){
     dst.length=n;
    }
    inner=true;
-   const straw=rgb('#c7b084'),fiber=rgb('#d1c197'),heart=mix3(mid,rgb('#b5b984'),.59);
+   const straw=rgb('#c7b084'),fiber=rgb('#d1c197'),heart=mix3(mid,rgb('#c9cf9a'),.68);
    for(let i=0;i<10;i++){
     const y=(i/9*1.37-.70)*height,df=width*(.38+.30*sn((i+.8)/11*PI));
     for(let j=0;j<6;j++){
@@ -1632,7 +1667,7 @@ function createSpecimen3D(canvas){
   return [new Float32Array(raw),new Float32Array(dust)]
  }
  function use(profile,id,side=0,tier=0){
-  const key=JSON.stringify([id,side,tier,profile.colors]);
+  const key=JSON.stringify([id,side,tier,profile.colors,profile.stems]);
   if(active===key)return;
   if(!meshCache.has(key)){
    if(meshCache.size>=4){
@@ -3419,7 +3454,7 @@ $('center').onclick=()=>{
 const macro=(()=>{
  const el=document.createElement('section');
  el.id='budMacro';el.hidden=true;el.setAttribute('aria-label','机の手元アップ');
- el.innerHTML='<div class="macroView"><div class="macroTop"><strong></strong><button type="button" aria-label="手元アップを閉じる">×</button></div><div class="macroStage"><canvas class="macro3" width="456" height="456"></canvas><canvas class="macro2" width="320" height="320" hidden></canvas></div><div class="macroPair" hidden><button type="button" data-half="left">左</button><button type="button" data-half="right">右</button></div><small class="macroHint" aria-live="polite"></small></div><div class="macroDrop" hidden></div>';
+ el.innerHTML='<div class="macroView"><div class="macroTop"><strong></strong><button type="button" aria-label="手元アップを閉じる">×</button></div><div class="macroStage"><canvas class="macro3" width="456" height="456"></canvas><canvas class="macro2" width="320" height="320" hidden></canvas><canvas class="macroStrands" width="456" height="456" style="position:absolute;inset:0;pointer-events:none"></canvas></div><div class="macroPair" hidden><button type="button" data-half="left">左</button><button type="button" data-half="right">右</button></div><div class="macroPair" id="macroStemRow"><button type="button" id="macroStem">ミニ枝を除く</button></div><small class="macroHint" aria-live="polite"></small></div><div class="macroDrop" hidden></div>';
  document.body.append(el);
  const style=document.createElement('style');style.textContent=`
  #budMacro{position:fixed;inset:0;z-index:22;background:linear-gradient(#080e0acd,#080e0a29 62%,transparent);touch-action:none;user-select:none;overscroll-behavior:contain}
@@ -3432,16 +3467,17 @@ const macro=(()=>{
  #budMacro .macroPair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 4px 8px}
  #budMacro .macroPair button{min-height:44px;color:#e9ebce;background:#1e2b20;border:1px solid #5d6e50;border-radius:11px;font-weight:700}
  #budMacro .macroPair button[aria-pressed=true]{background:#d1df9a;color:#182013;border-color:#e3eabf}
+ #budMacro #macroStemRow{grid-template-columns:1fr;margin-top:8px}
  #budMacro .macroHint{display:block;min-height:30px;line-height:1.4;color:#d8e3bf;text-align:center}
  #budMacro .macroDrop{position:fixed;pointer-events:none;transform:translate(-50%,-50%);width:54px;height:54px;background-size:contain;background-repeat:no-repeat;filter:drop-shadow(0 8px 5px #151004a0)}
  `;document.head.append(style);
  const panel=el.querySelector('.macroView'), stage=el.querySelector('.macroStage'),c3=el.querySelector('.macro3'),c2=el.querySelector('.macro2'),drop=el.querySelector('.macroDrop'),hint=el.querySelector('.macroHint'),choices=el.querySelector('.macroPair'),[leftChoice,rightChoice]=choices.querySelectorAll('button');
- const pointers=new Map();let held=0,other=0,web,attempted=false,raf=0,yaw=.43,pitch=-.14,pair=null,placing=null,lift=0,selected=0;
+ const pointers=new Map();let held=0,other=0,web,attempted=false,raf=0,yaw=.43,pitch=-.14,pair=null,placing=null,lift=0,selected=0,stemMsg='';
  const live=id=>bench().items.find(t=>t.id===id), side=t=>t?.craft?.breakSide||0;
  function profile(t){
   const q=BUDS[t.budId],special=kkVariants.get(q.name);
   const colors=(special?.colors||q.colors).slice();if(t.mix?.mutated)colors[2]='#8c79a6';
-  return {colors,shape:special?.shape||[.50+.15*seed(t.budId+71),.87+.18*seed(t.budId+28),.50+.46*seed(t.budId+3),.27*seed(t.budId+9),.32+.50*seed(t.budId+91)]}
+  return {colors,stems:t.craft.stemLeft===undefined?3:t.craft.stemLeft,shape:special?.shape||[.50+.15*seed(t.budId+71),.87+.18*seed(t.budId+28),.50+.46*seed(t.budId+3),.27*seed(t.budId+9),.32+.50*seed(t.budId+91)]}
  }
  function paint(){
   raf=0;if(el.hidden)return;
@@ -3450,27 +3486,51 @@ const macro=(()=>{
   el.querySelector('strong').textContent=name;
   choices.hidden=!b;
   if(b){leftChoice.setAttribute('aria-pressed',String(selected===a.id));rightChoice.setAttribute('aria-pressed',String(selected===b.id))}
-  hint.textContent=b?'2本指で開くと選んだ側を再分割 ・ 下へドラッグで置く':'1本指で回す ・ 2本指を左右に開いて分ける';
-  const parts=b?[a,b]:[a], level=parts.length===1?1.02:.85;
+  hint.textContent=stemMsg||(b?'2本指で開くと選んだ側を再分割 ・ 下へドラッグで置く':'1本指で回す ・ 2本指を左右に開いて分ける');
+  const stemBtn=el.querySelector('#macroStem'),stemRow=el.querySelector('#macroStemRow');
+  const stemsNow=a.craft.stemLeft===undefined?3:a.craft.stemLeft;
+  stemRow.hidden=!!b;stemBtn.disabled=stemsNow<=0;
+  stemBtn.textContent=stemsNow>0?'ミニ枝を除く（残り'+stemsNow+'）':'ミニ枝は除去済み';
+  const splitting=!b&&lift>.02;
+  const parts=b?[a,b]:[a], level=b?.85:splitting?1.02-.14*lift:1.02;
   if(web){
    // Both specimens are drawn in one GPU context; only an input or resize requests a frame.
-   web.draw(yaw,pitch,level,parts.map((t,i)=>({profile:profile(t),id:t.budId,side:side(t),local:t.craft.breakTier||0,
-    scale:(b?Math.pow(t.units/(a.units+b.units),.18):1)*(1+.035*lift),
-    x:b?(i===0?-.52:.52):0,y:b?(selected===t.id?.06:-.04):0})));
+   if(splitting){
+    web.draw(yaw,pitch,level,[-1,1].map(sd=>({profile:profile(a),id:a.budId,side:sd,local:(a.craft.breakTier||0)+1,
+     scale:.94,x:sd*(.05+lift*.85),y:0})));
+   }else{
+    web.draw(yaw,pitch,level,parts.map((t,i)=>({profile:profile(t),id:t.budId,side:side(t),local:t.craft.breakTier||0,
+     scale:(b?Math.pow(t.units/(a.units+b.units),.18):1)*(1+.035*lift),
+     x:b?(i===0?-.52:.52):0,y:b?(selected===t.id?.06:-.04):0})));
+   }
   }else{
    const g=c2.getContext('2d');g.clearRect(0,0,320,320);
    parts.forEach((t,i)=>{const x=b?(i===0?91:231):160,y=b?(i===0?149:176):158,r=b?82:144;
     g.save();g.translate(x,y);g.rotate(yaw*.42+(side(t)*.48));g.scale(.79+.21*Math.abs(cs(yaw)),.9+.1*cs(pitch));const img=loupe(t.budId,t.mix);if(side(t))g.drawImage(img,0,img.height*(side(t)>0?.10:.41),img.width,img.height*.53,-r,-r*.55,r*2,r*1.15);else g.drawImage(img,-r,-r,r*2,r*2);g.restore()});
   }
  }
- function queue(){if(!raf&&!el.hidden)raf=requestAnimationFrame(paint)}
+ function drawStrands(){
+  const cv=el.querySelector('.macroStrands');if(!cv)return;
+  const g=cv.getContext('2d');g.clearRect(0,0,456,456);
+  if(other||lift<=.02||!web)return;
+  const cx=228,spread=(.05+lift*.85)*228*.71*1.02;
+  g.lineCap='round';
+  for(let i=0;i<9;i++){
+   const yy=150+i*20+((i*37)%13),sag=10+lift*26+((i*53)%17);
+   g.strokeStyle='rgba(232,220,170,'+(.55-lift*.75)+')';
+   g.lineWidth=Math.max(.6,2.6-lift*4.4-(i%3)*.5);
+   g.beginPath();g.moveTo(cx-spread*.72,yy);
+   g.quadraticCurveTo(cx,yy+sag,cx+spread*.72,yy+((i*29)%11)-5);g.stroke();
+  }
+ }
+ function queue(){if(!raf&&!el.hidden)raf=requestAnimationFrame(()=>{paint();drawStrands()})}
  function close(){
   if(el.hidden)return;el.hidden=true;drop.hidden=true;panel.style.opacity='';pointers.clear();pair=placing=null;held=other=selected=0;
   if(raf)cancelAnimationFrame(raf);raf=0;lift=0;
  }
  function open(t){
   if(!t||t.k!=='bud'||!freeDesk())return;
-  held=selected=t.id;other=0;pair=placing=null;lift=0;yaw=.43;pitch=-.14;el.hidden=false;
+  held=selected=t.id;other=0;pair=placing=null;lift=0;stemMsg='';yaw=.43;pitch=-.14;el.hidden=false;
   if(!attempted){attempted=true;try{web=createSpecimen3D(c3)}catch{}}
   c3.hidden=!web;c2.hidden=!!web;queue()
  }
@@ -3478,6 +3538,15 @@ const macro=(()=>{
  c3.addEventListener('webglcontextrestored',()=>{try{web=createSpecimen3D(c3)}catch{}c3.hidden=!web;c2.hidden=!!web;queue()});
  el.querySelector('.macroTop button').onclick=close;
  leftChoice.onclick=()=>{selected=held;queue()};rightChoice.onclick=()=>{selected=other;queue()};
+ el.querySelector('#macroStem').onclick=()=>{
+  const t=live(held);if(!t||other)return;
+  const now=t.craft.stemLeft===undefined?3:t.craft.stemLeft;if(now<=0)return;
+  const prior=JSON.parse(JSON.stringify(s.bench));
+  t.craft.stemLeft=now-1;yaw+=.07;pitch=cl(pitch-.03,-1.44,1.44);
+  if(!valid(s)||!save()){s.bench=prior;stemMsg='保存できなかったので除去していません';queue();return}
+  stemMsg=now-1>0?'ミニ枝を除いた（残り'+(now-1)+'）':'ミニ枝を全部除いた';
+  ui();queue();
+ };
  const at=(e)=>({x:e.clientX,y:e.clientY});
  function target(x){
   const b=stage.getBoundingClientRect();
@@ -3490,6 +3559,8 @@ const macro=(()=>{
   const cut=chosen();if(!cut)return false;
   const depth=Math.min(40,(t.craft.breakTier||0)+1);
   t.craft.breakSide=-1;cut.craft.breakSide=1;t.craft.breakTier=cut.craft.breakTier=depth;
+  const stemsAll=t.craft.stemLeft===undefined?3:t.craft.stemLeft;
+  t.craft.stemLeft=Math.ceil(stemsAll/2);cut.craft.stemLeft=Math.floor(stemsAll/2);
   bench().hand=t.id;
   if(!valid(s)||!save()){s.bench=prior;ui();hint.textContent='保存できなかったので分けていません';return false}
   held=selected=t.id;other=cut.id;yaw=0;pitch=-.10;ui();queue();return true
