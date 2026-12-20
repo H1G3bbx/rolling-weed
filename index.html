@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v78pack5"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v79pack6"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -1274,16 +1274,16 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  if(open){
   // Bifold cover opened like a book: the cover panel stands up behind the
   // tray, printed inside face toward the user, hinged at the back edge.
-  const top=58,lean=-9;
+  const top=44,lean=-7;
   face([P(-49,-21,4),P(49,-21,4),P(49,-21+lean,top),P(-49,-21+lean,top)],paper.bg,'#00000066');
   face([P(-49,-21,4),P(49,-21,4),P(49,-21+lean*.35,17),P(-49,-21+lean*.35,17)],'#00000026');
   const at=(x,h)=>P(x,-21+lean*(h-4)/(top-4),h);
-  const [bx,by]=at(0,46);label(paper.brand,bx,by,11*m,paper.ink);
+  const [bx,by]=at(0,35);label(paper.brand,bx,by,10*m,paper.ink);
   for(let i=0;i<4;i++){
-   const h=38-i*5,w=32-i*4;
+   const h=29-i*4,w=32-i*4;
    line([...at(-w,h),...at(w,h)],paper.ink+'55',m*.8)
   }
-  const [tx,ty]=at(0,12);label(paper.edition,tx,ty,5.5*m,paper.ink);
+  const [tx,ty]=at(0,10);label(paper.edition,tx,ty,5*m,paper.ink);
   line([...P(-49,-21,4.2),...P(49,-21,4.2)],'#140c04',m*1.2)
  }
  if(open){
@@ -1303,9 +1303,9 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
    }
   }else for(let i=0;i<7;i++){
    const t0=i/7,t1=(i+1)/7;
-   const z0=-13+27*t0,z1=-13+27*t1;
+   const z0=-16+35*t0,z1=-16+35*t1;
    const h0=5.4+Math.sin(t0*PI)*2.6+t0*t0*2.2,h1=5.4+Math.sin(t1*PI)*2.6+t1*t1*2.2;
-   face([P(-44,z0,h0),P(44,z0,h0),P(44,z1,h1),P(-44,z1,h1)],
+   face([P(-46,z0,h0),P(46,z0,h0),P(46,z1,h1),P(-46,z1,h1)],
     i===6?'hsla(34,60%,46%,.96)':'hsla('+paper.hue+','+paper.sat+'%,'+(62+paper.value*.5-i*1.6)+'%,.95)','#a98b6555')
   }
  }else{
@@ -1316,6 +1316,7 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
   line([...P(-49,-6.2,5.2),...P(49,-6.2,5.2)],'#fff3d440',m*.6)
  }
  line([...P(-49,19.6,5.1),...P(49,19.6,5.1)],'#00000030',m*.8);
+ const [fx,fy]=P(0,21,2.4);label('32 LEAVES',fx,fy,4.2*m,'#e8d5aa99');
  if(scoop||st===8||motion?.step===8){
   const a=(a,b,h)=>P(-(44+a),b,h);
   face([a(-15,-17,5),a(8,-17,0),a(8,17,0),a(-15,17,5)],'#d0bb88','#f5ddb0');
