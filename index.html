@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v68tidy"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v69zoom"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -547,7 +547,7 @@ function normalize(x){x={stock:[],paperReverse:false,trim:0,...x,...picks(x),kin
 function fresh(coins=0,no=0){return {v:3,stock:[],layoutRev:1,deskRev:2,coins,no,paperId:0,tipId:0,budId:0,king:false,step:0,held:'',pos:JSON.parse(JSON.stringify(layout)),pan:[0,0],p:0,quality:[0,0,0],last:0,paperReverse:false,trim:0,grinderAngle:0,jointAngle:0,craft:craft()}}
 let arranging=false,fine=false,selected="",s=fresh(),W,H,u,X,Y,drag=null,shake=0,timer,disabled=false;
 const zoomStops=[1,1.35,1.8,2.35],zoomMax=zoomStops.at(-1);
-let zoomFactor=1,baseU,zoomPan=null;
+let zoomFactor=1,baseU,zoomPan=null,zoomAnim=0;
 const viewPan=()=>zoomPan||s.pan;
 function moveDesk(dx,dy){
  const [x,y]=viewPan();
@@ -558,8 +558,12 @@ function zoomWorld(x,y){
  const p=viewPan();return [(x-X)/u-p[0],(y-Y)/u-p[1]]
 }
 function setDeskZoom(next,world,sx,sy){
+ cancelAnimationFrame(zoomAnim);
  zoomFactor=cl(next,1,zoomMax);u=baseU*zoomFactor;
- zoomPan=zoomFactor>1?[cl((sx-X)/u-world[0],-260,260),cl((sy-Y)/u-world[1],-320,220)]:null;
+ const pan=[cl((sx-X)/u-world[0],-260,260),cl((sy-Y)/u-world[1],-320,220)];
+ // Returning to 1x keeps the current view instead of snapping back to
+ // the pan from before zooming in.
+ if(zoomFactor>1)zoomPan=pan;else{s.pan=[cl(pan[0],-116,116),cl(pan[1],-94,94)];zoomPan=null}
  $('deskZoomOut').disabled=$('deskZoomReset').disabled=zoomFactor<=1;
  $('deskZoomIn').disabled=zoomFactor>=zoomMax;
  $('deskZoomReset').textContent=Number(zoomFactor.toFixed(2))+'×';
@@ -571,9 +575,28 @@ function deskZoomTo(direction){
  const focus=freeDesk()&&chosen()?project(...chosen().pos):s.held?grip():null;
  const seen=focus&&focus[0]>0&&focus[0]<W&&focus[1]>60&&focus[1]<H-48;
  const foot=document.querySelector('#room footer')?.getBoundingClientRect().top||H-72;
- const sy=cl((105+foot)*.5,H*.44,H*.63),world=zoomWorld(...(seen?focus:[X,sy]));
+ const sy=cl((105+foot)*.5,H*.44,H*.63);
+ // Zooming out keeps looking at the same place; only zooming in recentres
+ // on the chosen item. The change animates instead of jumping.
+ const world=zoomWorld(...(direction>0&&seen?focus:[X,sy]));
  if(drag)cancel();
- setDeskZoom(next,world,X,sy)
+ cancelAnimationFrame(zoomAnim);
+ const fromZ=zoomFactor,fromPan=viewPan().slice(),toU=baseU*next;
+ let toPan=[cl(-world[0],-260,260),cl((sy-Y)/toU-world[1],-320,220)];
+ if(next<=1)toPan=[cl(toPan[0],-116,116),cl(toPan[1],-94,94)];
+ const t0=performance.now(),dur=280;
+ const step=now=>{
+  const q=cl((now-t0)/dur,0,1),e=1-Math.pow(1-q,3);
+  zoomFactor=fromZ+(next-fromZ)*e;u=baseU*zoomFactor;
+  const pan=[fromPan[0]+(toPan[0]-fromPan[0])*e,fromPan[1]+(toPan[1]-fromPan[1])*e];
+  if(q<1||next>1)zoomPan=pan;else{s.pan=pan;zoomPan=null}
+  $('deskZoomOut').disabled=$('deskZoomReset').disabled=zoomFactor<=1.001;
+  $('deskZoomIn').disabled=zoomFactor>=zoomMax;
+  $('deskZoomReset').textContent=Number(zoomFactor.toFixed(2))+'×';
+  draw();window.syncAshAnchor?.();
+  if(q<1)zoomAnim=requestAnimationFrame(step)
+ };
+ zoomAnim=requestAnimationFrame(step)
 }
 function valid(v){let n=(x,a,b)=>Number.isFinite(x)&&a<=x&&x<=b,integer=(x,a,b)=>Number.isSafeInteger(x)&&n(x,a,b),pair=(x,a,b)=>Array.isArray(x)&&x.length===2&&n(x[0],-a,a)&&n(x[1],-b,b);
  return v?.v===3&&(v.ashPos==null||pair(v.ashPos,1800,720)&&v.ashPos[1]>=-228)&&validBench(v.bench)&&(v.palmShare==null||v.palmShare.pass==='waiting'&&validStock([v.palmShare.item])&&v.palmShare.shared&&integer(v.palmShare.at,0,Number.MAX_SAFE_INTEGER)&&n(v.palmShare.shared.burn,0,300000)&&n(v.palmShare.shared.ashAt,0,v.palmShare.shared.burn))&&validStock(v.stock)&&(v.personal==null||validStock([v.personal.item])&&integer(v.personal.at,0,Number.MAX_SAFE_INTEGER))&&(v.ashRest===undefined||Array.isArray(v.ashRest)&&v.ashRest.length<=1000&&v.ashRest.every(q=>q&&validStock([q.item])&&integer(q.at,0,Number.MAX_SAFE_INTEGER)))&&(v.paperReverse===undefined||typeof v.paperReverse==='boolean')&&(v.trim===undefined||n(v.trim,0,1))&&(v.grinderAngle===undefined||n(v.grinderAngle,-PI,PI))&&(v.jointAngle===undefined||n(v.jointAngle,-PI,PI))&&validCraft(v.craft)&&integer(v.coins,0,9e15)&&integer(v.no,0,1e9)&&integer(v.step,0,count)&&(!v.held&&v.held===''||keys.includes(v.held))&&keys.every(k=>Array.isArray(v.pos?.[k])&&v.pos[k].length===2&&n(v.pos[k][0],-1800,1800)&&n(v.pos[k][1],-228,720))&&pair(v.pan,116,94)&&n(v.p,0,3)&&Array.isArray(v.quality)&&v.quality.length===3&&v.quality.every(x=>n(x,0,100))&&integer(v.last,0,500)}
