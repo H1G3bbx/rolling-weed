@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v76pack4"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v77grind"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -1035,7 +1035,8 @@ function fluff(P,fill,press=0,level=0,core=0){
   const x=(seed(j+6)-.5)*2*half,a=(seed(j+91)-.5)*1.8,r=ridge(x),z=a*rad*r;
   const h=1.8+(1-Math.abs(a))*rise*r*(.83+seed(j+61)*.23);
   const w=(.75+seed(j+45)*1.08)*(1.16-.46*grain()),v=w*(.63+seed(j+33)*.6);
-  face([P(x-w,z-v*.3,h),P(x-w*.2,z-v,h+.5),P(x+w*.8,z-v*.2,h+.3),P(x+w*.5,z+v,h),P(x-w*.3,z+v*.74,h+.1)],BUDS[s.budId].colors[j%6]);
+  const pk=seed(j+37),ci=pk<.4?0:pk<.7?2:pk<.86?1:pk<.94?3:pk<.982?4:5;
+  face([P(x-w,z-v*.3,h),P(x-w*.2,z-v,h+.5),P(x+w*.8,z-v*.2,h+.3),P(x+w*.5,z+v,h),P(x-w*.3,z+v*.74,h+.1)],BUDS[s.budId].colors[ci]);
  }
 }
 let rollVisual=0,flipAnim=0;
@@ -1054,15 +1055,20 @@ function particles(){
  if(particles.cache?.grade===grade&&particles.cache.bud===s.budId&&particles.cache.lots===f().lots)return particles.cache.items;
  const items=Array.from({length:n},(_,i)=>{
   const theta=i*2.4+.22*seed(i+51),r=Math.sqrt((i+.5)/n)*(.80+.2*seed(i+33)),size=(1.6+seed(i+45)*2.5)*(1-.5*grade);
-  return {x:r*cs(theta),z:r*sn(theta),y:seed(i+71)*1.5+3*(1-r),size,
-   col:BUDS[f().lots?.[i%f().lots.length]?.id??s.budId].colors[i%6],slant:seed(i+61)-.5}
+  const cols=BUDS[f().lots?.[i%f().lots.length]?.id??s.budId].colors,pick=seed(i+37);
+  const ci=pick<.4?0:pick<.7?2:pick<.86?1:pick<.94?3:pick<.982?4:5;
+  return {x:r*cs(theta),z:r*sn(theta),y:seed(i+71)*1.5+3*(1-r),size:size*(ci>3?.55:1),
+   col:cols[ci],slant:seed(i+61)-.5}
  });
  particles.cache={grade,items,bud:s.budId,lots:f().lots};return items
 }
 function fleck(P,q,x,z,h){
- const r=q.size,v=q.slant*r;
- face([P(x-r,z+v,h),P(x+v,z+r*.72,h+.4),P(x+r,z-v,h),P(x-v,z-.66*r,h+r*.65)],q.col);
- face([P(x-r,z+v,h),P(x,z,h+r*.55),P(x-v,z-.66*r,h+r*.65)],'#ffeba353')
+ const r=q.size*.82,v=q.slant*r,a=q.slant*6.28;
+ const pt=(t,k,hh)=>P(x+cs(a+t)*r*k,z+sn(a+t)*r*k*.72,hh);
+ face([pt(0,1,h),pt(1.25,.78,h+.25),pt(2.5,1.05,h),pt(3.8,.7,h+.2),pt(5.1,.92,h)],q.col);
+ face([pt(0,1,h),pt(2.5,1.05,h),pt(3.8,.7,h+.2)],'#00000038');
+ face([pt(1.25,.78,h+.25),pt(2.5,.45,h+r*.5),pt(3.8,.7,h+.2)],'#fff3d433');
+ const [dx,dy]=P(x+v*.4,z,h+r*.55);oval(dx,dy,Math.max(.5,r*.16),Math.max(.35,r*.1),'#f5ecd0aa')
 }
 function visibleRaw(c){
  if(Number.isFinite(c.rawFresh)&&Number.isFinite(c.rawAt))return cl(c.rawFresh,0,1)*cl(1-(c.grind-c.rawAt)/.96,0,1);
@@ -1231,6 +1237,15 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  if(s.looseMass!=null&&visibleRaw(f())>.015){millContents(P);return}
  let items=particles(),time=motion?.step===4?(lastDraw-motion.time)/530:1;
  const scoop=st===7?(drag?.scoop?.amount||0):st>=8?(f().scooped??.54):0;
+ const heap=cl(Math.sqrt(s.looseMass??1),.25,1.65)*(1-scoop*.7);
+ if(heap>.2){
+  const cols=BUDS[s.budId].colors;
+  for(let i=0;i<5;i++){
+   const rr=heap*(1-i*.17),pts=[];
+   for(let j=0;j<14;j++){const t=j/14*TAU;pts.push(P(cs(t)*29*rr*(.86+seed(j+i*7)*.24),sn(t)*17*rr*(.86+seed(j+i*7+3)*.24),.6+i*1.15))}
+   face(pts,i<2?cols[2]:cols[0])
+  }
+ }
  items.forEach((q,i)=>{
   const p=(time-.28-.25*seed(i))/.29;
   if((motion?.step===4&&p<1)||seed(i+923)<scoop)return;
