@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v67real"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v68tidy"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -3133,6 +3133,28 @@ function splitLoose(t,n,pos){
  if(t.k==='bud'){t.craft.torn=piece.craft.torn=true;rwFx.snap()}
  b.items.push(piece);b.hand=piece.id
 }
+// Torn fragments of the same strain gather into one pile instead of
+// scattering across the desk. keepId stays separate (the half still in hand).
+function consolidateBuds(keepId=0){
+ const b=bench(),groups=new Map();
+ for(const t of b.items){
+  if(t.k!=='bud'||!t.craft.torn||t.id===keepId||!t.units)continue;
+  const key=t.budId+'|'+JSON.stringify(t.mix||null);
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(t)
+ }
+ let merged=0;
+ for(const g of groups.values()){
+  if(g.length<2)continue;
+  g.sort((a,b2)=>b2.units-a.units);
+  const target=g[0],stems=g.reduce((sum,t)=>sum+(t.craft.stemLeft||0),0),hadStems=g.some(t=>t.craft.stemLeft!==undefined);
+  for(const t of g.slice(1)){shiftLots(t,target,t.units);b.items=b.items.filter(x=>x!==t);merged++}
+  if(hadStems)target.craft.stemLeft=Math.min(3,stems);
+  if(!keepId){delete target.craft.torn;delete target.craft.breakSide;delete target.craft.breakTier}
+  if(b.hand&&!b.items.some(x=>x.id===b.hand))b.hand=target.id
+ }
+ return merged
+}
 function validBench(b){
  if(b===undefined)return true;
  if(!b||!Array.isArray(b.items)||!Number.isSafeInteger(b.seq)||b.seq<4||!Number.isSafeInteger(b.hand)||!Array.isArray(b.pan)||b.pan.length!==2||!b.pan.every((v,i)=>Number.isFinite(v)&&Math.abs(v)<=[116,94][i]))return false;
@@ -3527,6 +3549,7 @@ const macro=(()=>{
  function close(){
   if(el.hidden)return;el.hidden=true;drop.hidden=true;panel.style.opacity='';pointers.clear();pair=placing=null;held=other=selected=0;
   if(raf)cancelAnimationFrame(raf);raf=0;lift=0;
+  try{if(consolidateBuds()){save();ui()}}catch{}
  }
  function open(t){
   if(!t||t.k!=='bud'||!freeDesk())return;
@@ -3555,7 +3578,7 @@ const macro=(()=>{
  function tear(id){
   const t=live(id);if(!t||t.units<=1/8192)return false;
   const prior=JSON.parse(JSON.stringify(s.bench)),before=t.units,qty=cl(Math.floor(before*4096),1,before*8192-1)/8192;
-  const spot=freeSpot(t);splitLoose(t,qty,spot);
+  splitLoose(t,qty,t.pos.slice());
   const cut=chosen();if(!cut)return false;
   const depth=Math.min(40,(t.craft.breakTier||0)+1);
   t.craft.breakSide=-1;cut.craft.breakSide=1;t.craft.breakTier=cut.craft.breakTier=depth;
@@ -3607,7 +3630,7 @@ const macro=(()=>{
    const t=live(placing);
    if(commit&&t&&surfaceAt(e.clientX,e.clientY)){
     const before=t.pos,hand=bench().hand,next=placing===held?other:held;
-    t.pos=dropAt(e.clientX,e.clientY);bench().hand=next;
+    t.pos=dropAt(e.clientX,e.clientY);bench().hand=next;consolidateBuds(next);
     if(valid(s)&&save()){held=selected=next;other=0;ui();if(!held)close()}
     else{t.pos=before;bench().hand=hand;ui()}
    }
@@ -4632,7 +4655,7 @@ $('appUpdate').onclick=async()=>{
 const rwFx=(()=>{
  const sound=document.getElementById('rwSound'),buzz=document.getElementById('rwBuzz');
  const canBuzz=typeof navigator.vibrate==='function';
- let ctx,buffers,timer,last=-Infinity,vibe=-Infinity;
+ let ctx,buffers,master,timer,last=-Infinity,vibe=-Infinity;
  const read=(key,fallback)=>{try{return (localStorage.getItem(key)??fallback)==='on'}catch{return fallback==='on'}};
  let audio=read('rw76.sound','on'),haptic=canBuzz&&read('rw76.buzz','off');
  const set=(key,on)=>{try{localStorage.setItem(key,on?'on':'off')}catch{}};
@@ -4640,7 +4663,7 @@ const rwFx=(()=>{
  function show(){label(sound,'作業音',audio);buzz.hidden=!canBuzz;buzz.style.display=canBuzz?'':'none';label(buzz,'振動',haptic)}
  function stop(){
   clearTimeout(timer);
-  if(ctx){try{ctx.close().catch(()=>{})}catch{}ctx=buffers=null}
+  if(ctx){try{ctx.close().catch(()=>{})}catch{}ctx=buffers=master=null}
  }
  function prime(){
   if(!audio||document.hidden)return;
@@ -4648,33 +4671,50 @@ const rwFx=(()=>{
    if(!ctx){
     const Engine=window.AudioContext||window.webkitAudioContext;if(!Engine)return;
     ctx=new Engine();
-    buffers=[true,false].map(snap=>{
-     const b=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*(snap?.103:.075)),ctx.sampleRate);
-     const a=b.getChannelData(0);let smooth=0;
+    const comp=ctx.createDynamicsCompressor();
+    comp.threshold.value=-20;comp.ratio.value=6;comp.connect(ctx.destination);
+    const tone=ctx.createBiquadFilter();tone.type='lowpass';tone.frequency.value=3400;tone.Q.value=.4;tone.connect(comp);
+    master=ctx.createGain();master.gain.value=.55;master.connect(tone);
+    // Soft, dry, close-up sounds: a bud tear is a cluster of tiny fibre
+    // crackles over a low rustle; a grinder turn is short granular crunch.
+    // Several variants each so repeats do not machine-gun the same sample.
+    const make=(snap)=>{
+     const dur=snap?.17:.12,b=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*dur),ctx.sampleRate),a=b.getChannelData(0);
+     const grains=snap?16:26;
+     for(let g=0;g<grains;g++){
+      const at=Math.floor(Math.pow(Math.random(),snap?1.6:1.2)*a.length*.82),len=Math.floor(ctx.sampleRate*(snap?.004+Math.random()*.009:.003+Math.random()*.007));
+      const amp=(snap?.5:.34)*(0.35+Math.random()*.65)*Math.exp(-at/a.length*(snap?1.6:.7));
+      let lp=0,lp2=0;const cut=snap?.16+Math.random()*.14:.3+Math.random()*.25;
+      for(let i=0;i<len&&at+i<a.length;i++){
+       const n=Math.random()*2-1;lp+=cut*(n-lp);lp2+=.05*(n-lp2);
+       a[at+i]+=amp*(lp-lp2*.7)*Math.sin(Math.PI*i/len)
+      }
+     }
+     let rustle=0;
      for(let i=0;i<a.length;i++){
       const t=i/b.sampleRate,n=Math.random()*2-1;
-      smooth+=.14*(n-smooth);
-      const tick=Math.exp(-t*104),edge=Math.exp(-Math.max(0,t-.025)*64);
-      a[i]=snap? .21*(tick*(n+.47*Math.sin(t*(2190-10500*t)))+(t>.025?.54*edge*(n-smooth):0)):
-       (.34*smooth+.034*n)*(.58+.42*Math.cos(t*495))*Math.exp(-t*41);
-      a[i]*=Math.min(1,i/22,(a.length-i)/105);
-     }return b
-    })
+      rustle+=.06*(n-rustle);
+      a[i]+=rustle*(snap?.16*Math.exp(-t*15):.1*Math.exp(-t*22));
+      a[i]*=Math.min(1,i/30,(a.length-i)/140)
+     }
+     return b
+    };
+    buffers={snap:[make(true),make(true),make(true),make(true)],turn:[make(false),make(false),make(false),make(false)]}
    }
    if(ctx.state!=='running')ctx.resume().catch(()=>{});
    clearTimeout(timer);
    timer=setTimeout(()=>{try{ctx?.suspend().catch(()=>{})}catch{}},3500)
   }catch{stop()}
  }
- function play(snap){
+ function play(snap,vel=1){
   if(document.hidden||document.querySelector('dialog[open]'))return;
   const now=performance.now();
-  if(!snap&&now-last<43)return;
+  if(!snap&&now-last<78)return;
   last=now;
   if(haptic&&(snap||now-vibe>156)){try{navigator.vibrate(snap?13:6);vibe=now}catch{}}
   if(!audio)return;
   prime();if(!buffers)return;
-  try{const node=ctx.createBufferSource();node.buffer=buffers[snap?0:1];node.playbackRate.value=.88+.24*Math.random();node.connect(ctx.destination);node.start()}catch{}
+  try{const node=ctx.createBufferSource(),set=buffers[snap?'snap':'turn'];node.buffer=set[Math.floor(Math.random()*set.length)];node.playbackRate.value=.92+.16*Math.random();const g=ctx.createGain();g.gain.value=vel;node.connect(g);g.connect(master);node.start()}catch{}
  }
  sound.onclick=()=>{audio=!audio;set('rw76.sound',audio);show();if(!audio)stop()};
  buzz.onclick=()=>{haptic=!haptic;set('rw76.buzz',haptic);show();try{navigator.vibrate(haptic?12:0)}catch{}};
@@ -4688,7 +4728,7 @@ const rwFx=(()=>{
  return {snap:()=>play(true),turn(d,dr){
   if(d.path<=1.08*Math.hypot(d.x-d.sx,d.y-d.sy))return;
   d.soundTravel=(d.soundTravel||0)+Math.abs(dr);
-  if(d.soundTravel>.19){d.soundTravel=0;play(false)}
+  if(d.soundTravel>.3){d.soundTravel=0;play(false,Math.min(1,.45+Math.abs(dr)*1.6))}
  }};
 })();
 </script>
