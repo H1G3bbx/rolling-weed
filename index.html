@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v87haze"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v88bench"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -82,7 +82,7 @@ body{--hud-inset:max(8px,env(safe-area-inset-top));--hud-row-two:calc(var(--hud-
 #toast,#err{z-index:7;top:var(--hud-clear);margin-top:0}
 #err:not(:empty){top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 68px);left:3%;width:94%;border-radius:10px;padding:5px 9px}
 </style><dialog id="buyers"><h2>納品先</h2><p id="buyerStatus"></p><div id="buyerList"></div><button onclick="this.closest('dialog').close()">閉じる</button></dialog>
-<main id="room"><canvas id="desk" aria-label="作業台。空いている場所をスワイプして視点を移動。道具はタップで取る、ドラッグで移動"></canvas><header><b>Rolling Weed</b><span id="cash"></span><button id="locker" aria-haspopup="dialog">保管庫<span id="stockCount">0</span></button><button id="materials">素材</button><button id="menu" aria-label="セーブ・ホーム画面">☰</button></header>
+<main id="room"><canvas id="desk" aria-label="作業台。空き場所をスワイプして視点を移動。道具はタップで選択、ドラッグで移動。余った材料は左下のゴミ箱へ"></canvas><header><b>Rolling Weed</b><span id="cash"></span><button id="locker" aria-haspopup="dialog">保管庫<span id="stockCount">0</span></button><button id="materials">素材</button><button id="menu" aria-label="セーブ・ホーム画面">☰</button></header>
 <div id="deskZoom" role="group" aria-label="机の拡大表示"><button id="deskZoomOut" type="button" aria-label="机を縮小" disabled>−</button><button id="deskZoomReset" type="button" aria-label="机を等倍に戻す" disabled>1×</button><button id="deskZoomIn" type="button" aria-label="机を拡大">＋</button></div>
 <div id="toast" role="status"></div><div id="err"></div>
 <footer><div aria-live="polite"><b id="hint"></b></div></footer>
@@ -91,7 +91,7 @@ body{--hud-inset:max(8px,env(safe-area-inset-top));--hud-row-two:calc(var(--hud-
 <h2><span id="stockTitle">保管庫</span><button id="stockClose" autofocus>閉じる</button></h2>
 <p id="stockStatus" role="status"></p><div id="stockList"></div>
 <button id="sellStock">まとめて納品</button></dialog>
-<dialog id="settings"><div class="settingsTop"><h2>セーブ・ホーム画面</h2><button id="close" type="button" autofocus>机に戻る</button></div><div id="settingsBody"><section id="deskSettings" aria-label="机の操作"><button id="phase" aria-haspopup="dialog"></button><button id="flipPaper" hidden></button><button id="commit" hidden></button><button id="fine" hidden aria-pressed="false">微調整</button><button id="center" hidden aria-label="視点と道具を元の位置に戻す">整頓</button><button id="arrange" aria-pressed="false">配置</button></section><button id="nursery">部屋移動 ・ 栽培／トリミング／乾燥</button><button id="dabDoor">ダブ工房</button><p>机の余白をスワイプで見回す。物をタップで持ち、トレーか机の空き場所をタップして置く。直接ドラッグでも移動。作業は選択中の物をなぞる。「配置」では作業中でも移動でき、「微調整」で動きが1/10になります。「整頓」なら進み具合を保ったまま元の配置に戻る。</p>
+<dialog id="settings"><div class="settingsTop"><h2>セーブ・ホーム画面</h2><button id="close" type="button" autofocus>机に戻る</button></div><div id="settingsBody"><section id="deskSettings" aria-label="机の操作"><button id="phase" aria-haspopup="dialog"></button><button id="flipPaper" hidden></button><button id="commit" hidden></button><button id="bookLidControl" hidden>ケースを閉じる</button><button id="fine" hidden aria-pressed="false">微調整</button><button id="center" hidden aria-label="視点と道具を元の位置に戻す">整頓</button><button id="arrange" aria-pressed="false">配置</button></section><button id="nursery">部屋移動 ・ 栽培／トリミング／乾燥</button><button id="dabDoor">ダブ工房</button><p>机の余白をスワイプで見回す。物をタップで持ち、トレーか机の空き場所をタップして置く。直接ドラッグでも移動。作業は選択中の物をなぞる。「配置」では作業中でも移動でき、「微調整」で動きが1/10になります。「整頓」なら進み具合を保ったまま元の配置に戻る。</p>
 <p>ヒントをオフにしても作業はそのまま。クラッチは最初から準備できます。選択して横スワイプで折り目を足せます。</p><p>iPhone：Safariの共有 → ホーム画面に追加 →「ウェブアプリとして開く」をオンにして追加。</p>
 <p>自動セーブはこの端末内のみ。Safariとホーム画面で続きが出ない時は、元の画面で書き出してから読み込んでね。</p><p id="status"></p><button id="backup">セーブを書き出す</button><button id="restore">セーブを読み込む</button><input hidden id="file" type="file" accept="application/json,.json"><button id="rwSound"></button><button id="rwBuzz" hidden></button><button id="guide" aria-pressed="true">ヒント：ON</button><button id="appUpdate">最新版に更新</button><p id="updateStatus" role="status" hidden></p></div></dialog>
 <dialog id="materialsTray" aria-labelledby="trayTitle">
@@ -1323,6 +1323,15 @@ function drawSettling(x,y,m,d){
  oval(x,top,right,Math.max(1.4,2.6*u0),tint(81));oval(x,top,right*.84,Math.max(.8,1.55*u0),'#594d38');
  oval(x,foot,left,1.75*u0,tip.color);
 }
+const bookLid=[49,-26.4,.28,45];
+function scaleBookFrame(map,king){
+ const q=bookScale(king);
+ return (x,z,h)=>map(x*q,z*(king?1.05:.86),h*.8)
+}
+function flatBookFrame(map){
+ const origin=map(0,0,0),ex=map(1,0,0),ez=map(0,1,0),eh=map(0,0,1);
+ return (a,b,h=0)=>origin.map((o,i)=>o+a*(ex[i]-o)+b*(ez[i]-o)+h*(eh[i]-o))
+}
 function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  const st=s.step,isHeld=k===s.held&&!at,act=isHeld&&held()&&drag?.action?drag:null;
  const dx=act?(act.x-act.sx)/u:0,dy=act?(act.y-act.sy)/u:0;
@@ -1343,7 +1352,7 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  }else if(k==='tip'){
   const map=P;P=(x,z,h)=>map(x*propMM.tip[1]/26,z*(f().tip?1:propMM.tip[0]/84),h)
  }else if(k==='book'){
-  const map=P,q=bookScale(s.king);P=(x,z,h)=>map(x*q,z*(s.king?1.05:.86),h*.8)
+  P=scaleBookFrame(P,s.king)
  }else if(k==='paper'){
   const map=P,S=sheetSize(f()),L=Math.min(S.length,s.king?1.56:1.86);
   P=(x,z,h)=>map(x*L*paperScale(s.king),z*S.width,h)
@@ -1423,10 +1432,9 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  }else if(k==='book'){
  // Same geometry for all editions; the cover stands on the outer bottom fold.
  // Use an affine local frame so the paper and printed artwork stay on each face.
- const origin=P(0,0,0),ex=P(1,0,0),ez=P(0,1,0),eh=P(0,0,1);
- P=(a,b,h=0)=>origin.map((o,i)=>o+a*(ex[i]-o)+b*(ez[i]-o)+h*(eh[i]-o));
+ P=flatBookFrame(P);
  const paper=PAPERS[s.paperId],king=!!s.king,open=!!s.bookOpen||!s.bench;
- const W=49,back=-18.2,front=21,fold=-26.4,base=.28,deck=5.5,slot=-2.7,cap=5.9;
+ const [W,fold,base,lidHeight]=bookLid,back=-18.2,front=21,deck=5.5,slot=-2.7,cap=5.9;
  const [edge,inside,ink]=bookFinish(paper);
  // The fixed inner rear wall is several units forward of the fold. Nothing bridges
  // that clear space above base height, and both short ends are opaque cardstock.
@@ -1437,7 +1445,7 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  horizontalStrip(fold,front,base,edge);
  face(ramp(front,0,front,base),edge);
  if(open){
-  const lid=ramp(fold,base,fold,45);
+  const lid=ramp(fold,base,fold,lidHeight);
   face(lid,inside);
   attachArt(insideBook(paper,king),[lid[3],lid[2],lid[1],lid[0]]);
   line([...P(-W,fold,base),...P(W,fold,base)],edge,m*.54);
@@ -3611,6 +3619,65 @@ function removeTip(t,index=t.craft.extras?.length||0){
  t.craft.tip=0;t.craft.folds=0;
  delete t.craft.tipPlaced;delete t.craft.tipX;delete t.craft.tipZ;return a
 }
+function bookLidHit(t,x,y){
+ if(!t?.open||t.k!=='book')return false;
+ const [w,z,base,height]=bookLid;
+ const P=flatBookFrame(scaleBookFrame(basis(0,0,u,.09,0,0,t.pos),t.king));
+ const [ax,ay]=P(-w,z,base),[bx,by]=P(w,z,base),[cx,cy]=P(-w,z,height);
+ const ux=bx-ax,uy=by-ay,vx=cx-ax,vy=cy-ay,dx=x-ax,dy=y-ay,det=ux*vy-uy*vx;
+ if(Math.abs(det)<1)return false;
+ const q=(dx*vy-dy*vx)/det,r=(ux*dy-uy*dx)/det;
+ return q>=-.04&&q<=1.04&&r>=.22&&r<=1.17
+}
+function setBookLid(t,open){
+ t.open=open;bench().hand=t.id;benchSave();
+ if(!showGuide)flash(open?'ケースを開いた':'ケースを閉じた')
+}
+function trashSpot(){
+ const foot=$('hint').closest('footer').getBoundingClientRect().top;
+ return [Math.max(31,W*.093),Math.min(H-60,foot-28),cl(u,.72,1.12)]
+}
+function trashHit(x,y){
+ const [cx,cy,k]=trashSpot();
+ return ((x-cx)/(29*k+5))**2+((y-cy+16*k)/(29*k+7))**2<=1
+}
+const discardable=t=>!!t&&['paper','tip','bud','pile'].includes(t.k);
+const canTrash=d=>d?.obj&&!d.turn&&(d.grabTip||discardable(d.obj)||d.pick&&d.obj.k==='mill');
+function drawTrash(d){
+ const [x,y,k]=trashSpot(),active=!arranging&&d?.moved&&canTrash(d)&&trashHit(d.x,d.y);
+ g.save();g.translate(x,y);g.scale(k,k);
+ if(active)oval(0,-11,29,32,'#cdeb8a63','#dcf7a1');
+ oval(1,4,25,9,'#120d0ba0');
+ g.beginPath();g.moveTo(-23,-27);g.lineTo(-17,4);g.quadraticCurveTo(0,13,17,4);g.lineTo(23,-27);g.closePath();
+ g.fillStyle=grad(-24,0,24,0,'#263735','#5b6d63','#303f39');g.fill();
+ oval(0,-27,23,8,active?'#e3f998':'#7d8a78');
+ oval(0,-27,19.4,5.4,active?'#657b43':'#152521');
+ for(const i of [-12,-6,0,6,12])line([i*1.16,-19,i*.91,2],'#8e9d882e',1.35);
+ label('ゴミ箱',0,-6,10,active?'#efffbe':'#fff3cf');g.restore()
+}
+function discardFromDesk(d){
+ const b=bench(),a=d.obj;
+ if(!canTrash(d)){ui();flash('道具は捨てられない');return}
+ const saved=structuredClone(a),items=b.items.slice(),hand=b.hand,seq=b.seq;
+ const qty=d.pick?portion(d):0;
+ if(d.grabTip){
+  const tip=removeTip(a,d.grabTip-1);
+  b.items=b.items.filter(t=>t!==tip);b.hand=a.id;
+ }else if(d.pick&&(a.k==='mill'||qty<a.units)){
+  const piece=loose(a.k==='mill'?'pile':a.k,b.seq,a.pos);
+  piece.units=0;piece.craft={...a.craft};delete piece.craft.lots;
+  shiftLots(a,piece,qty);
+  if(a.k==='mill'&&!a.units){a.craft=craft();a.angle=0;a.mix=null}
+  b.hand=a.id;
+ }else{
+  b.items=b.items.filter(t=>t!==a);if(b.hand===a.id)b.hand=0
+ }
+ if(!valid(s)||!save()){
+  b.items=items.map(t=>t===a?saved:t);b.hand=hand;b.seq=seq;ui();
+  flash('保存できなかったので捨てていない');return
+ }
+ ui();flash('ゴミ箱に捨てた')
+}
 function looseHit(x,y,except=0){
  let best=null,dist=1.01;
  for(const t of bench().items){
@@ -3626,6 +3693,7 @@ function freeSpot(t){
  const [w,h]=dimensions(t);
  let best=[0,35],score=-Infinity;
  const taken=bench().items.map(o=>[...project(...o.pos),...dimensions(o)]);
+ const [tx,ty,tk]=trashSpot();taken.push([tx,ty-16*tk,29*tk/u,22*tk/u]);
  const first=Math.max(68,project(0,deskFar)[1]+h*u);
  const footerTop=$('hint').closest('footer').getBoundingClientRect().top;
  const last=Math.max(first+1,Math.min(footerTop-8,H-110)-h*1.19*u);
@@ -3641,6 +3709,7 @@ function benchSave(){motion=lidTween=null;drag=null;save();ui()}
 function freeDraw(){
  const b=bench(),h=chosen(),d=drag?.free?drag:null;
  const pinch=d?.pick&&d.moved&&d.obj,part=pinch?portion(d):0;
+ drawTrash(d);
  const items=b.items.filter(x=>x!==h&&x!==d?.obj).concat(h&&h!==d?.obj?[h]:[],d?.obj?[d.obj]:[]);
  let preview;
  if(pinch&&(part<pinch.units||pinch.k==='mill')){
@@ -3706,8 +3775,9 @@ function freeUI(){
  const jar=['grown','old'].includes(stockOrigin());
  const label={bud:'手元アップ',bag:t?.open?'バッズを出す':jar?'瓶を開ける':'袋を開ける',book:t?.open?'紙を1枚出す':'ケースを開く',supply:'1枚出す',tip:t?.craft.tip?'広げる':'丸める',paper:t?.step?'再開':t?.units&&t?.craft.tipPlaced?'手元で巻く':t?.craft.tipPlaced?'クラッチを外す':'',mill:t?.units?'中身を出す':''}[k];
  $('commit').hidden=!label||arranging;$('commit').textContent=label||'';
+ $('bookLidControl').hidden=k!=='book'||!t.open||arranging;
  $('flipPaper').hidden=k!=='paper'||!!t?.step||arranging;$('flipPaper').textContent=t?.reverse?'通常に戻す':'裏巻き';
- const tips={bag:(s.mix?.nick||BUDS[s.budId].name)+' ・ '+(jar?'瓶':'袋')+'を再タップ',book:t?.units?'紙に重ねて移す':'再タップで紙を出す／中身をすくう',supply:'もう1度タップで取り出す',tip:t?.craft.tip?'紙へドラッグ':'左右に小刻みで折る／長く払って巻く',bud:'タップで手元アップ／重ねてまとめる',paper:t?.units?amountLabel(t.units)+' ・ '+(t.step?'再開':t.craft.tipPlaced?'2本指でまとめる／再タップで手元へ':'クラッチも置ける'):'空き場所をタップで移動',pile:'長押しで量を選び、そのままドラッグ',mill:t?.flipped?'タップで落とす／2本指で元に戻す':t?.units?'縁を回す／2本指で上下に払うと裏返す':'素材を重ねる'};
+ const tips={bag:(s.mix?.nick||BUDS[s.budId].name)+' ・ '+(jar?'瓶':'袋')+'を再タップ',book:t?.open?(t.units?'紙に重ねて移す／フタをタップで閉じる':'フタで閉じる／手前をタップで紙を1枚出す'):'タップでケースを開く',supply:'もう1度タップで取り出す',tip:t?.craft.tip?'紙へドラッグ':'左右に小刻みで折る／長く払って巻く',bud:'タップで手元アップ／重ねてまとめる',paper:t?.units?amountLabel(t.units)+' ・ '+(t.step?'再開':t.craft.tipPlaced?'2本指でまとめる／再タップで手元へ':'クラッチも置ける'):'空き場所をタップで移動',pile:'長押しで量を選び、そのままドラッグ',mill:t?.flipped?'タップで落とす／2本指で元に戻す':t?.units?'縁を回す／2本指で上下に払うと裏返す':'素材を重ねる'};
  if(!arranging)$('hint').textContent=showGuide?(k==='paper'&&(setName(t.craft)||(!t.units&&!t.craft.tipPlaced&&!t.step?'紙を重ねて連結 ・ クラッチも追加OK':''))||t&&batchName(t.craft)||tips[k]||'好きな道具をタップ・ドラッグで移動'):'';
  draw()
 }
@@ -3751,7 +3821,7 @@ function combineLoose(a,t,x,y,qty=a?.units){
   const b=bench();b.items=b.items.filter(q=>q!==a);b.hand=t.id;
   flash((wide?'幅':'長さ')+'を追加 ・ 紙×'+t.craft.paperCount);return true
  }
- if(a.k==='book'&&t.k==='pile'&&!a.units){
+ if(a.k==='book'&&a.open&&t.k==='pile'&&!a.units){
   Object.assign(a,{units:t.units,budId:t.budId,mix:t.mix,craft:{...t.craft,fill:cl(.48+.11*t.units,.2,1)}});
   const b=bench();b.items=b.items.filter(x=>x!==t);b.hand=a.id;return true
  }
@@ -3764,7 +3834,7 @@ function combineLoose(a,t,x,y,qty=a?.units){
   if(visibleCoarse!==null){t.craft.rawFresh=visibleCoarse;t.craft.rawAt=t.craft.grind}
   if(a.k==='bud'){a.craft.torn=t.craft.torn=true;rwFx.snap()}
   if(a.units){bench().hand=t.id;return true}
- }else if((a.k==='pile'||a.k==='book'&&a.units)&&acceptsFill(t)||a.k==='tip'&&t.k==='paper'&&!t.step){
+ }else if((a.k==='pile'||a.k==='book'&&a.open&&a.units)&&acceptsFill(t)||a.k==='tip'&&t.k==='paper'&&!t.step){
   if(a.k==='tip'){
    const at=onSheet(t,x,y);if(!at)return false;
    if(!a.craft.tip){flash('先にクラッチを丸める');return true}
@@ -3815,7 +3885,7 @@ ui=()=>{
  // Legacy receipts have already paid. Resume the table without settling again.
  if(s.step===count){motion=null;s=nextOrder();save()}
  originalUI();syncLighter();
- if(freeDesk()){bench();freeUI()}
+ if(freeDesk()){bench();freeUI()}else $('bookLidControl').hidden=true;
  if(s.bench?.focus&&s.step>=10&&s.step<count){
   $('arrange').textContent='机に戻す'
  }
@@ -3831,6 +3901,7 @@ render=now=>{
  }
  queued=0;if(document.hidden)return;lastDraw=now;frames++;g.lineJoin=g.lineCap='round';g.clearRect(0,0,W,H);desk();freeDraw();paintMillSpill()
 };
+$('bookLidControl').onclick=()=>{const t=chosen();if(freeDesk()&&t?.k==='book'&&t.open)setBookLid(t,false)};
 const previousCommit=$('commit').onclick,previousFlip=$('flipPaper').onclick,previousArrange=$('arrange').onclick,previousCenter=$('center').onclick;
 $('commit').onclick=()=>{if(freeDesk()){if(chosen())freeTake(chosen());return}previousCommit()};
 $('flipPaper').onclick=()=>{if(freeDesk()){if(chosen()?.k==='paper'){chosen().reverse=!chosen().reverse;benchSave()}return}previousFlip()};
@@ -4048,9 +4119,12 @@ c.onpointerdown=e=>{
  }
  if(!e.isPrimary||drag)return;
  e.preventDefault();c.setPointerCapture(e.pointerId);
- const x=e.clientX,y=e.clientY,obj=looseHit(x,y),[a,b]=obj?project(...obj.pos):[x,y];
+ const x=e.clientX,y=e.clientY,hitObj=looseHit(x,y),book=bench().items.find(t=>t.k==='book');
+ const lid=!arranging&&(!hitObj||hitObj===book)&&bookLidHit(book,x,y);
+ if(!arranging&&!lid&&!hitObj&&trashHit(x,y))return;
+ const obj=lid?book:hitObj,[a,b]=obj?project(...obj.pos):[x,y];
  const turn=!arranging&&obj?.k==='mill'&&!obj.flipped&&obj.units>0&&obj===chosen()&&len(x-a,y-b)>11*u;
- drag={ptr:e.pointerId,free:true,sx:x,sy:y,x,y,obj,id:obj?.id,offset:[x-a,y-b],turn,r:Math.atan2(y-b,x-a),spin:0,previous:chosen(),pan:[...s.pan],started:performance.now()};
+ drag={ptr:e.pointerId,free:true,sx:x,sy:y,x,y,obj,lid,id:obj?.id,offset:[x-a,y-b],turn,r:Math.atan2(y-b,x-a),spin:0,previous:chosen(),pan:[...s.pan],started:performance.now()};
  const d=drag;
  if(!arranging&&obj?.k==='tip'&&!obj.craft.tip){
   beginTipBend(d,flatCard(obj.pos),obj.craft,obj===d.previous)
@@ -4095,6 +4169,7 @@ c.onpointerup=e=>{
  drag=null;
  const x=e.clientX,y=e.clientY,b=bench(),a=d.obj,prev=d.previous;
  if(d.moved){
+  if(!arranging&&a&&!d.turn&&trashHit(x,y))return discardFromDesk(d);
   if(a&&!d.turn){
    if(d.pick&&a.k==='mill'){
     if(surfaceAt(x,y)&&looseHit(x,y)!==a){
@@ -4132,6 +4207,7 @@ c.onpointerup=e=>{
    if(surfaceAt(x,y)){a.pos=dragSpot(d,x,y);b.hand=a.id}
   }
  }else if(a){
+  if(!arranging&&d.lid&&a.open)return setBookLid(a,false);
   if(!arranging&&a.k==='mill'&&a.flipped&&dumpMill(a))return;
   if(!arranging&&!d.pick&&a.k==='bud'){b.hand=a.id;benchSave();return macro.open(a)}
   if(!arranging&&!d.pick&&combineLoose(prev,a,x,y))return benchSave();
@@ -4146,7 +4222,7 @@ c.onpointerup=e=>{
 // Pinch is a separate capture path: paper and props keep their own touches.
 const blankDesk=(x,y)=>{
  if(!surfaceAt(x,y))return false;
- if(freeDesk())return !looseHit(x,y)&&!sheetHit(x,y);
+ if(freeDesk())return !trashHit(x,y)&&!looseHit(x,y)&&!sheetHit(x,y)&&!bookLidHit(bench().items.find(t=>t.k==='book'),x,y);
  if(hit(x,y))return false;
  if(s.held){
   const [gx,gy]=grip(),p=sheetSize(f());
@@ -4252,7 +4328,7 @@ for(const evt of ['pointerup','pointercancel','lostpointercapture'])c.addEventLi
 $('deskZoomOut').onclick=()=>deskZoomTo(-1);
 $('deskZoomReset').onclick=()=>deskZoomTo(0);
 $('deskZoomIn').onclick=()=>deskZoomTo(1);
-for(const id of ['phase','arrange','commit','flipPaper','center','fine']){
+for(const id of ['phase','arrange','commit','bookLidControl','flipPaper','center','fine']){
  const b=$(id),action=b.onclick;
  if(action)b.onclick=e=>{if($('settings').open&&id!=='fine')$('settings').close();action.call(b,e)}
 }
