@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v81names"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v82kklobes"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -104,6 +104,7 @@ body{--hud-inset:max(8px,env(safe-area-inset-top));--hud-row-two:calc(var(--hud-
 <div hidden id="pages"><button id="prevPage">前へ</button><span id="pageText"></span><button id="nextPage">次へ</button></div>
 </dialog>
 
+<script src="./kk-mesh.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),c=$('desk'),g=c.getContext('2d'),PI=Math.PI,TAU=2*PI,cl=(v,a,b)=>Math.max(a,Math.min(v,b)),len=Math.hypot,
@@ -1642,6 +1643,7 @@ function createSpecimen3D(canvas){
  void main(){
   vec3 N=normalize(n),L=normalize(vec3(-.57,.72,.66));
   float light=max(.0,dot(N,L)),rim=pow(max(0.,1.-abs(N.z)),2.8);
+  if(kind>2.5){gl_FragColor=vec4(clamp(col*(.86+.25*light+.055*rim),0.,1.),1.);return;}
   if(kind>1.5){float d=length(gl_PointCoord-.5);
    if(d>.49)discard;vec3 H=normalize(L+vec3(0.,0.,1.));
    float glint=pow(max(0.,dot(N,H)),26.)*1.15+pow(max(0.,dot(N,H)),6.)*.22;
@@ -1667,7 +1669,7 @@ function createSpecimen3D(canvas){
  const vs=compile(gl.VERTEX_SHADER,V),fs=compile(gl.FRAGMENT_SHADER,F);if(!vs||!fs)return null;
  const prog=gl.createProgram();gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);
  gl.deleteShader(vs);gl.deleteShader(fs);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))return null;
- let bufs;
+ let bufs,element;
  const attr=['aPosition','aNormal','aColor','aKind'].map(k=>gl.getAttribLocation(prog,k));
  const view=gl.getUniformLocation(prog,'uView'),lens=gl.getUniformLocation(prog,'uLens'),place=gl.getUniformLocation(prog,'uPlace');
  let active=null,sizes=[0,0];const meshCache=new Map();
@@ -1835,21 +1837,31 @@ function createSpecimen3D(canvas){
   return [new Float32Array(raw),new Float32Array(dust)]
  }
  function use(profile,id,side=0,tier=0){
-  const key=JSON.stringify([id,side,tier,profile.colors,profile.stems]);
+  const ref=(!side&&!tier&&profile.reference)&&kkModelAssets.get(profile.reference)?.mesh;
+  const key=ref?'reference:'+id:JSON.stringify([id,side,tier,profile.colors,profile.stems]);
   if(active===key)return;
   if(!meshCache.has(key)){
    if(meshCache.size>=4){
     const oldest=meshCache.keys().next().value;
-    meshCache.get(oldest).bufs.forEach(b=>gl.deleteBuffer(b));
+    const drop=meshCache.get(oldest);
+    drop.bufs.forEach(b=>gl.deleteBuffer(b));
+    if(drop.element)gl.deleteBuffer(drop.element);
     meshCache.delete(oldest);
    }
+   if(ref){
+    const next=gl.createBuffer(),e=gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER,next);gl.bufferData(gl.ARRAY_BUFFER,ref.vertices,gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,e);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ref.indices,gl.STATIC_DRAW);
+    meshCache.set(key,{bufs:[next],sizes:[ref.indices.length,0],element:e});
+   }else{
    const m=mesh(profile,id,side,tier),next=[gl.createBuffer(),gl.createBuffer()];
    m.forEach((v,i)=>{gl.bindBuffer(gl.ARRAY_BUFFER,next[i]);gl.bufferData(gl.ARRAY_BUFFER,v,gl.STATIC_DRAW)});
    meshCache.set(key,{bufs:next,sizes:m.map(v=>v.length/10)});
+   }
   }
-  ({bufs,sizes}=meshCache.get(key));
+  ({bufs,sizes,element}=meshCache.get(key));
   active=key;
-  canvas.dataset.mesh='ready';canvas.dataset.triangles=String(sizes[0]/3)
+  canvas.dataset.mesh='ready';canvas.dataset.meshSource=ref?'reconstruction':'procedural';canvas.dataset.triangles=String(sizes[0]/3)
  }
  function draw(a,p,z,parts){
   const size=Math.min(880,Math.max(380,Math.round((canvas.clientWidth||380)*Math.min(devicePixelRatio||1,2))));
@@ -1861,11 +1873,12 @@ function createSpecimen3D(canvas){
    const twist=a+(t.side||0)*1.31,tilt=p+(t.side||0)*.12,scale=z*t.scale;
    gl.depthMask(true);gl.disable(gl.BLEND);
    gl.uniform4f(view,cs(twist),sn(twist),cs(tilt),sn(tilt));gl.uniform2f(lens,.71*scale,size/570*scale*1.45);gl.uniform2f(place,t.x,t.y);
-   for(let j=0;j<2;j++){
+   for(let j=0;j<bufs.length;j++){
    gl.bindBuffer(gl.ARRAY_BUFFER,bufs[j]);
    attr.forEach((k,i)=>{gl.enableVertexAttribArray(k);gl.vertexAttribPointer(k,i===3?1:3,gl.FLOAT,false,40,i*12)});
    if(j){gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}
-   gl.drawArrays(j?gl.POINTS:gl.TRIANGLES,0,sizes[j])
+   if(element){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,element);gl.drawElements(gl.TRIANGLES,sizes[j],gl.UNSIGNED_SHORT,0)}
+   else gl.drawArrays(j?gl.POINTS:gl.TRIANGLES,0,sizes[j])
   }
   }
   gl.depthMask(true)
@@ -1979,11 +1992,20 @@ const loupe=(()=>{
  c3.addEventListener('webglcontextlost',e=>{
   e.preventDefault();inspect3=null;use3=false;ensure(true);update()
  });
+ c3.addEventListener('webglcontextrestored',()=>{if(d.open){ensure();update()}});
  function ensure(fallback=false){
   const profile=!s.mix&&kkVariants.get(BUDS[s.budId].name);
   if(profile&&!fallback&&!inspect3)try{inspect3=createSpecimen3D(c3)}catch{}
   use3=!!(profile&&inspect3&&!fallback);
-  if(use3)inspect3.use(profile,s.budId);
+  if(use3){
+   const id=s.budId,name=BUDS[id].name;
+   inspect3.use({...profile,reference:name},id);
+   if(kkModelAssets.has(name)&&!kkModelAssets.get(name).mesh)requestKKMesh(name).then(asset=>{
+    if(asset&&d.open&&use3&&inspect3&&!s.mix&&s.budId===id){
+     inspect3.use({...profile,reference:name},id);update();
+    }
+   });
+  }
   else if(model?.key!==artKey(s.budId,s.mix))model=build(s.budId,s.mix);
   c.style.display=use3?'none':'block';c3.style.display=use3?'block':'none';c3.hidden=!use3
  }
@@ -1998,7 +2020,13 @@ const loupe=(()=>{
   }finally{model=prior}
  }
 })();
-function bud(x,y,r){g.drawImage(loupe(),x-r*1.55,y-r*1.55,r*3.1,r*3.1)}
+function bud(x,y,r){
+ const sprite=!s.mix&&!s.craft.torn&&(s.craft.stemLeft===undefined||s.craft.stemLeft===3)&&tabletopKK(BUDS[s.budId].name,draw);
+ if(sprite){
+  const scale=r*2.28/Math.max(sprite.naturalWidth,sprite.naturalHeight),w=sprite.naturalWidth*scale,h=sprite.naturalHeight*scale;
+  g.drawImage(sprite,x-w/2,y-h*.53,w,h);
+ }else g.drawImage(loupe(),x-r*1.55,y-r*1.55,r*3.1,r*3.1)
+}
 function draw(){
  if(!queued&&!document.hidden)queued=requestAnimationFrame(render)
 }
@@ -3666,7 +3694,8 @@ const macro=(()=>{
  function profile(t){
   const q=BUDS[t.budId],special=kkVariants.get(q.name);
   const colors=(special?.colors||q.colors).slice();if(t.mix?.mutated)colors[2]='#8c79a6';
-  return {colors,stems:t.craft.stemLeft===undefined?3:t.craft.stemLeft,shape:special?.shape||[.50+.15*seed(t.budId+71),.87+.18*seed(t.budId+28),.50+.46*seed(t.budId+3),.27*seed(t.budId+9),.32+.50*seed(t.budId+91)]}
+  const intact=!t.mix&&!t.craft.torn&&!t.craft.breakTier&&t.units===1&&(t.craft.stemLeft===undefined||t.craft.stemLeft===3);
+  return {colors,reference:intact?q.name:null,stems:t.craft.stemLeft===undefined?3:t.craft.stemLeft,shape:special?.shape||[.50+.15*seed(t.budId+71),.87+.18*seed(t.budId+28),.50+.46*seed(t.budId+3),.27*seed(t.budId+9),.32+.50*seed(t.budId+91)]}
  }
  function paint(){
   raf=0;if(el.hidden)return;
@@ -3722,13 +3751,32 @@ const macro=(()=>{
   if(!t||t.k!=='bud'||!freeDesk())return;
   held=selected=t.id;other=0;pair=placing=null;lift=0;stemMsg='';yaw=.43;pitch=-.14;el.hidden=false;
   if(!attempted){attempted=true;try{web=createSpecimen3D(c3)}catch{}}
-  c3.hidden=!web;c2.hidden=!!web;queue()
+  c3.hidden=!web;c2.hidden=!!web;
+  loadReference(t);queue()
+ }
+ function loadReference(t){
+  const ref=t&&web&&profile(t).reference;
+  if(kkModelAssets.has(ref)&&!kkModelAssets.get(ref).mesh)requestKKMesh(ref).then(asset=>{
+   if(asset&&!el.hidden&&held===t.id)queue()
+  })
  }
  c3.addEventListener('webglcontextlost',e=>{e.preventDefault();web=null;c3.hidden=true;c2.hidden=false;queue()});
- c3.addEventListener('webglcontextrestored',()=>{try{web=createSpecimen3D(c3)}catch{}c3.hidden=!web;c2.hidden=!!web;queue()});
- el.querySelector('.macroTop button').onclick=close;
- leftChoice.onclick=()=>{selected=held;queue()};rightChoice.onclick=()=>{selected=other;queue()};
- el.querySelector('#macroStem').onclick=()=>{
+ c3.addEventListener('webglcontextrestored',()=>{try{web=createSpecimen3D(c3)}catch{}c3.hidden=!web;c2.hidden=!!web;loadReference(live(held));queue()});
+ function macroCommand(button,run,delayed=false){
+  let start=null,lastTouch=-Infinity;
+  button.onpointerdown=e=>{if(e.pointerType==='touch')start=[e.pointerId,e.clientX,e.clientY]};
+  button.onpointerup=e=>{
+   const p=start;start=null;
+   if(!p||button.disabled||p[0]!==e.pointerId||Math.hypot(p[1]-e.clientX,p[2]-e.clientY)>12)return;
+   e.preventDefault();lastTouch=performance.now();
+   if(delayed)setTimeout(()=>{if(!el.hidden)run()},55);else if(!el.hidden)run()
+  };
+  button.onpointercancel=()=>{start=null};
+  button.onclick=e=>{if(!el.hidden&&(e.detail===0&&!e.pointerType||performance.now()-lastTouch>380))run()}
+ }
+ macroCommand(el.querySelector('.macroTop button'),close,true);
+ macroCommand(leftChoice,()=>{selected=held;queue()});macroCommand(rightChoice,()=>{selected=other;queue()});
+ macroCommand(el.querySelector('#macroStem'),()=>{
   const t=live(held);if(!t||other)return;
   const now=t.craft.stemLeft===undefined?3:t.craft.stemLeft;if(now<=0)return;
   const prior=JSON.parse(JSON.stringify(s.bench));
@@ -3736,7 +3784,7 @@ const macro=(()=>{
   if(!valid(s)||!save()){s.bench=prior;stemMsg='保存できなかったので除去していません';queue();return}
   stemMsg=now-1>0?'ミニ枝を除いた（残り'+(now-1)+'）':'ミニ枝を全部除いた';
   ui();queue();
- };
+ });
  const at=(e)=>({x:e.clientX,y:e.clientY});
  function target(x){
   const b=stage.getBoundingClientRect();
