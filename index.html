@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v83texture"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v84palm"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -847,7 +847,7 @@ function customerExchange(t,ms){
  const x=mix(mix(px,mix(rx,mx,lift),ingress),ox,offer),y=mix(mix(py,mix(ry,my,lift),ingress),oy,offer)-sn(PI*ingress)*10*k;
  const a=mix(-.48,.17,lift)+offer*.33,spent=cl(((t.shared?.burn||0)+passBurn(p,ms))/300000,0,1);
  const len=(q.king?43:34)*k*(1+.13*Math.min(3,(q.paperCount||1)-1))*mix(.94,1.17,offer)*(1-spent*.46),r=(q.note?.fill===2?4.5:3.3)*k;
- const tx=x+cs(a)*len,ty=y+sn(a)*len,last=p.puffs.findLast(n=>n<=ms),glowing=spent<1&&(last==null?!!t.shared:ms<last+1300+palmIdle);
+ const tx=x+cs(a)*len,ty=y+sn(a)*len,last=p.puffs.findLast(n=>n<=ms),glowing=spent<1&&(last==null?!!t.shared&&!t.shared.unlit:ms<last+1300+palmIdle);
  const limited=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const top=$('deskZoom').offsetTop+$('deskZoom').offsetHeight+7;
  if(by>=32&&by<=H-140){
@@ -861,7 +861,7 @@ function customerExchange(t,ms){
   g.save();g.translate(x,y);g.rotate(a);
   const paper=PAPERS[q.paperId]||PAPERS[0];
   if(!rollPhoto(g,q,len,r,spent))box(0,-r,len,2*r,2*k,grad(0,-r,0,r,paperTone(paper,66,q.reverse),paperTone(paper,95,q.reverse),paperTone(paper,77,q.reverse)));
-  if(t.shared||last!=null)oval(len-1,0,1.4*k,r*.88,'#554940');
+  if(t.shared&&!t.shared.unlit||last!=null)oval(len-1,0,1.4*k,r*.88,'#554940');
   if(glowing)oval(len,0,1.1*k,r*.63,lift>.5?'#ffbf71':'#d66c47');
   if(alpha>0){
    g.scale(k,k);g.globalAlpha=alpha;
@@ -3174,7 +3174,7 @@ const personalView=(()=>{
   if(state==='ash'&&document.elementFromPoint(e.clientX,e.clientY)===dish){dish.onpointerdown(e);return}
   if(ashDrag||finger||drag||!item||(!e.isPrimary&&e.pointerType!=='touch'))return;
   lastDirect=performance.now();handle.setPointerCapture(e.pointerId);e.preventDefault();
-  finger={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,before:state};
+  finger={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,before:state,returnState:state,freeX,freeY};
   if(state==='preview')move('free');
   redraw()
  };
@@ -3202,23 +3202,25 @@ const personalView=(()=>{
   const p=palmSpot();
   return !!p&&Math.abs(x-p[0])<=64*baseU&&Math.abs(y-p[1])<=48*baseU
  }
+ const canShareFromHand=()=>!!item&&(lit()||!consumed&&s.stock.includes(item));
  function shareFromHand(e){
-  if(!lit()||s.palmShare||!palmDrop(e.clientX,e.clientY))return false;
+  if(!canShareFromHand())return false;
+  if(s.palmShare){flash('DJ PALMは受け渡し中');return false}
   if(state==='mouth')settle();
-  const current=s.personal,share=passNote(current.item);
+  const before=s,current=s.personal,share=passNote(item);
   share.fromX=e.clientX/W;share.fromY=e.clientY/H;
-  share.shared={burn:current.burn||0,ashAt:current.ashAt||0};
-  s.palmShare=share;delete s.personal;
-  if(!valid(s)||!save()){delete s.palmShare;s.personal=current;flash('保存できませんでした');return false}
-  palmTarget.hidden=true;close();
+  share.shared=consumed?{burn:current.burn||0,ashAt:current.ashAt||0}:{burn:0,ashAt:0,unlit:true};
+  s=consumed?{...s,palmShare:share,personal:undefined}:{...s,palmShare:share,stock:s.stock.filter(x=>x!==item)};
+  if(!valid(s)||!save()){s=before;flash('保存できませんでした');return false}
+  close();
   if(s.ashRest?.length)pickParked(0);
-  draw();return true
+  ui();flash('DJ PALMに渡した');return true
  }
  function indicatePalm(x,y){
-  const p=lit()&&!s.palmShare&&finger?.moved?palmSpot():null;
+  const p=canShareFromHand()&&finger?.moved?palmSpot():null;
   palmTarget.hidden=!p;if(!p)return;
   palmTarget.style.left=cl(p[0],80,W-80)+'px';palmTarget.style.top=Math.max(64,p[1]-47*baseU)+'px';
-  palmTarget.textContent=palmDrop(x,y)?'離して渡す':'DJ PALM に回す';
+  palmTarget.textContent=s.palmShare?'DJ PALMは受け渡し中':palmDrop(x,y)?'離して渡す':'DJ PALM に回す';
  }
  handle.onpointermove=e=>{
   if(finger?.id!==e.pointerId)return;
@@ -3256,7 +3258,11 @@ const personalView=(()=>{
  handle.onpointerup=e=>{
   if(finger?.id!==e.pointerId)return;
   palmTarget.hidden=true;
-  if(finger.moved&&shareFromHand(e))return;
+  if(finger.moved&&!finger.done&&canShareFromHand()&&palmDrop(e.clientX,e.clientY)){
+   if(shareFromHand(e))return;
+   const previous=finger;finger=null;freeX=previous.freeX;freeY=previous.freeY;
+   move(previous.returnState==='mouth'?'free':previous.returnState);return
+  }
   if(finger.ashRaised&&finger.before==='ash'&&Math.abs(e.clientX-finger.sx)<19&&e.clientY-finger.sy>=-38&&e.clientY-finger.sy<10)knockAsh();
   const place=dest(e),next=finger.done||finger.before==='ash'&&state==='ash'?'ash':finger.ashTapped?'free':finger.moved?(place==='ash'?'ash':place==='mouth'&&!lit()?'mouth':'free'):state;finger=null;move(next==='mouth'&&lit()?'free':next);
  };
