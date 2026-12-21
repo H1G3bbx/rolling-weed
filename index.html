@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v86smoke"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v87haze"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -998,6 +998,51 @@ function dropAt(x,y){
 // With no hands rendered, the paper stays on the work surface through its gestures.
 function grip(){if(s.held==='paper')return project(0,39,2);if(s.step===2&&s.held==='mill')return point('mill');return [X+5*u,Y+Math.min(183*u,H*.253,H-Y-Math.max(s.held==='tip'&&!f().tip?158:128,85*u))]}
 function visible(k){return k==='bud'?s.step===2:k==='paper'?s.step>=7:k==='tip'?s.step<10&&!f().tipPlaced:true}
+// Exhaled smoke slowly diffuses into room haze, independent of held objects or saves.
+let hazeLevel=0,hazeFeed=0,hazeAt=0,hazeTimer=0,hazeSprite;
+const hazeReduced=matchMedia('(prefers-reduced-motion: reduce)');
+function updateRoomHaze(now){
+ const dt=Math.max(0,now-hazeAt),clear=Math.exp(-dt/38000),arrive=Math.exp(-dt/950);
+ hazeLevel=hazeLevel*clear+hazeFeed*(clear-arrive);
+ hazeFeed*=arrive;hazeAt=now
+}
+function addRoomHaze(now,gain){
+ updateRoomHaze(now);
+ hazeFeed=Math.min(1-hazeLevel,hazeFeed+.19*gain);
+ draw()
+}
+function hazeTexture(){
+ if(hazeSprite)return hazeSprite;
+ const c=document.createElement('canvas');c.width=176;c.height=96;
+ const ctx=c.getContext('2d');
+ for(let i=0;i<19;i++){
+  const x=32+112*seed(i+715),y=24+42*seed(i+48),r=19+13*seed(i+85);
+  const z=ctx.createRadialGradient(x,y,0,x,y,r);
+  z.addColorStop(0,'#e6e3df4c');z.addColorStop(.47,'#dddce02e');z.addColorStop(1,'#d8dce000');
+  ctx.fillStyle=z;ctx.fillRect(Math.max(0,x-r),Math.max(0,y-r),r*2,r*2)
+ }
+ return hazeSprite=c
+}
+function paintRoomHaze(edge){
+ clearTimeout(hazeTimer);
+ if(!hazeLevel&&!hazeFeed)return;
+ const now=performance.now();updateRoomHaze(now);
+ if(hazeLevel+hazeFeed<.014){hazeLevel=hazeFeed=0;return}
+ // Stops animating once the air clears; the slow layer doesn't need full-frame updates.
+ hazeTimer=setTimeout(draw,hazeReduced.matches?260:125);
+ if(edge<30)return;
+ const a=hazeLevel*(hazeReduced.matches?.65:1),t=hazeReduced.matches?0:now/1000;
+ g.save();g.beginPath();g.rect(0,0,W,edge);g.clip();
+ const mist=grad(0,0,0,edge,'#d0d5d3','#e3dfdbe8','#b1bdc559','#b1bdc500');
+ g.globalAlpha=a*.29;g.fillStyle=mist;g.fillRect(0,0,W,edge);
+ const tile=hazeTexture();
+ for(let i=0;i<5;i++){
+  const x=W*(-.31+i*.19+.072*sn(t*.18+i*1.24)),y=edge*(.026+.073*(i%3)+.05*cs(t*.21+i*1.36));
+  g.globalAlpha=a*(.47+.12*(i%2));g.drawImage(tile,x,y,W*.82,edge*.64)
+ }
+ g.restore()
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(hazeTimer)});
 // Pan translates each texture: only intentional zoom changes the wood's scale.
 function desk(){
  window.syncAshAnchor?.();syncLighter();
@@ -1028,6 +1073,7 @@ function desk(){
   }
  }else box(0,0,W,H,0,'#342518');
  if(zoomFactor===1)boss();else if(edge>30){g.save();g.beginPath();g.rect(0,0,W,edge);g.clip();boss();g.restore()}
+ paintRoomHaze(edge);
  const rim=(w,d,r,h)=>[[w-r,d-r],[-w+r,d-r],[-w+r,-d+r],[w-r,-d+r]].flatMap(([a,b],i)=>Array.from({length:8},(_,j)=>{let t=(i+j/7)*PI*.5;return project(a+r*cs(t),b+r*sn(t),h)}));
  const shade=(w,d,r,h,col,stroke,width)=>{
  const q=rim(w,d,r,h).flat();poly(q,col);line([...q,...q.slice(0,2)],stroke,width*u);
@@ -3059,7 +3105,9 @@ const personalView=(()=>{
   const now=performance.now(),length=Math.max(0,now-puffAt);
   if(length<85)return;
   const {mx,my}=zone();
-  smokeClouds.push({at:now,x:mx,y:my,gain:.68+.37*fade(length/1850),seed:++smokeSerial*79,duration:low?.5:3.2});
+  const gain=.68+.37*fade(length/1850);
+  smokeClouds.push({at:now,x:mx,y:my,gain,seed:++smokeSerial*79,duration:low?.5:3.2});
+  addRoomHaze(now,gain);
  }
  function paintSmoke(now){
   // Exhaled smoke belongs to the room, not to whichever prop is in hand.
