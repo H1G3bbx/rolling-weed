@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v91release"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v92drop"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -3694,7 +3694,8 @@ function trashSpot(at=s.bench?.trashPos||defaultTrashPos){
 }
 function trashHit(x,y,drop=false){
  const [cx,cy,k]=trashSpot();
- if(drop)return ((x-cx)/(23*k+6))**2+((y-cy+24*k)/(12*k+7))**2<=1;
+ // Forgiving drop area follows the entire projected bin, with a small screen-space touch margin.
+ if(drop)return Math.hypot(Math.max(0,Math.abs(x-cx)-20*k),Math.max(0,cy-29*k-y,y-cy-4*k))<=Math.max(11,9*k);
  return ((x-cx)/(25*k+5))**2+((y-cy+15*k)/(23*k+6))**2<=1
 }
 function trashDragSpot(d,x,y){
@@ -3711,7 +3712,7 @@ function drawTrash(d){
  if(active)oval(0,-26,26,10,'#cdeb8a63','#c7e597');
  oval(1,4,25,9,'#120d0ba0');
  g.beginPath();g.moveTo(-23,-27);g.lineTo(-17,4);g.quadraticCurveTo(0,13,17,4);g.lineTo(23,-27);g.closePath();
- g.fillStyle=grad(-24,0,24,0,'#263735','#5b6d63','#303f39');g.fill();
+ g.fillStyle=active?grad(-24,0,24,0,'#405342','#7c906b','#495c45'):grad(-24,0,24,0,'#263735','#5b6d63','#303f39');g.fill();
  oval(0,-27,23,8,active?'#e3f998':'#7d8a78');
  oval(0,-27,19.4,5.4,active?'#657b43':'#152521');
  for(const i of [-12,-6,0,6,12])line([i*1.16,-19,i*.91,2],'#8e9d882e',1.35);
