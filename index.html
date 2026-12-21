@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v82kklobes"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v83texture"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -1070,33 +1070,19 @@ function lathe(P,r,h,R,H,shine,angle=0,n=40,finish=null){
  }
  return t
 }
-// Lightweight decorative particles: seeded positions prevent shimmering on idle frames.
+// The fill ridge is made of leaf fragments, not a solid colored shell.
 function fluff(P,fill,press=0,level=0,core=0){
- // Keep the same flecks; a horizontal sweep spreads the crest, paired strokes pull its edges in.
  const map=P;
  P=(x,z,h)=>map(x,z*(1-core*.58),1.7+(h-1.7)*(1-.17*level-.14*core));
- const mass=f().amount??1, size=cl(Math.sqrt(mass),.36,2.5);
- const n=Math.round((92+fill*98)*Math.min(size,1.35)), spread=Math.min(21,(10+fill*9)*Math.sqrt(size)), top=(4+fill*9)*size, half=mix((33+fill*20)*Math.min(1,.53+size*.47),53,level);
- const rad=spread*(1-.72*press),rise=top*(1-.57*press);
+ const mass=f().amount??1,size=cl(Math.sqrt(mass),.36,2.5),items=particles();
+ const n=Math.min(items.length,Math.round((92+fill*98)*Math.min(size,1.35)));
+ const spread=Math.min(21,(10+fill*9)*Math.sqrt(size)),rise=(4+fill*9)*size*(1-.57*press);
+ const half=mix((33+fill*20)*Math.min(1,.53+size*.47),53,level),rad=spread*(1-.72*press);
  const ridge=x=>Math.pow(Math.max(.16,1-Math.pow(Math.abs(x/half),3+level*5)),.43)*(1+(1-level)*(.15*sn(x*.22)+.09*cs(x*.47)));
- // Connected low-poly mound; the same pressure pushes in its edges and lowers its ridge.
- const N=18,far=[],crest=[],near=[];
- for(let j=0;j<=N;j++){
-  const x=(2*j/N-1)*half,r=ridge(x);
-  far.push(P(x,-rad*r*(.83+seed(j+74)*.21),1.75));
-  crest.push(P(x,(seed(j+17)-.5)*rad*.4,2+rise*r*(.82+seed(j+55)*.28)));
-  near.push(P(x,rad*r*(.86+seed(j+37)*.2),1.75));
- }
- for(let j=0;j<N;j++){
-  face([far[j],far[j+1],crest[j+1],crest[j]],BUDS[s.budId].colors[2]);
-  face([crest[j],crest[j+1],near[j+1],near[j]],BUDS[s.budId].colors[1]);
- }
- for(let j=0;j<n;j++){
-  const x=(seed(j+6)-.5)*2*half,a=(seed(j+91)-.5)*1.8,r=ridge(x),z=a*rad*r;
-  const h=1.8+(1-Math.abs(a))*rise*r*(.83+seed(j+61)*.23);
-  const w=(.75+seed(j+45)*1.08)*(1.16-.46*grain()),v=w*(.63+seed(j+33)*.6);
-  const pk=seed(j+37),ci=pk<.4?0:pk<.7?2:pk<.86?1:pk<.94?3:pk<.982?4:5;
-  face([P(x-w,z-v*.3,h),P(x-w*.2,z-v,h+.5),P(x+w*.8,z-v*.2,h+.3),P(x+w*.5,z+v,h),P(x-w*.3,z+v*.74,h+.1)],BUDS[s.budId].colors[ci]);
+ for(let layer=0;layer<2;layer++)for(let j=0;j<n;j++){
+  const q=items[j],salt=layer*353,x=(seed(j+6+salt)-.5)*2*half,d=(seed(j+91+salt)-.5)*1.8,r=ridge(x),z=d*rad*r;
+  const h=1.8+(1-Math.abs(d))*rise*r*(layer?(.72+seed(j+61)*.33):.25);
+  fleck(P,q,x,z,h,(layer?.74:.90)*Math.min(1.27,.83+size*.23));
  }
 }
 let rollVisual=0,flipAnim=0;
@@ -1109,26 +1095,78 @@ function rollFeedback(d){
  if($('hint').textContent!==msg)$('hint').textContent=msg
 }
 function needsTrim(){return s.step===15&&s.paperReverse&&s.trim<1}
-// One stable set of fragments. Only the projection changes on transfer.
+// Palette stays tied to the source lot; dry base tones keep purple in the
+// fine flecks rather than turning the entire heap into a saturated patch.
+const crumbStamps=new Map();
+const crumbTone=['#808b54','#9ca46a','#9ea673','#727d48','#8e804c','#b4b181'];
+function leafStamp(col,tone,variant){
+ const key=[col,tone,variant].join('/');
+ if(crumbStamps.has(key))return crumbStamps.get(key);
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=44;
+ const a=canvas.getContext('2d');
+ function shard(x,y,rx,ry,angle,k){
+  a.save();a.translate(x,y);a.rotate(angle);
+  const outline=[[-1,-.1],[-.75,-.62],[-.35,-.48],[-.08,-.95],[.32,-.59],[.65,-.72],[1,-.18],[.68,.18],[.81,.42],[.41,.43],[.15,.83],[-.28,.61],[-.64,.86],[-.72,.38]];
+  a.beginPath();outline.forEach(([x,y],j)=>j?a.lineTo(x*rx,y*ry):a.moveTo(x*rx,y*ry));a.closePath();
+  a.fillStyle=crumbTone[tone];a.fill();
+  a.save();a.clip();a.fillStyle=col;a.globalAlpha=tone===2?.22:tone===0?.37:.29;a.fillRect(-rx,-ry,2*rx,2*ry);
+  a.globalAlpha=.42;a.fillStyle='#353d24';a.beginPath();a.moveTo(-rx,-.18*ry);a.quadraticCurveTo(0,-.26*ry,rx,.13*ry);a.lineTo(rx,ry);a.lineTo(-rx,ry);a.fill();
+  a.globalAlpha=.57;a.fillStyle='#c1c797';
+  for(let i=0;i<7;i++){const px=(seed(i*31+k)-.50)*1.8*rx,py=(seed(i*37+k+6)-.50)*1.6*ry;a.fillRect(px,py,1.1+seed(i+k),.67+seed(8+i+k)*.68)}
+  a.globalAlpha=.37;a.strokeStyle='#d0cda2';a.lineWidth=.85;a.beginPath();a.moveTo(-.8*rx,-.18*ry);a.quadraticCurveTo(-.18*rx,-.37*ry,.73*rx,.10*ry);a.stroke();
+  a.restore();a.restore()
+ }
+ const k=variant*131+41;
+ shard(14,29,7+3*seed(k),3.4+3*seed(k+4),-.77+1.6*seed(k+7),k);
+ shard(24,16,9.7+3*seed(k+1),4.2+3*seed(k+29),-.61+1.1*seed(k+5),k+7);
+ if(variant!==2)shard(32,31,6.5,2.8,.36+1.1*seed(k+9),k+10);
+ if(variant===3){
+  a.strokeStyle='#ba9a58';a.lineWidth=1;a.lineCap='round';
+  a.beginPath();a.moveTo(8,18);a.quadraticCurveTo(11,8,17,10);a.stroke();
+ }
+ return rememberArt(crumbStamps,key,canvas,160)
+}
 function particles(){
- const grade=grain(),n=Math.round(70+grade*120);
+ const grade=grain(),n=Math.round(119+grade*126);
  if(particles.cache?.grade===grade&&particles.cache.bud===s.budId&&particles.cache.lots===f().lots)return particles.cache.items;
  const items=Array.from({length:n},(_,i)=>{
-  const theta=i*2.4+.22*seed(i+51),r=Math.sqrt((i+.5)/n)*(.80+.2*seed(i+33)),size=(1.6+seed(i+45)*2.5)*(1-.5*grade);
+  const theta=i*2.399963+.36*(seed(i+51)-.5),r=Math.sqrt((i+.5)/n)*(.8+.27*seed(i+33)),size=(1.5+seed(i+45)*2.13)*(1-.43*grade);
   const cols=BUDS[f().lots?.[i%f().lots.length]?.id??s.budId].colors,pick=seed(i+37);
-  const ci=pick<.4?0:pick<.7?2:pick<.86?1:pick<.94?3:pick<.982?4:5;
-  return {x:r*cs(theta),z:r*sn(theta),y:seed(i+71)*1.5+3*(1-r),size:size*(ci>3?.55:1),
-   col:cols[ci],slant:seed(i+61)-.5}
+  const ci=pick<.32?0:pick<.63?2:pick<.85?1:pick<.95?3:pick<.99?4:5;
+  return {x:r*cs(theta),z:r*sn(theta),y:seed(i+71)*1.62+3*(1-r),r,size:size*(ci>3?.72:1),
+   stamp:leafStamp(cols[ci],ci,Math.floor(seed(i+141)*4)),angle:seed(i+61)*TAU}
  });
  particles.cache={grade,items,bud:s.budId,lots:f().lots};return items
 }
-function fleck(P,q,x,z,h){
- const r=q.size*.82,v=q.slant*r,a=q.slant*6.28;
- const pt=(t,k,hh)=>P(x+cs(a+t)*r*k,z+sn(a+t)*r*k*.72,hh);
- face([pt(0,1,h),pt(1.25,.78,h+.25),pt(2.5,1.05,h),pt(3.8,.7,h+.2),pt(5.1,.92,h)],q.col);
- face([pt(0,1,h),pt(2.5,1.05,h),pt(3.8,.7,h+.2)],'#00000038');
- face([pt(1.25,.78,h+.25),pt(2.5,.45,h+r*.5),pt(3.8,.7,h+.2)],'#fff3d433');
- const [dx,dy]=P(x+v*.4,z,h+r*.55);oval(dx,dy,Math.max(.5,r*.16),Math.max(.35,r*.1),'#f5ecd0aa')
+function fleck(P,q,x,z,h,size=1){
+ const s=q.size*size,ax=cs(q.angle)*s,az=sn(q.angle)*s;
+ const [cx,cy]=P(x,z,h),[xx,xy]=P(x+ax,z+az,h),[yx,yy]=P(x-az*.89,z+ax*.89,h+s*.27);
+ g.save();g.transform(xx-cx,xy-cy,yx-cx,yy-cy,cx,cy);g.drawImage(q.stamp,-1.43,-1.43,2.86,2.86);g.restore()
+}
+function crumbShadow(x,y,w,h,amount=.21){
+ if(w<.1||h<.1)return;
+ g.save();g.translate(x,y);g.scale(w,h);
+ const a=g.createRadialGradient(0,0,.11,0,0,1);
+ a.addColorStop(0,'rgba(24,13,5,'+amount+')');a.addColorStop(.59,'rgba(24,13,5,'+amount*.58+')');a.addColorStop(1,'#180d0500');
+ oval(0,0,1,1,a);g.restore()
+}
+function dryTray(P,scoop,time){
+ const items=particles(),mass=cl(Math.sqrt(s.looseMass??1),.25,1.65);
+ const heap=mass*(1-scoop*.55),filling=motion?.step===4;
+ const stack=[];
+ for(let i=0;i<items.length;i++){
+  const q=items[i],p=(time-.28-.25*seed(i))/.29;
+  if((filling&&p<1)||seed(i+923)<scoop||(mass<1&&seed(644+i)>=mass))continue;
+  const x=q.x*31*heap*(.91+.11*sn(q.angle+q.r)),z=q.z*20*heap;
+  const falloff=Math.pow(Math.max(0,1-q.r*q.r),1.37);
+  const lift=(2.8+q.y*.64)*heap*falloff;
+  stack.push([P(x,z,.54)[1],q,x,z,lift]);
+ }
+ stack.sort((a,b)=>a[0]-b[0]);
+ for(const [,q,x,z,h] of stack)if(q.r<.93)fleck(P,q,x*.63+z*.21,z*.64-x*.11,.58+h*.10,1.60);
+ for(const [,q,x,z,h] of stack)fleck(P,q,x,z,.68+h*.16,1.40);
+ for(const [,q,x,z,h] of stack)fleck(P,q,x*.84+z*.28,z*.87-x*.11,.83+h*.49,1.29);
+ for(const [,q,x,z,h] of stack)fleck(P,q,x*.89+sn(q.angle)*1.90*heap,z*.80+cs(q.angle)*1.52*heap,.92+h,1.15);
 }
 function visibleRaw(c){
  if(Number.isFinite(c.rawFresh)&&Number.isFinite(c.rawAt))return cl(c.rawFresh,0,1)*cl(1-(c.grind-c.rawAt)/.96,0,1);
@@ -1295,23 +1333,9 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  }else if(k==='tray'){
  if(st>=5&&st<14){
  if(s.looseMass!=null&&visibleRaw(f())>.015){millContents(P);return}
- let items=particles(),time=motion?.step===4?(lastDraw-motion.time)/530:1;
+ const time=motion?.step===4?(lastDraw-motion.time)/530:1;
  const scoop=st===7?(drag?.scoop?.amount||0):st>=8?(f().scooped??.54):0;
- const heap=cl(Math.sqrt(s.looseMass??1),.25,1.65)*(1-scoop*.7);
- if(heap>.2){
-  const cols=BUDS[s.budId].colors;
-  for(let i=0;i<5;i++){
-   const rr=heap*(1-i*.17),pts=[];
-   for(let j=0;j<14;j++){const t=j/14*TAU;pts.push(P(cs(t)*29*rr*(.86+seed(j+i*7)*.24),sn(t)*17*rr*(.86+seed(j+i*7+3)*.24),.6+i*1.15))}
-   face(pts,i<2?cols[2]:cols[0])
-  }
- }
- items.forEach((q,i)=>{
-  const p=(time-.28-.25*seed(i))/.29;
-  if((motion?.step===4&&p<1)||seed(i+923)<scoop)return;
-  const z=cl(Math.sqrt(s.looseMass??1),.25,1.65);
-  if(z>=1||seed(644+i)<z)fleck(P,q,q.x*30*z,q.z*18*z,Math.min(6,q.y)*z+1);
- });
+ dryTray(P,scoop,time);
  }
  }else if(k==='book'){
  // Same geometry for all editions; the cover stands on the outer bottom fold.
@@ -1613,27 +1637,52 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  }
 }
 // Seeded botanical turntable mesh. No redraws while stationary.
-// Original turntable mesh: the reference photos inform the art direction only.
+// Close-up uses the reference mesh and photo-projected surface; modified buds keep the existing procedural layers.
 function createSpecimen3D(canvas){
  const gl=canvas.getContext('webgl',{alpha:true,antialias:true,depth:true,powerPreference:'low-power'});
  if(!gl)return null;
  const V=`
  attribute vec3 aPosition,aNormal,aColor;attribute float aKind;
  uniform vec4 uView;uniform vec2 uLens;uniform vec2 uPlace;
- varying vec3 p,n,col;varying float kind;
+ varying vec3 p,n,col,objectN;varying float kind;
  void main(){
   vec3 w=vec3(aPosition.x*uView.x+aPosition.z*uView.y,aPosition.y,aPosition.z*uView.x-aPosition.x*uView.y);
   w=vec3(w.x,w.y*uView.z-w.z*uView.w,w.z*uView.z+w.y*uView.w);
   vec3 N=vec3(aNormal.x*uView.x+aNormal.z*uView.y,aNormal.y,aNormal.z*uView.x-aNormal.x*uView.y);
   n=normalize(vec3(N.x,N.y*uView.z-N.z*uView.w,N.z*uView.z+N.y*uView.w));
-  p=aPosition;col=aColor;kind=aKind;
+  p=aPosition;col=aColor;kind=aKind;objectN=aNormal;
   float pers=1.0/(1.0-w.z*.12);
   gl_Position=vec4(w.xy*uLens.x*pers+uPlace,-w.z*.55,1.);
   gl_PointSize=clamp(uLens.y*pers*(1.+.30*aNormal.z),1.1,7.0);
  }`;
  const F=`
  precision highp float;
- varying vec3 p,n,col;varying float kind;
+ varying vec3 p,n,col,objectN;varying float kind;
+ uniform sampler2D uSurface;
+ uniform vec4 uPhotoFrame;
+ uniform float uHasSurface;
+ vec4 refSample(vec2 cell,vec2 coord){
+  vec2 px=170.+clamp(coord*296.,vec2(-166.),vec2(166.));
+  return texture2D(uSurface,(cell*340.+px+.5)/1024.);
+ }
+ vec3 measuredSurface(){
+  vec3 q=vec3(p.x,-p.z,p.y)*(uPhotoFrame.x/2.08)+uPhotoFrame.yzw;
+  vec3 m=normalize(vec3(objectN.x,-objectN.z,objectN.y));
+  // Weight the source views in model space, so detail stays on the object
+  // as the camera rotates. Alpha confidence rejects background boundaries.
+  vec2 f=vec2(q.x,.5-q.z),side=vec2(q.y,.5-q.z);
+  vec4 a=refSample(vec2(0.,0.),f);
+  vec4 b=refSample(vec2(1.,0.),vec2(-f.x,f.y));
+  vec4 c=refSample(vec2(2.,0.),vec2(-side.x,side.y));
+  vec4 d=refSample(vec2(0.,1.),side);
+  vec4 e=refSample(vec2(1.,1.),vec2(q.x/.62,-q.y/.59));
+  vec4 g=refSample(vec2(2.,1.),vec2(q.x/.62,q.y/.59));
+  vec3 wn=pow(max(-m,vec3(0.)),vec3(3.6)),wp=pow(max(m,vec3(0.)),vec3(3.6));
+  float wa=wn.y*a.a,wb=wp.y*b.a,wc=wn.x*c.a,wd=wp.x*d.a,we=wp.z*e.a*.72,wg=wn.z*g.a*.72;
+  float tot=wa+wb+wc+wd+we+wg;
+  vec3 sampleRGB=(a.rgb*wa+b.rgb*wb+c.rgb*wc+d.rgb*wd+e.rgb*we+g.rgb*wg)/max(tot,.0001);
+  return mix(col,sampleRGB,.84*smoothstep(.022,.26,tot));
+ }
  float h(vec3 x){x=fract(x*.1031);x+=dot(x,x.yzx+33.33);return fract((x.x+x.y)*x.z);}
  float grain(vec3 a){
   vec3 i=floor(a),f=fract(a);f=f*f*(3.-2.*f);
@@ -1643,7 +1692,10 @@ function createSpecimen3D(canvas){
  void main(){
   vec3 N=normalize(n),L=normalize(vec3(-.57,.72,.66));
   float light=max(.0,dot(N,L)),rim=pow(max(0.,1.-abs(N.z)),2.8);
-  if(kind>2.5){gl_FragColor=vec4(clamp(col*(.86+.25*light+.055*rim),0.,1.),1.);return;}
+  if(kind>2.5){
+   vec3 sampleRGB=uHasSurface>.5?measuredSurface():col;
+   gl_FragColor=vec4(clamp(sampleRGB*(.78+.29*light+.027*rim),0.,1.),1.);return;
+  }
   if(kind>1.5){float d=length(gl_PointCoord-.5);
    if(d>.49)discard;vec3 H=normalize(L+vec3(0.,0.,1.));
    float glint=pow(max(0.,dot(N,H)),26.)*1.15+pow(max(0.,dot(N,H)),6.)*.22;
@@ -1669,9 +1721,21 @@ function createSpecimen3D(canvas){
  const vs=compile(gl.VERTEX_SHADER,V),fs=compile(gl.FRAGMENT_SHADER,F);if(!vs||!fs)return null;
  const prog=gl.createProgram();gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);
  gl.deleteShader(vs);gl.deleteShader(fs);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))return null;
- let bufs,element;
+ let bufs,element,surface,photoFrame;
  const attr=['aPosition','aNormal','aColor','aKind'].map(k=>gl.getAttribLocation(prog,k));
  const view=gl.getUniformLocation(prog,'uView'),lens=gl.getUniformLocation(prog,'uLens'),place=gl.getUniformLocation(prog,'uPlace');
+ const photoParam=gl.getUniformLocation(prog,'uPhotoFrame'),hasSurface=gl.getUniformLocation(prog,'uHasSurface'),sampler=gl.getUniformLocation(prog,'uSurface');
+ function bindSurface(src){
+  const texture=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,texture);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,src?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  if(src){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);gl.generateMipmap(gl.TEXTURE_2D)}
+  else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
+  return texture;
+ }
+ const emptySurface=bindSurface(null);
  let active=null,sizes=[0,0];const meshCache=new Map();
  const norm=a=>{const z=Math.hypot(...a)||1;return a.map(x=>x/z)};
  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -1846,25 +1910,28 @@ function createSpecimen3D(canvas){
     const drop=meshCache.get(oldest);
     drop.bufs.forEach(b=>gl.deleteBuffer(b));
     if(drop.element)gl.deleteBuffer(drop.element);
+    if(drop.surface)gl.deleteTexture(drop.surface);
     meshCache.delete(oldest);
    }
    if(ref){
     const next=gl.createBuffer(),e=gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER,next);gl.bufferData(gl.ARRAY_BUFFER,ref.vertices,gl.STATIC_DRAW);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,e);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ref.indices,gl.STATIC_DRAW);
-    meshCache.set(key,{bufs:[next],sizes:[ref.indices.length,0],element:e});
+    let tex=null;
+    if(ref.surface&&ref.frame)try{tex=bindSurface(ref.surface)}catch{}
+    meshCache.set(key,{bufs:[next],sizes:[ref.indices.length,0],element:e,surface:tex,photoFrame:ref.frame});
    }else{
    const m=mesh(profile,id,side,tier),next=[gl.createBuffer(),gl.createBuffer()];
    m.forEach((v,i)=>{gl.bindBuffer(gl.ARRAY_BUFFER,next[i]);gl.bufferData(gl.ARRAY_BUFFER,v,gl.STATIC_DRAW)});
    meshCache.set(key,{bufs:next,sizes:m.map(v=>v.length/10)});
    }
   }
-  ({bufs,sizes,element}=meshCache.get(key));
+  ({bufs,sizes,element,surface,photoFrame}=meshCache.get(key));
   active=key;
-  canvas.dataset.mesh='ready';canvas.dataset.meshSource=ref?'reconstruction':'procedural';canvas.dataset.triangles=String(sizes[0]/3)
+  canvas.dataset.mesh='ready';canvas.dataset.meshSource=ref?'reconstruction':'procedural';canvas.dataset.meshSurface=surface?'photo':'vertex';canvas.dataset.triangles=String(sizes[0]/3)
  }
  function draw(a,p,z,parts){
-  const size=Math.min(880,Math.max(380,Math.round((canvas.clientWidth||380)*Math.min(devicePixelRatio||1,2))));
+  const size=Math.min(1050,Math.max(380,Math.round((canvas.clientWidth||380)*Math.min(devicePixelRatio||1,2.5))));
   if(canvas.width!==size||canvas.height!==size)canvas.width=canvas.height=size;
   gl.viewport(0,0,size,size);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);
@@ -1872,6 +1939,8 @@ function createSpecimen3D(canvas){
    if(t.profile)use(t.profile,t.id,t.side,t.local);
    const twist=a+(t.side||0)*1.31,tilt=p+(t.side||0)*.12,scale=z*t.scale;
    gl.depthMask(true);gl.disable(gl.BLEND);
+   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,surface||emptySurface);gl.uniform1i(sampler,0);
+   gl.uniform1f(hasSurface,surface?1:0);if(surface)gl.uniform4f(photoParam,...photoFrame);
    gl.uniform4f(view,cs(twist),sn(twist),cs(tilt),sn(tilt));gl.uniform2f(lens,.71*scale,size/570*scale*1.45);gl.uniform2f(place,t.x,t.y);
    for(let j=0;j<bufs.length;j++){
    gl.bindBuffer(gl.ARRAY_BUFFER,bufs[j]);
@@ -1961,7 +2030,8 @@ const loupe=(()=>{
   const shade=ctx.createRadialGradient(canvas.width*.36,canvas.height*.31,0,canvas.width*.38,canvas.height*.38,390*s);
   shade.addColorStop(0,'#fff7d125');shade.addColorStop(.38,'#16251f00');shade.addColorStop(1,'#040d08c4');ctx.fillStyle=shade;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.globalCompositeOperation='source-over'
  }
- function update(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(d.open){if(use3&&inspect3)inspect3.draw(angle,pitch,zoom);else paint(c,angle,pitch,zoom)}})}
+ // Pitch grows with screen-down drag. The Canvas fallback projects directly into y-down coordinates.
+ function update(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(d.open){if(use3&&inspect3)inspect3.draw(angle,pitch,zoom);else paint(c,angle,-pitch,zoom)}})}
  function reset(){angle=use3?.36:0;pitch=use3?-.13:0;zoom=1;update()}
  function magnify(z){zoom=Math.min(3.5,Math.max(1,z));update()}
  const dist=()=>{let [u,v]=ptr.values();return Math.hypot(u.clientX-v.clientX,u.clientY-v.clientY)};
@@ -1971,7 +2041,7 @@ const loupe=(()=>{
   const old=ptr.get(e.pointerId);if(!old)return;
   const prev=ptr.size===2?dist():0;ptr.set(e.pointerId,e);
   if(prev>1)magnify(zoom*dist()/prev);
-  else if(ptr.size===1){angle+=(e.clientX-old.clientX)*.018;pitch=Math.max(-1.5,Math.min(1.5,pitch-(e.clientY-old.clientY)*.013));update()}
+  else if(ptr.size===1){angle+=(e.clientX-old.clientX)*.018;pitch=cl(pitch+(e.clientY-old.clientY)*.013,-1.5,1.5);update()}
  };
  entry.onpointerup=entry.onpointercancel=entry.onlostpointercapture=e=>ptr.delete(e.pointerId);
  }
@@ -3491,7 +3561,7 @@ function freeDraw(){
     const parts=[{...t.craft,tipId:t.tipId},...(t.craft.extras||[])];parts.splice(d.grabTip-1,1);
     s.craft={...t.craft,...parts[0],tipPlaced:!!parts.length,extras:parts.slice(1)};if(parts.length)s.tipId=parts[0].tipId
    }
-   g.save();const shadow=t.k==='bud'&&t.craft.torn?cl(Math.cbrt(t.units),.26,1):1;oval(x+u*2,y+6*u*shadow,w*u*shadow,.62*r*u*shadow,'#130b0655');
+   g.save();const shadow=t.k==='bud'&&t.craft.torn?cl(Math.cbrt(t.units),.26,1):1;if(kind==='pile')crumbShadow(x,y+2*u,w*u,.78*r*u);else oval(x+u*2,y+6*u*shadow,w*u*shadow,.62*r*u*shadow,'#130b0655');
    if(active){
     g.beginPath();g.ellipse(x,y,u*(w+6),u*(r+6),0,0,TAU);g.strokeStyle='#defaa8';g.lineWidth=1.6;g.setLineDash([5,4]);g.stroke();g.setLineDash([]);
     if(t.k==='tip'&&!t.craft.tip&&!d?.moved&&!arranging){
