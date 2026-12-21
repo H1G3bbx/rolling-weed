@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v79pack6"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v80fold"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -154,7 +154,8 @@ const paperLines=[
  ['RAV','CLASSIC'],['OCV','SILVER'],['OCV','RICE'],['ZIG-ZAK','GREEN'],['RAV','FIBER'],
  ['RAV','LEAF'],['ZIG-ZAK','ROSE'],['OCV','GOLD'],['ZIG-ZAK','WHITE'],['ZIG-ZAK','ORANGE'],
  ['OCV','MIDNIGHT'],['OCV','MIST'],['ZIG-ZAK','LEMON'],['RAV','BLACK'],['OCV','AZURE'],
- ['ZIG-ZAK','VIOLET'],['RAV','MOCHA'],['RAV','IVORY'],['ZIG-ZAK','RED'],['OCV','ORBIT']
+ ['ZIG-ZAK','VIOLET'],['RAV','MOCHA'],['RAV','IVORY'],['ZIG-ZAK','RED'],['OCV','ORBIT'],
+ ['VYBZ','ULTRALIGHT'],['VYBZ','RICE'],['VYBZ','HEMP'],['VYBZ','ORGANIC']
 ];
 const PAPERS=[
  ['SOMA','クラフト・粗繊維','#a45d2c','#ffe59c',37,51,-13,'≋'],
@@ -176,7 +177,11 @@ const PAPERS=[
  ['MOCHA','茶・細かな粒','#603329','#efba8f',26,32,-21,'●'],
  ['KITE','生成り・菱形','#d9d4ac','#a22b32',49,47,1,'◇'],
  ['PARADE','珊瑚・水玉','#f27458','#49211f',11,71,-6,'◉'],
- ['ORBIT','銀灰・軌道線','#232f41','#79f6d6',209,17,-13,'◎']
+ ['ORBIT','銀灰・軌道線','#232f41','#79f6d6',209,17,-13,'◎'],
+ ['ULTRALIGHT','黒・極薄','#17141e','#e8d6a7',45,13,4,'✦'],
+ ['RICE','青・ライス','#16358f','#f6df9c',43,18,7,'◇'],
+ ['HEMP','赤・ヘンプ','#991d2e','#f9da9a',44,33,-7,'✺'],
+ ['ORGANIC','緑・オーガニックヘンプ','#175440','#f4df9e',70,26,-9,'⟡']
 ].map(([name,note,bg,ink,hue,sat,value,mark],id)=>({id,name:paperLines[id].join(' '),note,bg,ink,hue,sat,value,mark,brand:paperLines[id][0],edition:paperLines[id][1]}));
 const TIPS=[
  ['ストレート','生成りの平紙','#e0c99a',1],
@@ -385,17 +390,17 @@ const pressMarks=[
  'M-26 23 L-12 -20 L17 10 Z M-3 -6 L21 -25 M10 3 L29 -4 M-20 9 L2 14',
  'M0 -22 A22 22 0 1 1 -1 -22 Z M-30 16 C-51 0 51 -33 30 -14 C7 7 -9 15 -30 16 Z'
 ];
-function booklet(p,king=s.king){
- const key=p.id+(king?PAPERS.length:0);
+function booklet(p,king=s.king,flat=false){
+ const key=p.id+PAPERS.length*(+king+2*+flat);
  if(cacheCover.has(key))return cacheCover.get(key);
- const img=document.createElement('canvas');img.width=336;img.height=134;
+ const img=document.createElement('canvas');img.width=336;img.height=flat?118:134;
  const ctx=img.getContext('2d'),ink=p.ink;
  const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
  const shape=(p,c)=>{ctx.fillStyle=c;ctx.fill(new Path2D(p))};
  const stroke=(p,c,w)=>{ctx.lineWidth=w;ctx.strokeStyle=c;ctx.stroke(new Path2D(p))};
  const words=(v,x,y,c,f,max,align='center')=>{ctx.fillStyle=c;ctx.font=f;ctx.textAlign=align;ctx.fillText(v,x,y,max)};
  rect(3,7,330,125,'#231b16');rect(3,118,330,11,'#dfcdb0');
- for(let i=120;i<128;i+=2)rect(5,i,326,1,'#89806b65');
+ rect(5,120,326,5,'#927447');
  if(p.brand==='RAV'){
   const dark=p.edition==='BLACK'||p.edition==='MOCHA',stock=dark?'#28231d':p.id===0?'#c6a373':p.bg,letter=dark?'#d7ab6b':'#8c251e',fine=dark?'#dfc39b':'#33251c';
   rect(0,0,336,118,stock);
@@ -430,6 +435,21 @@ function booklet(p,king=s.king){
   words('OCV',king?125:129,king?86:89,silver,'900 83px Arial, sans-serif',200);
   words(p.edition==='SILVER'?'Premium':p.edition,272,67,silver,'italic bold 25px Georgia, serif',100);
   words(king?'KING SIZE':'SINGLE',273,88,'#e8e5e3','600 13px Arial, sans-serif',95)
+ }else if(p.brand==='VYBZ'){
+  const gold=ctx.createLinearGradient(0,18,0,96);
+  [[0,'#f9edbf'],[.52,p.ink],[1,'#bb8e47']].forEach(([t,v])=>gold.addColorStop(t,v));
+  rect(0,0,336,118,p.bg);
+  stroke('M7 6H329V112H7Z M13 12H323V106H13Z','#ebcb8266',1.2);
+  for(let i=0;i<5;i++){
+   const x=27+i*58,z=99-i%2*7;
+   stroke('M'+(x-13)+' '+z+' l13 -15 13 15 M'+(x-9)+' '+(z-72)+' l9 10 9 -10','#f4d28f35',1);
+  }
+  const cx=king?134:168;
+  ctx.save();ctx.translate(cx,0);ctx.transform(1,0,-.13,1,0,0);
+  words('VYBZ',9,79,gold,'900 66px Georgia, serif',208);ctx.restore();
+  shape(king?'M236 15h79l-10 88h-79Z':'M279 24l7 12 13 6-13 6-7 12-7-12-13-6 13-6Z',king?'#0d10214c':gold);
+  words(p.edition,king?270:168,king?55:99,gold,'bold 12px Arial, sans-serif',king?77:180);
+  words(king?'KING SLIM':'REGULAR',king?269:286,king?78:99,'#fff0cd','700 9px Arial, sans-serif',73);
  }else{
   const red=p.edition==='RED',white=p.edition==='WHITE',stock=red?'#e72a23':p.edition==='ORANGE'?'#cf5626':white?'#ebe7d5':p.bg;
   const dark=white?'#293e42':'#5a1915',type=white?'#2b434b':'#fff0c2';
@@ -466,6 +486,45 @@ function booklet(p,king=s.king){
  }
  const coat=ctx.createLinearGradient(0,0,0,118);coat.addColorStop(0,'#fff3');coat.addColorStop(.22,'#fff0');coat.addColorStop(.85,'#0000');coat.addColorStop(1,'#0004');
  rect(0,0,336,118,coat);cacheCover.set(key,img);return img
+}
+// Original artwork inspired by four packaging families; no logos or imagery are imported.
+const innerCovers=new Map(),bookLips=new Map();
+const bookFinish=p=>p.brand==='RAV'?['#bd9c6c','#382d20','#e7c990']:
+ p.brand==='OCV'?['#a5a5a1','#202329',p.ink]:
+ p.brand==='ZIG-ZAK'?['#cdac81',p.edition==='WHITE'?'#e8e4d4':'#38201f',p.edition==='WHITE'?'#263a42':'#ffe8b0']:
+ ['#c1a475','#191921',p.ink];
+function insideBook(p,king,lip=false){
+ const bank=lip?bookLips:innerCovers,key=p.id+PAPERS.length*+king;
+ if(bank.has(key))return bank.get(key);
+ const im=document.createElement('canvas');im.width=336;im.height=lip?40:136;
+ const g=im.getContext('2d'),[,stock,ink]=bookFinish(p),h=im.height;
+ const text=(v,x,y,f,max=290)=>{g.font=f;g.textAlign='center';g.fillStyle=ink;g.fillText(v,x,y,max)};
+ const patch=g.createLinearGradient(0,0,336,h);patch.addColorStop(0,stock);patch.addColorStop(.56,stock);patch.addColorStop(1,p.bg);
+ g.fillStyle=patch;g.fillRect(0,0,336,h);
+ g.strokeStyle=ink;g.globalAlpha=.62;g.lineWidth=1.4;g.strokeRect(7,4,322,h-8);g.globalAlpha=1;
+ if(lip){
+  text(p.brand+'  /  '+p.edition,168,25,'bold 18px Arial, sans-serif',241);
+  text(p.mark,30,25,'bold 17px Georgia, serif',25);text(king?'K':'R',306,25,'bold 15px Arial, sans-serif',25);
+ }else if(p.brand==='RAV'){
+  g.strokeRect(13,11,310,114);
+  text('RAV  /  '+p.edition,168,56,'900 39px Georgia, serif');
+  text(king?'LONG FORMAT  •  KRAFT SERIES':'THE EVERYDAY EDITION',168,88,'700 15px Georgia, serif');
+  text('MILL SERIES   •   '+String(p.id+1).padStart(2,'0'),168,109,'700 11px Arial, sans-serif');
+ }else if(p.brand==='OCV'){
+  g.globalAlpha=.32;for(let x=17;x<=54;x+=9)for(let y=20;y<114;y+=12){g.beginPath();g.moveTo(x,y-4);g.lineTo(x+3,y);g.lineTo(x,y+4);g.lineTo(x-3,y);g.closePath();g.stroke()}g.globalAlpha=1;
+  text('OCV',154,75,'900 70px Arial, sans-serif',172);text(p.edition,268,60,'italic 21px Georgia, serif',94);
+  text(king?'KING FORMAT':'STUDIO EDITION',262,84,'bold 10px Arial, sans-serif',97);
+ }else if(p.brand==='ZIG-ZAK'){
+  g.beginPath();g.arc(50,65,23,0,TAU);g.stroke();
+  text(p.mark,50,74,'bold 28px Georgia, serif',34);
+  text('ZIG-ZAK',204,72,'900 45px Georgia, serif',217);
+  text(p.edition+'   /   '+(king?'KING EDITION':'ORIGINAL SERIES'),200,101,'700 12px Georgia, serif',208);
+ }else{
+  g.beginPath();g.moveTo(23,113);g.lineTo(80,23);g.lineTo(137,113);g.closePath();g.stroke();
+  text(p.mark,81,88,'36px Georgia, serif',51);text('VYBZ',224,73,'900 54px Georgia, serif',162);
+  text(p.edition+'  •  '+(king?'KING SLIM':'REGULAR'),224,100,'bold 11px Arial, sans-serif',156);
+ }
+ return rememberArt(bank,key,im,24)
 }
 function preview(cv,k,p){
  cv.width=252;cv.height=106;const ctx=cv.getContext('2d');
@@ -1254,69 +1313,55 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  });
  }
  }else if(k==='book'){
- // One local frame for the card, the lip and each carried fragment.
+ // Same geometry for all editions; the cover stands on the outer bottom fold.
+ // Use an affine local frame so the paper and printed artwork stay on each face.
  const origin=P(0,0,0),ex=P(1,0,0),ez=P(0,1,0),eh=P(0,0,1);
  P=(a,b,h=0)=>origin.map((o,i)=>o+a*(ex[i]-o)+b*(ez[i]-o)+h*(eh[i]-o));
- 
- const paper=PAPERS[s.paperId];
- // Package structure: card cover folded at the front spine (z=+21), flap
- // folded over the top third, sheets folded in half and interleaved inside,
- // next sheet peeking from the slot at the back edge (z=-21). The paper
- // block shows only at the two short ends.
- for(const e of [-49,49]){
-  face([P(e,-21,0),P(e,21,0),P(e,21,5),P(e,-21,5)],'#6b5638');
-  for(let i=0;i<6;i++)line([...P(e,-19,.7+i*.75),...P(e,19,.7+i*.75)],i%2?'#b89a6e':'#e2d0a8',m*.55);
-  line([...P(e,-21,5),...P(e,21,5)],'#2e2114',m*.8)
- }
- face([P(-49,21,0),P(49,21,0),P(49,21,5),P(-49,21,5)],'#54432c');
- for(let i=0;i<3;i++)line([...P(-49,21,1.2+i*1.5),...P(49,21,1.2+i*1.5)],i?'#00000030':'#ffe9c455',m*.7);
- const open=!!s.bookOpen||!s.bench;
+ const paper=PAPERS[s.paperId],king=!!s.king,open=!!s.bookOpen||!s.bench;
+ const W=49,back=-18.2,front=21,fold=-26.4,base=.28,deck=5.5,slot=-2.7,cap=5.9;
+ const [edge,inside,ink]=bookFinish(paper);
+ // The fixed inner rear wall is several units forward of the fold. Nothing bridges
+ // that clear space above base height, and both short ends are opaque cardstock.
+ const horizontal=(z1,z2,h)=>[P(-W,z1,h),P(W,z1,h),P(W,z2,h),P(-W,z2,h)];
+ const horizontalStrip=(z1,z2,h,paint)=>face(horizontal(z1,z2,h),paint);
+ const ramp=(z1,h1,z2,h2)=>[P(-W,z1,h1),P(W,z1,h1),P(W,z2,h2),P(-W,z2,h2)];
+ const attachArt=(img,pts)=>decal(img,pts[0],pts[1],pts[3]);
+ horizontalStrip(fold,front,base,edge);
+ face(ramp(front,0,front,base),edge);
  if(open){
-  // Bifold cover opened like a book: the cover panel stands up behind the
-  // tray, printed inside face toward the user, hinged at the back edge.
-  const top=44,lean=-7;
-  face([P(-49,-21,4),P(49,-21,4),P(49,-21+lean,top),P(-49,-21+lean,top)],paper.bg,'#00000066');
-  face([P(-49,-21,4),P(49,-21,4),P(49,-21+lean*.35,17),P(-49,-21+lean*.35,17)],'#00000026');
-  const at=(x,h)=>P(x,-21+lean*(h-4)/(top-4),h);
-  const [bx,by]=at(0,35);label(paper.brand,bx,by,10*m,paper.ink);
-  for(let i=0;i<4;i++){
-   const h=29-i*4,w=32-i*4;
-   line([...at(-w,h),...at(w,h)],paper.ink+'55',m*.8)
-  }
-  const [tx,ty]=at(0,10);label(paper.edition,tx,ty,5*m,paper.ink);
-  line([...P(-49,-21,4.2),...P(49,-21,4.2)],'#140c04',m*1.2)
+  const lid=ramp(fold,base,fold,45);
+  face(lid,inside);
+  attachArt(insideBook(paper,king),[lid[3],lid[2],lid[1],lid[0]]);
+  line([...P(-W,fold,base),...P(W,fold,base)],edge,m*.54);
  }
+ face(ramp(back,base,back,deck),edge);
+ for(const e of [-W,W])
+  face([P(e,back,base),P(e,front,base),P(e,front,deck-.25),P(e,front-.5,deck),P(e,back,deck)],edge);
+ face(ramp(front,base,front,deck-.25),inside);
+ const [fx,fy]=P(0,front,2.05);
+ label((king?'KING SLIM':'REGULAR')+'  •  '+paper.edition,fx,fy,4*m,ink);
  if(open){
-  // tray top face: plain card with small print, slot across it
-  face([P(-49,-21,5),P(49,-21,5),P(49,21,5),P(-49,21,5)],paper.bg,'#00000055');
-  face([P(-49,-21,5),P(49,-21,5),P(49,-15,5),P(-49,-15,5)],'#00000030');
-  const [sx,sy]=P(0,16.5,5);label(paper.brand+' '+paper.edition,sx,sy,5*m,paper.ink);
-  line([...P(-45,-13,5.2),...P(45,-13,5.2)],'#0d0702',m*1.3);
-  line([...P(-45,-11.8,5.2),...P(45,-11.8,5.2)],'#ffffff33',m*.5);
-  if(st===6){
-   const q=progress,tone='hsla('+paper.hue+','+paper.sat+'%,'+(60+paper.value*.5)+'%,.95)';
-   for(let i=0;i<12;i++){
-    const t0=i/12,t1=(i+1)/12;
-    const z0=-13+(26+22*q)*t0,z1=-13+(26+22*q)*t1;
-    const h0=5.4+Math.sin(t0*PI)*3.5+q*t0*t0*26,h1=5.4+Math.sin(t1*PI)*3.5+q*t1*t1*26;
-    face([P(-44,z0,h0),P(44,z0,h0),P(44,z1,h1),P(-44,z1,h1)],i===11?'hsla(34,60%,46%,.95)':tone,'#a98b6555')
-   }
-  }else for(let i=0;i<7;i++){
-   const t0=i/7,t1=(i+1)/7;
-   const z0=-16+35*t0,z1=-16+35*t1;
-   const h0=5.4+Math.sin(t0*PI)*2.6+t0*t0*2.2,h1=5.4+Math.sin(t1*PI)*2.6+t1*t1*2.2;
-   face([P(-46,z0,h0),P(46,z0,h0),P(46,z1,h1),P(-46,z1,h1)],
-    i===6?'hsla(34,60%,46%,.96)':'hsla('+paper.hue+','+paper.sat+'%,'+(62+paper.value*.5-i*1.6)+'%,.95)','#a98b6555')
+  horizontalStrip(back,slot-.16,deck,inside);
+  horizontalStrip(slot+.16,front-.5,deck,inside);
+  face(ramp(front-.5,deck,front,deck-.25),inside);
+  attachArt(insideBook(paper,king,true),horizontal(back+.25,slot-.45,deck));
+  // A full-width seam, with a single leaf emerging under the rear card, almost
+  // parallel to the deck. No stripe stack, raised tray or step at the slot.
+  line([...P(-W,slot,deck-.12),...P(W,slot,deck-.12)],'#130e09',.55*m);
+  const pulling=st===6?progress:0,reach=15+19*pulling,half=W-.8;
+  const sheet=(z,h1,z2,h2,color)=>face([P(-half,z,h1),P(half,z,h1),P(half,z2,h2),P(-half,z2,h2)],color);
+  const tone=i=>'hsl('+paper.hue+','+Math.min(43,paper.sat)+'%,'+cl(86+paper.value*.2-i*.69,72,94)+'%)';
+  const h=t=>deck+.15+.45*sn(t*PI)+pulling*t*t*22;
+  for(let i=0;i<6;i++){
+   const t=i/6,v=(i+1)/6;
+   sheet(slot+t*reach,h(t),slot+v*reach,h(v),tone(i))
   }
  }else{
-  decal('book',P(-49,-21,5),P(49,-21,5),P(-49,21,5));
-  // flap folded over the top third, covering the slot
-  face([P(-49,-21,5.5),P(49,-21,5.5),P(49,-7,5.9),P(-49,-7,5.9)],'#ffffff14');
-  line([...P(-49,-7,5.9),...P(49,-7,5.9)],'#00000055',m*1.1);
-  line([...P(-49,-6.2,5.2),...P(49,-6.2,5.2)],'#fff3d440',m*.6)
+  face(ramp(fold,base,back-.3,cap),edge);
+  face(horizontal(back-.3,front,cap),edge);
+  attachArt(booklet(paper,king,true),horizontal(back-.3,front,cap));
+  line([...P(-W,front,cap),...P(W,front,cap)],edge,.42*m)
  }
- line([...P(-49,19.6,5.1),...P(49,19.6,5.1)],'#00000030',m*.8);
- const [fx,fy]=P(0,21,2.4);label('32 LEAVES',fx,fy,4.2*m,'#e8d5aa99');
  if(scoop||st===8||motion?.step===8){
   const a=(a,b,h)=>P(-(44+a),b,h);
   face([a(-15,-17,5),a(8,-17,0),a(8,17,0),a(-15,17,5)],'#d0bb88','#f5ddb0');
