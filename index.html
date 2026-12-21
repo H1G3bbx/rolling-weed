@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v92drop"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v93bench"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -500,13 +500,13 @@ function booklet(p,king=s.king,flat=false){
  rect(0,0,336,118,coat);cacheCover.set(key,img);return img
 }
 // Original artwork inspired by four packaging families; no logos or imagery are imported.
-const innerCovers=new Map(),bookLips=new Map();
+const innerCovers=new Map(),bookLips=new Map(),bookFronts=new Map();
 const bookFinish=p=>p.brand==='RAV'?['#bd9c6c','#382d20','#e7c990']:
  p.brand==='OCE'?['#a5a5a1','#202329',p.ink]:
  p.brand==='ZIG-ZAK'?['#cdac81',p.edition==='WHITE'?'#e8e4d4':'#38201f',p.edition==='WHITE'?'#263a42':'#ffe8b0']:
  ['#c1a475','#191921',p.ink];
 function insideBook(p,king,lip=false){
- const bank=lip?bookLips:innerCovers,key=p.id+PAPERS.length*+king;
+ const bank=lip==='front'?bookFronts:lip?bookLips:innerCovers,key=p.id+PAPERS.length*+king;
  if(bank.has(key))return bank.get(key);
  const im=document.createElement('canvas');im.width=336;im.height=lip?40:136;
  const g=im.getContext('2d'),[,stock,ink]=bookFinish(p),h=im.height;
@@ -514,7 +514,9 @@ function insideBook(p,king,lip=false){
  const patch=g.createLinearGradient(0,0,336,h);patch.addColorStop(0,stock);patch.addColorStop(.56,stock);patch.addColorStop(1,p.bg);
  g.fillStyle=patch;g.fillRect(0,0,336,h);
  g.strokeStyle=ink;g.globalAlpha=.62;g.lineWidth=1.4;g.strokeRect(7,4,322,h-8);g.globalAlpha=1;
- if(lip){
+ if(lip==='front'){
+  text((king?'KING SLIM':'REGULAR')+'   •   '+p.edition,168,27,'bold 18px Arial, sans-serif',296);
+ }else if(lip){
   text(p.brand+'  /  '+p.edition,168,25,'bold 18px Arial, sans-serif',241);
   text(p.mark,30,25,'bold 17px Georgia, serif',25);text(king?'K':'R',306,25,'bold 15px Arial, sans-serif',25);
  }else if(p.brand==='RAV'){
@@ -1301,10 +1303,44 @@ function visibleRaw(c){
  if(Number.isFinite(c.rawFresh)&&Number.isFinite(c.rawAt))return cl(c.rawFresh,0,1)*cl(1-(c.grind-c.rawAt)/.96,0,1);
  return cl(1-(c.grind/4+.035*c.switches)/.24,0,1)
 }
-function millContents(P,spin=0){
+// Render the ground portion as loose, overlapping tufts inside the cutaway.
+// This is only a visual overlay; visibleRaw still controls intact pieces.
+function millFluff(P,spin,grounded,units){
+ const radius=cl(Math.sqrt(units),.37,1.55),blend=cl(grounded*1.66,0,1);
+ const heap=Math.sqrt(grounded)*radius,im=crumbVolumeImage(),items=particles();
+ const skin=ring(P,29.6,10.5,44);
+ g.save();g.beginPath();skin.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.clip();
+ if(im&&grounded>.045){
+  const nudgeX=1.5*sn(spin),nudgeZ=.94*cs(spin);
+  g.globalAlpha=.92*blend;
+  projectCrumbVolume(P,im,nudgeX-6.5*heap,nudgeZ+3.7*heap,8.55,Math.min(19.6,15.8*heap),Math.min(17.5,15.2*heap));
+  if(grounded>.25){
+   g.globalAlpha=cl((grounded-.25)*2.25,0,.87);
+   projectCrumbVolume(P,im,nudgeX+7.3*heap,nudgeZ-4.1*heap,9.3,Math.min(16.5,13.8*heap),Math.min(15.2,13.1*heap))
+  }
+  g.globalAlpha=blend;
+  projectCrumbVolume(P,im,nudgeX+1.2*heap,nudgeZ+1.9*heap,10.25,Math.min(22.0,16.4*heap),Math.min(18.0,15.5*heap));
+  g.globalAlpha=1
+ }
+ // Detached crumb edges around the rim keep the material visibly loose.
+ // A layered fallback also handles the first frame while the stamp loads.
+ const count=im?41:128;
+ for(let i=0;i<count;i++){
+  const q=items[(i*7+51)%items.length];
+  if(seed(i+562)>blend)continue;
+  const a=cl(heap,.38,1.44),x=q.x*Math.min(26,23*a)+.8*sn(spin),z=q.z*Math.min(21,17*a)+.65*cs(spin);
+  const uplift=(1-q.r*q.r)*(im?1.55:4.9)*a;
+  if(im&&q.r<.66)continue;
+  if(!im)fleck(P,q,x*.83,z*.83,8+uplift,.93);
+  fleck(P,q,x,z,8.7+Math.max(0,uplift),im?.77:1.15)
+ }
+ g.restore()
+}
+function millContents(P,spin=0,inside=false){
  const raw=visibleRaw(f()),units=cl(s.looseMass??1,.125,30);
  const parts=f().lots||[];
- if(raw<1){
+ if(inside&&raw<1)millFluff(P,spin,1-raw,units);
+ else if(raw<1){
   const items=particles(),density=(1-raw)*(1-raw);
   for(let i=0;i<items.length;i++){
    const q=items[i];if(seed(i+562)>density)continue;
@@ -1369,7 +1405,7 @@ function drawSettling(x,y,m,d){
  oval(x,top,right,Math.max(1.4,2.6*u0),tint(81));oval(x,top,right*.84,Math.max(.8,1.55*u0),'#594d38');
  oval(x,foot,left,1.75*u0,tip.color);
 }
-const bookLid=[49,-26.4,.28,45];
+const bookLid=[49,-18.25,.23,41];
 function scaleBookFrame(map,king){
  const q=bookScale(king);
  return (x,z,h)=>map(x*q,z*(king?1.05:.86),h*.8)
@@ -1434,7 +1470,7 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
   face(lathe(Q,2,8,1.8,14,13,0,6),'#bebeb1')
  }
  if(cutaway){
-  millContents(P,spin);
+  millContents(P,spin,true);
  }else if(st===2)for(let i=0;i<s.p;i++){let [a,b]=P(15*i-15,1,13);g.save();g.translate(a,b);g.scale(m,m);bud(0,0,6);g.restore()}
  else if(st===4||motion?.step===4)transfer(P,false)
  }
@@ -1480,14 +1516,20 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  // Use an affine local frame so the paper and printed artwork stay on each face.
  P=flatBookFrame(P);
  const paper=PAPERS[s.paperId],king=!!s.king,open=!!s.bookOpen||!s.bench;
- const [W,fold,base,lidHeight]=bookLid,back=-18.2,front=21,deck=5.5,slot=-2.7,cap=5.9;
- const [edge,inside,ink]=bookFinish(paper);
+ const [W,fold,base,lidHeight]=bookLid,back=-11.4,front=21,deck=4.9,slot=.85,cap=5.35;
+ const [edge,inside]=bookFinish(paper);
  // The fixed inner rear wall is several units forward of the fold. Nothing bridges
  // that clear space above base height, and both short ends are opaque cardstock.
  const horizontal=(z1,z2,h)=>[P(-W,z1,h),P(W,z1,h),P(W,z2,h),P(-W,z2,h)];
  const horizontalStrip=(z1,z2,h,paint)=>face(horizontal(z1,z2,h),paint);
  const ramp=(z1,h1,z2,h2)=>[P(-W,z1,h1),P(W,z1,h1),P(W,z2,h2),P(-W,z2,h2)];
- const attachArt=(img,pts)=>decal(img,pts[0],pts[1],pts[3]);
+ const attachArt=(img,[a,b,,d])=>{
+  // Fit the texture in source pixels; high-quality sampling prevents small print
+  // from breaking into dashed artifacts across the projected face.
+  g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+  g.transform((b[0]-a[0])/img.width,(b[1]-a[1])/img.width,(d[0]-a[0])/img.height,(d[1]-a[1])/img.height,a[0],a[1]);
+  g.drawImage(img,0,0);g.restore()
+ };
  horizontalStrip(fold,front,base,edge);
  face(ramp(front,0,front,base),edge);
  if(open){
@@ -1499,10 +1541,14 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  face(ramp(back,base,back,deck),edge);
  for(const e of [-W,W])
   face([P(e,back,base),P(e,front,base),P(e,front,deck-.25),P(e,front-.5,deck),P(e,back,deck)],edge);
- face(ramp(front,base,front,deck-.25),inside);
- const [fx,fy]=P(0,front,2.05);
- label((king?'KING SLIM':'REGULAR')+'  •  '+paper.edition,fx,fy,4*m,ink);
+ const frontFace=ramp(front,base,front,deck-.25);
+ face(frontFace,inside);
+ const frontPrint=ramp(front,.59,front,deck-.60);
+ if(Math.hypot(frontPrint[0][0]-frontPrint[3][0],frontPrint[0][1]-frontPrint[3][1])>=3)
+  attachArt(insideBook(paper,king,'front'),[frontPrint[3],frontPrint[2],frontPrint[1],frontPrint[0]]);
  if(open){
+  // The recessed base is the only connection; its shadow shows the air above it.
+  horizontalStrip(fold+.26,back-.15,base+.02,grad(...P(0,fold,base),...P(0,back,base),'#463322',edge,'#866440'));
   horizontalStrip(back,slot-.16,deck,inside);
   horizontalStrip(slot+.16,front-.5,deck,inside);
   face(ramp(front-.5,deck,front,deck-.25),inside);
@@ -1510,14 +1556,15 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
   // A full-width seam, with a single leaf emerging under the rear card, almost
   // parallel to the deck. No stripe stack, raised tray or step at the slot.
   line([...P(-W,slot,deck-.12),...P(W,slot,deck-.12)],'#130e09',.55*m);
-  const pulling=st===6?progress:0,reach=15+19*pulling,half=W-.8;
-  const sheet=(z,h1,z2,h2,color)=>face([P(-half,z,h1),P(half,z,h1),P(half,z2,h2),P(-half,z2,h2)],color);
-  const tone=i=>'hsl('+paper.hue+','+Math.min(43,paper.sat)+'%,'+cl(86+paper.value*.2-i*.69,72,94)+'%)';
-  const h=t=>deck+.15+.45*sn(t*PI)+pulling*t*t*22;
-  for(let i=0;i<6;i++){
-   const t=i/6,v=(i+1)/6;
-   sheet(slot+t*reach,h(t),slot+v*reach,h(v),tone(i))
-  }
+  const pulling=st===6?progress:0,reach=13.7+19*pulling,half=W-.8;
+  // Draw the leaf as one continuous silhouette: adjoining antialiased strips
+  // exposed dashed seams and made it look like a stack at high magnification.
+  const h=t=>deck+.12+.31*sn(t*PI*.89)+pulling*t*t*22;
+  const rim=(sign,i)=>{const t=i/10;return P(sign*half,slot+t*reach,h(t))};
+  const a=Array.from({length:11},(_,i)=>rim(-1,i)),b=Array.from({length:11},(_,i)=>rim(1,10-i));
+  const tone=v=>'hsl('+paper.hue+','+Math.min(31,paper.sat)+'%,'+cl(v+paper.value*.12,77,96)+'%)';
+  face([...a,...b],grad(...P(0,slot,h(0)),...P(0,slot+reach,h(1)),tone(84),tone(91),tone(87)));
+  line([...P(-half,slot+reach,h(1)),...P(half,slot+reach,h(1))],'#41322262',.24*m);
  }else{
   face(ramp(fold,base,back-.3,cap),edge);
   face(horizontal(back-.3,front,cap),edge);
@@ -2232,7 +2279,8 @@ const loupe=(()=>{
  }
 })();
 function bud(x,y,r){
- const sprite=!s.mix&&!s.craft.torn&&(s.craft.stemLeft===undefined||s.craft.stemLeft===3)&&tabletopKK(BUDS[s.budId].name,draw);
+ // Stem count is preparation state, not a selector for cultivar art.
+ const sprite=!s.mix&&!s.craft.torn&&tabletopKK(BUDS[s.budId].name,draw);
  if(sprite){
   const scale=r*2.28/Math.max(sprite.naturalWidth,sprite.naturalHeight),w=sprite.naturalWidth*scale,h=sprite.naturalHeight*scale;
   g.drawImage(sprite,x-w/2,y-h*.53,w,h);
@@ -3553,19 +3601,20 @@ function shiftLots(a,t,qty){
  }
  setLots(a,source);setLots(t,dest)
 }
-function splitLoose(t,n,pos){
+function splitLoose(t,n,pos,effects=true){
  const b=bench(),piece=loose(t.k,++b.seq,pos);
  piece.units=0;piece.craft={...t.craft};delete piece.craft.lots;
  shiftLots(t,piece,n);
- if(t.k==='bud'){t.craft.torn=piece.craft.torn=true;rwFx.snap()}
- b.items.push(piece);b.hand=0
+ if(t.k==='bud'){t.craft.torn=piece.craft.torn=true;if(effects)rwFx.snap()}
+ b.items.push(piece);b.hand=0;
+ return piece
 }
 // Torn fragments of the same strain gather into one pile instead of
 // scattering across the desk. keepId stays separate (the half still in hand).
 function consolidateBuds(keepId=0){
  const b=bench(),groups=new Map();
  for(const t of b.items){
-  if(t.k!=='bud'||!t.craft.torn||t.id===keepId||!t.units)continue;
+  if(t.k!=='bud'||!t.craft.torn||t.craft.breakTier||t.id===keepId||!t.units)continue;
   const key=t.budId+'|'+JSON.stringify(t.mix||null);
   if(!groups.has(key))groups.set(key,[]);
   groups.get(key).push(t)
@@ -3955,7 +4004,7 @@ function freeUI(){
  $('kiefOpen').hidden=k!=='mill'||arranging;
  if(k==='mill')$('kiefOpen').setAttribute('aria-label','裏蓋を外す、キーフ '+kiefWeight(t.kiefG||0));
  $('flipPaper').hidden=k!=='paper'||!!t?.step||arranging;$('flipPaper').textContent=t?.reverse?'通常に戻す':'裏巻き';
- const tips={bag:(s.mix?.nick||BUDS[s.budId].name)+' ・ '+(jar?'瓶':'袋')+'を再タップ',book:t?.open?(t.units?'紙に重ねて移す／フタをタップで閉じる':'フタで閉じる／手前をタップで紙を1枚出す'):'タップでケースを開く',supply:'もう1度タップで取り出す',tip:t?.craft.tip?'紙へドラッグ':'左右に小刻みで折る／長く払って巻く',bud:'タップで手元アップ／重ねてまとめる',paper:t?.units?amountLabel(t.units)+' ・ '+(t.step?'再開':t.craft.tipPlaced?'2本指でまとめる／再タップで手元へ':'クラッチも置ける'):'空き場所をタップで移動',pile:'長押しで量を選び、そのままドラッグ',kief:'キーフ '+kiefWeight(t?.kiefG||0)+' ・ ドラッグで移動',mill:t?.flipped?'タップで落とす／2本指で元に戻す':t?.units?'縁を回す／2本指で上下に払うと裏返す':'素材を重ねる'};
+ const tips={bag:(s.mix?.nick||BUDS[s.budId].name)+' ・ '+(jar?'瓶':'袋')+'を再タップ',book:t?.open?(t.units?'紙に重ねて移す／フタをタップで閉じる':'フタで閉じる／手前をタップで紙を1枚出す'):'タップでケースを開く',supply:'もう1度タップで取り出す',tip:t?.craft.tip?'紙へドラッグ':'左右に小刻みで折る／長く払って巻く',bud:'タップで手元アップ／重ねてまとめる',paper:t?.units?amountLabel(t.units)+' ・ '+(t.step?'再開':t.craft.tipPlaced?'2本指でまとめる／再タップで手元へ':'クラッチも置ける'):'空き場所をタップで移動',pile:'長押しで量を選び、そのままドラッグ',kief:'キーフ '+kiefWeight(t?.kiefG||0)+' ・ ドラッグで移動',mill:t?.flipped?'タップで落とす／2本指で元に戻す':t?.units?'縁を回す／トレーの上で2本指を上下に払うと中身を出す':'素材を重ねる'};
  if(!arranging)$('hint').textContent=showGuide?(k==='paper'&&(setName(t.craft)||(!t.units&&!t.craft.tipPlaced&&!t.step?'紙を重ねて連結 ・ クラッチも追加OK':''))||t&&batchName(t.craft)||tips[k]||'好きな道具をタップ・ドラッグで移動'):'';
  draw()
 }
@@ -4124,7 +4173,7 @@ const macro=(()=>{
  function profile(t){
   const q=BUDS[t.budId],special=kkVariants.get(q.name);
   const colors=(special?.colors||q.colors).slice();if(t.mix?.mutated)colors[2]='#8c79a6';
-  const intact=!t.mix&&!t.craft.torn&&!t.craft.breakTier&&t.units===1&&(t.craft.stemLeft===undefined||t.craft.stemLeft===3);
+  const intact=!t.mix&&!t.craft.torn&&!t.craft.breakTier&&t.units===1;
   return {colors,reference:intact?q.name:null,stems:t.craft.stemLeft===undefined?3:t.craft.stemLeft,shape:special?.shape||[.50+.15*seed(t.budId+71),.87+.18*seed(t.budId+28),.50+.46*seed(t.budId+3),.27*seed(t.budId+9),.32+.50*seed(t.budId+91)]}
  }
  function paint(){
@@ -4221,22 +4270,29 @@ const macro=(()=>{
   return other&&x>b.left+b.width/2?other:held
  }
  function tear(id){
-  const t=live(id);if(!t||t.units<=1/8192)return false;
+  const t=live(id);if(!t||t.units<=1/8192){stemMsg='これ以上は細かく分けられません';return false}
   const prior=JSON.parse(JSON.stringify(s.bench)),before=t.units,qty=cl(Math.floor(before*4096),1,before*8192-1)/8192;
-  splitLoose(t,qty,t.pos.slice());
-  const cut=chosen();if(!cut)return false;
-  const depth=Math.min(40,(t.craft.breakTier||0)+1);
+  const pos=freeSpot({...t,units:qty,craft:{...t.craft,torn:true}});
+  // splitLoose intentionally clears the selected hand. Use the returned piece.
+  const cut=splitLoose(t,qty,pos,false),depth=Math.min(40,(t.craft.breakTier||0)+1);
   t.craft.breakSide=-1;cut.craft.breakSide=1;t.craft.breakTier=cut.craft.breakTier=depth;
   const stemsAll=t.craft.stemLeft===undefined?3:t.craft.stemLeft;
   t.craft.stemLeft=Math.ceil(stemsAll/2);cut.craft.stemLeft=Math.floor(stemsAll/2);
   bench().hand=t.id;
-  if(!valid(s)||!save()){s.bench=prior;ui();hint.textContent='保存できなかったので分けていません';return false}
-  held=selected=t.id;other=cut.id;yaw=0;pitch=-.10;ui();queue();return true
+  if(!valid(s)||!save()){s.bench=prior;ui();stemMsg='保存できなかったので分けていません';return false}
+  held=selected=t.id;other=cut.id;stemMsg='';yaw=0;pitch=-.10;rwFx.snap();ui();queue();return true
+ }
+ function pullState(q){
+  const {left:l,right:r}=q,L=q.l-l.x,R=r.x-q.r,gap=L+R,dx=Math.abs(L-R)*.5;
+  const vertical=Math.abs((r.y-l.y)-(q.ry-q.ly)),driftY=Math.abs((r.y+l.y-q.ry-q.ly)*.5);
+  const threshold=Math.max(18,stage.clientWidth*.066);
+  const outward=gap>0&&dx<gap*.61+8&&vertical<gap*.74+9&&driftY<gap*.78+16;
+  return {gap,outward,threshold}
  }
  el.onpointerdown=e=>{
   if(e.target.closest('button'))return;
   if(!pointers.size&&!stage.contains(e.target)){if(!panel.contains(e.target))close();return}
-  if(pointers.size>=2)return;
+  if(pointers.size>=2||[...pointers.values()].some(p=>p.paired))return;
   e.preventDefault();stage.setPointerCapture(e.pointerId);
   const p=at(e);p.id=e.pointerId;p.start={...p};p.part=target(p.x);p.paired=false;pointers.set(p.id,p);
   if(pointers.size===2){
@@ -4244,19 +4300,16 @@ const macro=(()=>{
    const [a,b]=[...pointers.values()].sort((l,r)=>l.x-r.x);
    a.paired=b.paired=true;
    const id=a.part===b.part?a.part:(selected||held);
-   pair={left:a,right:b,l:a.x,r:b.x,ly:a.y,ry:b.y,id,done:false};
+   pair={left:a,right:b,l:a.x,r:b.x,ly:a.y,ry:b.y,id,ready:false};
   }
  };
  stage.onpointermove=e=>{
   const p=pointers.get(e.pointerId);if(!p)return;
   const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
   if(pair){
-   if(pair.done)return;
-   const {left:l,right:r}=pair,L=pair.l-l.x,R=r.x-pair.r,D=Math.max(Math.abs(l.y-pair.ly),Math.abs(r.y-pair.ry));
-   lift=cl((L+R)/60,0,1);
-   if(L>=-5&&R>=-5&&L+R>=Math.max(20,stage.clientWidth*.073)&&D<(L+R)*.94){
-    pair.done=true;lift=0;if(!tear(pair.id))hint.textContent='これ以上は細かく分けられません';
-   }
+   const a=pullState(pair);
+   pair.ready ||= a.outward&&a.gap>=a.threshold;
+   lift=a.outward?cl(a.gap/60,0,1):0;
    queue();return
   }
   if(p.paired)return;
@@ -4270,6 +4323,18 @@ const macro=(()=>{
  const end=(e,commit)=>{
   if(!pointers.has(e.pointerId))return;
   const p=pointers.get(e.pointerId);pointers.delete(e.pointerId);
+  if(p.paired){
+   if(pair){
+    const q=pair;pair=null;lift=0;
+    if(commit){
+     p.x=e.clientX;p.y=e.clientY;
+     const a=pullState(q);
+     if(a.outward&&a.gap>=a.threshold*(q.ready?.70:1))tear(q.id)
+    }
+    queue()
+   }
+   return
+  }
   if(commit&&!p.paired&&!placing&&other&&Math.hypot(p.x-p.start.x,p.y-p.start.y)<7){selected=p.part;queue()}
   if(placing){
    const t=live(placing);
@@ -4469,20 +4534,37 @@ const endPinch=e=>{
 };
 for(const event of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(event,endPinch,true);
 let millSpill=null;
-function dumpMill(t){
- if(!t.flipped||!t.units)return false;
- const b=bench(),[x,y]=project(...t.pos),spot=dropAt(x,y+30*deskScale(t.pos[1]));
- const pile=loose(t.craft.grind||t.craft.ground?'pile':'bud',++b.seq,spot);
- Object.assign(pile,{units:t.units,budId:t.budId,mix:t.mix,craft:t.craft});
- t.craft=craft();t.units=0;t.angle=0;t.mix=null;
+// The tray is drawn in desk/world coordinates around [0,0] (see desk()).
+// Test its rounded floor, not a screen-space box or the legacy tray prop.
+function trayMillSpot(pos){
+ const [x,y]=project(...pos),land=dropAt(x,y+30*deskScale(pos[1]));
+ const onTray=([a,b])=>Math.hypot(Math.max(0,Math.abs(a)-115),Math.max(0,Math.abs(b)-67))<=21;
+ if(!onTray(pos)&&!onTray(land))return null;
+ // Keep the whole heap clear of the rail, and in front of the mill where possible.
+ return [cl(land[0],-108,108),cl(land[1],-64,67)]
+}
+function dumpMill(t,spot=null,flip=false){
+ if((!t.flipped&&!flip)||!t.units)return false;
+ const b=bench(),before=JSON.parse(JSON.stringify(b)),[x,y]=project(...t.pos);
+ spot=spot||trayMillSpot(t.pos)||dropAt(x,y+30*deskScale(t.pos[1]));
+ const ground=!!(t.craft.grind||t.craft.ground),mass=t.units;
+ const pile=loose(ground?'pile':'bud',++b.seq,spot);
+ Object.assign(pile,{units:mass,budId:t.budId,mix:t.mix,craft:t.craft});
+ t.craft=craft();t.units=0;t.angle=0;t.mix=null;t.flipped=true;
  const target=b.items.find(o=>o.k===pile.k&&Math.hypot(o.pos[0]-spot[0],o.pos[1]-spot[1])<18);
  b.items.push(pile);
  if(target)combineLoose(pile,target,x,y);
  b.hand=t.id;
+ if(!valid(s)||!save()){
+  s.bench=before;tapCarry=null;ui();flash('保存できなかったので、中身はグラインダーに残した');return true
+ }
+ // The kief catcher belongs to the mill, never the emitted pile.
  const spillPalette=BUDS[pile.budId].colors;
- millSpill={from:t.pos.slice(),to:spot,at:performance.now(),mass:pile.units,
+ millSpill={from:t.pos.slice(),to:(target&&!b.items.includes(pile)?target.pos:spot).slice(),at:performance.now(),mass,
   bits:Array.from({length:24},(_,i)=>{const k=[1,2,3,0,5,1,2][i%7];return {size:1.24+1.02*seed(i+72),angle:seed(i+9)*TAU,stamp:leafStamp(spillPalette[k],k,i%4)}})};
- rwFx.snap();benchSave();return true
+ motion=lidTween=null;drag=null;tapCarry=null;rwFx.snap();ui();
+ if(flip)flash('トレーにまとめて出した');
+ return true
 }
 function paintMillSpill(){
  if(!millSpill)return;
@@ -4514,8 +4596,13 @@ c.addEventListener('pointermove',e=>{
  f.ys[i]=e.clientY;f.drift=Math.max(f.drift,Math.abs(e.clientX-f.xs[i]));
  const [a,b]=f.ys.map((y,j)=>y-f.starts[j]);
  if(Math.min(Math.abs(a),Math.abs(b))>=15&&a*b>0&&Math.abs(a-b)<25&&f.drift<24){
-  f.done=true;f.t.flipped=!f.t.flipped;bench().hand=f.t.id;save();ui();
-  flash(f.t.flipped?'裏返した ・ タップで落とす':'グラインダーを戻した')
+  f.done=true;
+  const t=f.t,ground=!!(t.craft.grind||t.craft.ground);
+  const spot=!t.flipped&&t.units&&ground?trayMillSpot(t.pos):null;
+  if(spot&&dumpMill(t,spot,true))return;
+  const old=t.flipped,oldHand=bench().hand;t.flipped=!old;bench().hand=t.id;
+  if(!save()){t.flipped=old;bench().hand=oldHand;ui();return}
+  ui();flash(t.flipped?(t.units?'裏返した ・ タップで落とす':'裏返した（空）'):'グラインダーを戻した')
  }
 },true);
 for(const evt of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(evt,e=>{
