@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v80fold"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v81names"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -151,11 +151,11 @@ const millChoice=()=>mills[gearState().mill]||mills[0];
 const bongChoice=()=>waterTools[gearState().bong];
 
 const paperLines=[
- ['RAV','CLASSIC'],['OCV','SILVER'],['OCV','RICE'],['ZIG-ZAK','GREEN'],['RAV','FIBER'],
- ['RAV','LEAF'],['ZIG-ZAK','ROSE'],['OCV','GOLD'],['ZIG-ZAK','WHITE'],['ZIG-ZAK','ORANGE'],
- ['OCV','MIDNIGHT'],['OCV','MIST'],['ZIG-ZAK','LEMON'],['RAV','BLACK'],['OCV','AZURE'],
- ['ZIG-ZAK','VIOLET'],['RAV','MOCHA'],['RAV','IVORY'],['ZIG-ZAK','RED'],['OCV','ORBIT'],
- ['VYBZ','ULTRALIGHT'],['VYBZ','RICE'],['VYBZ','HEMP'],['VYBZ','ORGANIC']
+ ['RAV','CLASSIC'],['OCE','SILVER'],['OCE','RICE'],['ZIG-ZAK','GREEN'],['RAV','FIBER'],
+ ['RAV','LEAF'],['ZIG-ZAK','ROSE'],['OCE','GOLD'],['ZIG-ZAK','WHITE'],['ZIG-ZAK','ORANGE'],
+ ['OCE','MIDNIGHT'],['OCE','MIST'],['ZIG-ZAK','LEMON'],['RAV','BLACK'],['OCE','AZURE'],
+ ['ZIG-ZAK','VIOLET'],['RAV','MOCHA'],['RAV','IVORY'],['ZIG-ZAK','RED'],['OCE','ORBIT'],
+ ['VIBEZ','ULTRALIGHT'],['VIBEZ','RICE'],['VIBEZ','HEMP'],['VIBEZ','ORGANIC']
 ];
 const PAPERS=[
  ['SOMA','クラフト・粗繊維','#a45d2c','#ffe59c',37,51,-13,'≋'],
@@ -424,7 +424,7 @@ function booklet(p,king=s.king,flat=false){
    stroke('M248 53 H319 M0 58 Q75 60 156 58 T336 57 M158 0 L164 118 M162 57q-18-11-24-2q9 7 24 2q16-12 22-7q-2 7-17 7l11 8','#f1db9aaa',1.3);
    words('FIBER PRESS',250,101,fine,'bold 11px Georgia, serif',144)
   }
- }else if(p.brand==='OCV'){
+ }else if(p.brand==='OCE'){
   const silver=ctx.createLinearGradient(0,21,10,104);
   [[0,'#f7fff0'],[.27,'#d8cff0'],[.52,'#e9eef6'],[.7,p.id===1?'#afc5e5':ink],[1,'#f8f2e9']].forEach(([i,c])=>silver.addColorStop(i,c));
   const base=p.id===1?'#111113':p.bg;
@@ -432,10 +432,10 @@ function booklet(p,king=s.king,flat=false){
   stroke('M11 3 H328 M11 111 H328','#ffffff35',1);
   for(let y=9;y<113;y+=8)stroke('M9 '+(y-3)+'l4 4 4 -4',silver,1);
   if(king)stroke('M24 100 H223',silver,.65);
-  words('OCV',king?125:129,king?86:89,silver,'900 83px Arial, sans-serif',200);
+  words('OCE',king?125:129,king?86:89,silver,'900 83px Arial, sans-serif',200);
   words(p.edition==='SILVER'?'Premium':p.edition,272,67,silver,'italic bold 25px Georgia, serif',100);
   words(king?'KING SIZE':'SINGLE',273,88,'#e8e5e3','600 13px Arial, sans-serif',95)
- }else if(p.brand==='VYBZ'){
+ }else if(p.brand==='VIBEZ'){
   const gold=ctx.createLinearGradient(0,18,0,96);
   [[0,'#f9edbf'],[.52,p.ink],[1,'#bb8e47']].forEach(([t,v])=>gold.addColorStop(t,v));
   rect(0,0,336,118,p.bg);
@@ -446,7 +446,7 @@ function booklet(p,king=s.king,flat=false){
   }
   const cx=king?134:168;
   ctx.save();ctx.translate(cx,0);ctx.transform(1,0,-.13,1,0,0);
-  words('VYBZ',9,79,gold,'900 66px Georgia, serif',208);ctx.restore();
+  words('VIBEZ',9,79,gold,'900 66px Georgia, serif',208);ctx.restore();
   shape(king?'M236 15h79l-10 88h-79Z':'M279 24l7 12 13 6-13 6-7 12-7-12-13-6 13-6Z',king?'#0d10214c':gold);
   words(p.edition,king?270:168,king?55:99,gold,'bold 12px Arial, sans-serif',king?77:180);
   words(king?'KING SLIM':'REGULAR',king?269:286,king?78:99,'#fff0cd','700 9px Arial, sans-serif',73);
@@ -490,7 +490,7 @@ function booklet(p,king=s.king,flat=false){
 // Original artwork inspired by four packaging families; no logos or imagery are imported.
 const innerCovers=new Map(),bookLips=new Map();
 const bookFinish=p=>p.brand==='RAV'?['#bd9c6c','#382d20','#e7c990']:
- p.brand==='OCV'?['#a5a5a1','#202329',p.ink]:
+ p.brand==='OCE'?['#a5a5a1','#202329',p.ink]:
  p.brand==='ZIG-ZAK'?['#cdac81',p.edition==='WHITE'?'#e8e4d4':'#38201f',p.edition==='WHITE'?'#263a42':'#ffe8b0']:
  ['#c1a475','#191921',p.ink];
 function insideBook(p,king,lip=false){
@@ -510,9 +510,9 @@ function insideBook(p,king,lip=false){
   text('RAV  /  '+p.edition,168,56,'900 39px Georgia, serif');
   text(king?'LONG FORMAT  •  KRAFT SERIES':'THE EVERYDAY EDITION',168,88,'700 15px Georgia, serif');
   text('MILL SERIES   •   '+String(p.id+1).padStart(2,'0'),168,109,'700 11px Arial, sans-serif');
- }else if(p.brand==='OCV'){
+ }else if(p.brand==='OCE'){
   g.globalAlpha=.32;for(let x=17;x<=54;x+=9)for(let y=20;y<114;y+=12){g.beginPath();g.moveTo(x,y-4);g.lineTo(x+3,y);g.lineTo(x,y+4);g.lineTo(x-3,y);g.closePath();g.stroke()}g.globalAlpha=1;
-  text('OCV',154,75,'900 70px Arial, sans-serif',172);text(p.edition,268,60,'italic 21px Georgia, serif',94);
+  text('OCE',154,75,'900 70px Arial, sans-serif',172);text(p.edition,268,60,'italic 21px Georgia, serif',94);
   text(king?'KING FORMAT':'STUDIO EDITION',262,84,'bold 10px Arial, sans-serif',97);
  }else if(p.brand==='ZIG-ZAK'){
   g.beginPath();g.arc(50,65,23,0,TAU);g.stroke();
@@ -521,7 +521,7 @@ function insideBook(p,king,lip=false){
   text(p.edition+'   /   '+(king?'KING EDITION':'ORIGINAL SERIES'),200,101,'700 12px Georgia, serif',208);
  }else{
   g.beginPath();g.moveTo(23,113);g.lineTo(80,23);g.lineTo(137,113);g.closePath();g.stroke();
-  text(p.mark,81,88,'36px Georgia, serif',51);text('VYBZ',224,73,'900 54px Georgia, serif',162);
+  text(p.mark,81,88,'36px Georgia, serif',51);text('VIBEZ',224,73,'900 54px Georgia, serif',162);
   text(p.edition+'  •  '+(king?'KING SLIM':'REGULAR'),224,100,'bold 11px Arial, sans-serif',156);
  }
  return rememberArt(bank,key,im,24)
