@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v90bin"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v91release"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -3558,7 +3558,7 @@ function splitLoose(t,n,pos){
  piece.units=0;piece.craft={...t.craft};delete piece.craft.lots;
  shiftLots(t,piece,n);
  if(t.k==='bud'){t.craft.torn=piece.craft.torn=true;rwFx.snap()}
- b.items.push(piece);b.hand=piece.id
+ b.items.push(piece);b.hand=0
 }
 // Torn fragments of the same strain gather into one pile instead of
 // scattering across the desk. keepId stays separate (the half still in hand).
@@ -3615,6 +3615,8 @@ function bench(){
  return s.bench
 }
 const chosen=()=>bench().items.find(t=>t.id===bench().hand);
+// Selection exposes a prop's controls; only an intentional tap picks it up.
+let tapCarry=null;
 function dimensions(t){
  const q=sheetSize(t.craft);
  return {paper:[propMM.paper[+t.king]/2*Math.min(q.length,t.king?1.56:1.86),t.step>=12?13*q.bulk:23*q.width],tip:[t.craft.tip?12:30,11],supply:[35,13],mill:[31,32],bud:t.units>1||t.craft.torn?[19,14]:[13,12],pile:[30,19],kief:[22,13],book:[propMM.book[+t.king]/2,22],bag:[40,45]}[t.k]
@@ -3956,10 +3958,10 @@ function freeUI(){
  if(!arranging)$('hint').textContent=showGuide?(k==='paper'&&(setName(t.craft)||(!t.units&&!t.craft.tipPlaced&&!t.step?'紙を重ねて連結 ・ クラッチも追加OK':''))||t&&batchName(t.craft)||tips[k]||'好きな道具をタップ・ドラッグで移動'):'';
  draw()
 }
-function freeTake(t){
+function freeTake(t,carry=false){
  const b=bench();
  if(t.k==='bag'||t.k==='book'||t.k==='supply'){
-  if(!t.open&&t.k!=='supply'){t.open=true;b.hand=t.id;return benchSave()}
+  if(!t.open&&t.k!=='supply'){t.open=true;b.hand=t.id;tapCarry=carry?t:null;return benchSave()}
   const k={bag:'bud',book:'paper',supply:'tip'}[t.k];
   const limited=k==='bud'&&(s.mixReserved===true||Number.isInteger(s.budReserved));
   if(k==='bud'&&(s.mixReserved===true||Number.isInteger(s.budReserved))){
@@ -3983,6 +3985,7 @@ function freeTake(t){
   if(t.step||t.units&&t.craft.tipPlaced)return startFold(t);
   if(t.craft.tipPlaced){const a=removeTip(t);a.pos=freeSpot(a)}
  }
+ tapCarry=carry?chosen()||null:null;
  benchSave()
 }
 function combineLoose(a,t,x,y,qty=a?.units){
@@ -4083,7 +4086,7 @@ render=now=>{
 };
 $('bookLidControl').onclick=()=>{const t=chosen();if(freeDesk()&&t?.k==='book'&&t.open)setBookLid(t,false)};
 const previousCommit=$('commit').onclick,previousFlip=$('flipPaper').onclick,previousArrange=$('arrange').onclick,previousCenter=$('center').onclick;
-$('commit').onclick=()=>{if(freeDesk()){if(chosen())freeTake(chosen());return}previousCommit()};
+$('commit').onclick=()=>{if(freeDesk()){if(chosen())freeTake(chosen(),true);return}previousCommit()};
 $('flipPaper').onclick=()=>{if(freeDesk()){if(chosen()?.k==='paper'){chosen().reverse=!chosen().reverse;benchSave()}return}previousFlip()};
 $('arrange').onclick=()=>{if(s.bench?.focus&&s.step>=10&&s.step<count)return putBack();previousArrange()};
 $('center').onclick=()=>{
@@ -4365,6 +4368,7 @@ c.onpointerup=e=>{
   draw();return
  }
  if(d.moved){
+  if(a&&!d.turn)tapCarry=null;
   if(!arranging&&a&&!d.turn&&trashHit(x,y,true))return discardFromDesk(d);
   if(a&&!d.turn){
    if(d.pick&&a.k==='mill'){
@@ -4374,7 +4378,7 @@ c.onpointerup=e=>{
      shiftLots(a,piece,n);
      if(!a.units){a.craft=craft();a.angle=0}
      const target=(piece.k==='pile'&&fillHit(x,y,a.id))||looseHit(x,y,a.id);
-     b.items.push(piece);b.hand=piece.id;combineLoose(piece,target,x,y)
+     b.items.push(piece);if(!combineLoose(piece,target,x,y))b.hand=0
     }
     return benchSave()
    }
@@ -4383,7 +4387,7 @@ c.onpointerup=e=>{
     if(dest===a){const q=d.grabTip===1?a.craft:a.craft.extras[d.grabTip-2];[q.tipX,q.tipZ]=onSheet(a,x,y);b.hand=a.id}
     else if(surfaceAt(x,y)){
      const piece=removeTip(a,d.grabTip-1);
-     if(!combineLoose(piece,dest,x,y)){piece.pos=dropAt(x,y);b.hand=piece.id}
+     if(!combineLoose(piece,dest,x,y)){piece.pos=dropAt(x,y);b.hand=0}
     }
     return benchSave()
    }
@@ -4400,18 +4404,18 @@ c.onpointerup=e=>{
     }
    }
    if(!arranging&&prev===a&&['book','bag','supply'].includes(a.k)&&y<d.sy-25*u&&Math.abs(x-d.sx)<24*u)return freeTake(a);
-   if(surfaceAt(x,y)){a.pos=dragSpot(d,x,y);b.hand=a.id}
+   if(surfaceAt(x,y)){a.pos=dragSpot(d,x,y);b.hand=0}
   }
  }else if(a){
   if(!arranging&&d.lid&&a.open)return setBookLid(a,false);
   if(!arranging&&a.k==='mill'&&a.flipped&&dumpMill(a))return;
   if(!arranging&&!d.pick&&a.k==='bud'){b.hand=a.id;benchSave();return macro.open(a)}
-  if(!arranging&&!d.pick&&combineLoose(prev,a,x,y))return benchSave();
-  if(!arranging&&!d.pick&&a===prev&&['book','supply','bag','paper','bud'].includes(a.k))return freeTake(a);
-  b.hand=a.id;
+  if(!arranging&&!d.pick&&prev===tapCarry&&combineLoose(prev,a,x,y)){tapCarry=null;return benchSave()}
+  if(!arranging&&!d.pick&&a===prev&&['book','supply','bag','paper','bud'].includes(a.k))return freeTake(a,true);
+  b.hand=a.id;tapCarry=!arranging&&!d.pick?a:null;
   if(!arranging&&['book','bag'].includes(a.k))a.open=true
- }else if(prev&&surfaceAt(x,y)){
-  prev.pos=dropAt(x,y);b.hand=0
+ }else if(prev&&prev===tapCarry&&surfaceAt(x,y)){
+  prev.pos=dropAt(x,y);b.hand=0;tapCarry=null
  }
  benchSave()
 };
