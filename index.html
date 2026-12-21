@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v89kief"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v90bin"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -89,7 +89,7 @@ body{--hud-inset:max(8px,env(safe-area-inset-top));--hud-row-two:calc(var(--hud-
 .kiefActions{display:flex;gap:8px}.kiefActions button{margin:0;flex:1;padding:9px;min-height:44px;font-size:13px}
 #kiefTake:not(:disabled){background:#c5d58c;color:#223328}
 </style><dialog id="buyers"><h2>納品先</h2><p id="buyerStatus"></p><div id="buyerList"></div><button onclick="this.closest('dialog').close()">閉じる</button></dialog>
-<main id="room"><canvas id="desk" aria-label="作業台。空き場所をスワイプして視点を移動。道具はタップで選択、ドラッグで移動。余った材料は左下のゴミ箱へ"></canvas><header><b>Rolling Weed</b><span id="cash"></span><button id="locker" aria-haspopup="dialog">保管庫<span id="stockCount">0</span></button><button id="materials">素材</button><button id="menu" aria-label="セーブ・ホーム画面">☰</button></header>
+<main id="room"><canvas id="desk" aria-label="作業台。空き場所をスワイプして視点を移動。道具はタップで選択、ドラッグで移動。余った材料は机のゴミ箱へドラッグ"></canvas><header><b>Rolling Weed</b><span id="cash"></span><button id="locker" aria-haspopup="dialog">保管庫<span id="stockCount">0</span></button><button id="materials">素材</button><button id="menu" aria-label="セーブ・ホーム画面">☰</button></header>
 <div id="deskZoom" role="group" aria-label="机の拡大表示"><button id="deskZoomOut" type="button" aria-label="机を縮小" disabled>−</button><button id="deskZoomReset" type="button" aria-label="机を等倍に戻す" disabled>1×</button><button id="deskZoomIn" type="button" aria-label="机を拡大">＋</button></div>
 <div id="toast" role="status"></div><div id="err"></div>
 <footer><div aria-live="polite"><b id="hint"></b></div><button id="kiefOpen" type="button" hidden>裏蓋を外す</button></footer>
@@ -3589,6 +3589,7 @@ const kiefWeight=n=>n>0&&n<.01?'0.01 g未満':n.toLocaleString('ja',{maximumFrac
 function validBench(b){
  if(b===undefined)return true;
  if(!b||!Array.isArray(b.items)||!Number.isSafeInteger(b.seq)||b.seq<4||!Number.isSafeInteger(b.hand)||!Array.isArray(b.pan)||b.pan.length!==2||!b.pan.every((v,i)=>Number.isFinite(v)&&Math.abs(v)<=[116,94][i]))return false;
+ if(b.trashPos!==undefined&&(!Array.isArray(b.trashPos)||b.trashPos.length!==2||!b.trashPos.every(Number.isFinite)||Math.abs(b.trashPos[0])>1800||b.trashPos[1]<-228||b.trashPos[1]>720))return false;
  const ids=new Set();
  for(const t of b.items){
   if(!t||!['bag','book','supply','mill','paper','bud','tip','pile','kief'].includes(t.k)||!Number.isSafeInteger(t.id)||t.id<=0||t.id>b.seq||ids.has(t.id))return false;
@@ -3685,27 +3686,34 @@ function setBookLid(t,open){
  t.open=open;bench().hand=t.id;benchSave();
  if(!showGuide)flash(open?'ケースを開いた':'ケースを閉じた')
 }
-function trashSpot(){
- const foot=$('hint').closest('footer').getBoundingClientRect().top;
- return [Math.max(31,W*.093),Math.min(H-60,foot-28),cl(u,.72,1.12)]
+const defaultTrashPos=[-119,224];
+function trashSpot(at=s.bench?.trashPos||defaultTrashPos){
+ return [...project(...at),deskScale(at[1])]
 }
-function trashHit(x,y){
+function trashHit(x,y,drop=false){
  const [cx,cy,k]=trashSpot();
- return ((x-cx)/(29*k+5))**2+((y-cy+16*k)/(29*k+7))**2<=1
+ if(drop)return ((x-cx)/(23*k+6))**2+((y-cy+24*k)/(12*k+7))**2<=1;
+ return ((x-cx)/(25*k+5))**2+((y-cy+15*k)/(23*k+6))**2<=1
+}
+function trashDragSpot(d,x,y){
+ const vx=x-d.offset[0],vy=y-d.offset[1],footer=$('hint').closest('footer').getBoundingClientRect().top;
+ return dropAt(cl(vx,23,W-23),cl(vy,project(0,deskFar)[1]+13*u,Math.min(H-10,footer-10)))
 }
 const discardable=t=>!!t&&['paper','tip','bud','pile','kief'].includes(t.k);
 const canTrash=d=>d?.obj&&!d.turn&&(d.grabTip||discardable(d.obj)||d.pick&&d.obj.k==='mill');
 function drawTrash(d){
- const [x,y,k]=trashSpot(),active=!arranging&&d?.moved&&canTrash(d)&&trashHit(d.x,d.y);
+ const at=d?.trash&&d.moved?trashDragSpot(d,d.x,d.y):undefined;
+ const [x,y,k]=trashSpot(at),active=!arranging&&d?.moved&&canTrash(d)&&trashHit(d.x,d.y,true);
+ if(x<-36*k||x>W+36*k||y<-20*k||y>H+45*k)return;
  g.save();g.translate(x,y);g.scale(k,k);
- if(active)oval(0,-11,29,32,'#cdeb8a63','#dcf7a1');
+ if(active)oval(0,-26,26,10,'#cdeb8a63','#c7e597');
  oval(1,4,25,9,'#120d0ba0');
  g.beginPath();g.moveTo(-23,-27);g.lineTo(-17,4);g.quadraticCurveTo(0,13,17,4);g.lineTo(23,-27);g.closePath();
  g.fillStyle=grad(-24,0,24,0,'#263735','#5b6d63','#303f39');g.fill();
  oval(0,-27,23,8,active?'#e3f998':'#7d8a78');
  oval(0,-27,19.4,5.4,active?'#657b43':'#152521');
  for(const i of [-12,-6,0,6,12])line([i*1.16,-19,i*.91,2],'#8e9d882e',1.35);
- label('ゴミ箱',0,-6,10,active?'#efffbe':'#fff3cf');g.restore()
+ g.restore()
 }
 function discardFromDesk(d){
  const b=bench(),a=d.obj;
@@ -3728,7 +3736,7 @@ function discardFromDesk(d){
   b.items=items.map(t=>t===a?saved:t);b.hand=hand;b.seq=seq;ui();
   flash('保存できなかったので捨てていない');return
  }
- ui();flash('ゴミ箱に捨てた')
+ ui()
 }
 function looseHit(x,y,except=0){
  let best=null,dist=1.01;
@@ -4081,7 +4089,7 @@ $('arrange').onclick=()=>{if(s.bench?.focus&&s.step>=10&&s.step<count)return put
 $('center').onclick=()=>{
  if(drag||ashDrag)return;deskZoomTo(0);delete s.ashPos;
  if(!freeDesk())return previousCenter();
- s.pan=[0,0];const b=bench();b.pan=[0,0];b.hand=0;
+ s.pan=[0,0];const b=bench();delete b.trashPos;b.pan=[0,0];b.hand=0;
  for(const t of b.items)if(t.k in layout||t.k==='supply')t.pos=[...layout[t.k==='supply'?'tip':t.k]];
  for(const t of b.items)if(!['bag','mill','book','supply'].includes(t.k))t.pos=freeSpot(t);
  benchSave()
@@ -4293,7 +4301,11 @@ c.onpointerdown=e=>{
  e.preventDefault();c.setPointerCapture(e.pointerId);
  const x=e.clientX,y=e.clientY,hitObj=looseHit(x,y),book=bench().items.find(t=>t.k==='book');
  const lid=!arranging&&(!hitObj||hitObj===book)&&bookLidHit(book,x,y);
- if(!arranging&&!lid&&!hitObj&&trashHit(x,y))return;
+ if(!lid&&!hitObj&&trashHit(x,y)){
+  const [a,b]=trashSpot();
+  drag={ptr:e.pointerId,free:true,trash:true,sx:x,sy:y,x,y,offset:[x-a,y-b]};
+  return
+ }
  const obj=lid?book:hitObj,[a,b]=obj?project(...obj.pos):[x,y];
  const turn=!arranging&&obj?.k==='mill'&&!obj.flipped&&obj.units>0&&obj===chosen()&&len(x-a,y-b)>11*u;
  drag={ptr:e.pointerId,free:true,sx:x,sy:y,x,y,obj,lid,id:obj?.id,offset:[x-a,y-b],turn,r:Math.atan2(y-b,x-a),spin:0,previous:chosen(),pan:[...s.pan],started:performance.now()};
@@ -4324,6 +4336,7 @@ c.onpointermove=e=>{
  if(!d.moved&&len(d.x-d.sx,d.y-d.sy)<(arranging?1:5))return;
  if(!d.moved)d.movedAt=performance.now();
  d.moved=true;
+ if(d.trash){draw();return}
  if(!d.obj){
   moveDesk(dx/u,dy/u);
   bench().pan=[...s.pan]
@@ -4344,8 +4357,15 @@ c.onpointerup=e=>{
  if(e.pointerId!==d.ptr)return;
  drag=null;
  const x=e.clientX,y=e.clientY,b=bench(),a=d.obj,prev=d.previous;
+ if(d.trash){
+  if(d.moved&&surfaceAt(x,y)&&y<$('hint').closest('footer').getBoundingClientRect().top){
+   const before=b.trashPos;b.trashPos=trashDragSpot(d,x,y);
+   if(!save()){if(before)b.trashPos=before;else delete b.trashPos}
+  }
+  draw();return
+ }
  if(d.moved){
-  if(!arranging&&a&&!d.turn&&trashHit(x,y))return discardFromDesk(d);
+  if(!arranging&&a&&!d.turn&&trashHit(x,y,true))return discardFromDesk(d);
   if(a&&!d.turn){
    if(d.pick&&a.k==='mill'){
     if(surfaceAt(x,y)&&looseHit(x,y)!==a){
