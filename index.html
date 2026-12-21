@@ -1073,16 +1073,30 @@ function lathe(P,r,h,R,H,shine,angle=0,n=40,finish=null){
 // The fill ridge is made of leaf fragments, not a solid colored shell.
 function fluff(P,fill,press=0,level=0,core=0){
  const map=P;
- P=(x,z,h)=>map(x,z*(1-core*.58),1.7+(h-1.7)*(1-.17*level-.14*core));
+ P=(x,z,h)=>map(x,z*(1-core*.58),1.6+(h-1.6)*(1-.22*level-.20*core));
  const mass=f().amount??1,size=cl(Math.sqrt(mass),.36,2.5),items=particles();
- const n=Math.min(items.length,Math.round((92+fill*98)*Math.min(size,1.35)));
- const spread=Math.min(21,(10+fill*9)*Math.sqrt(size)),rise=(4+fill*9)*size*(1-.57*press);
- const half=mix((33+fill*20)*Math.min(1,.53+size*.47),53,level),rad=spread*(1-.72*press);
- const ridge=x=>Math.pow(Math.max(.16,1-Math.pow(Math.abs(x/half),3+level*5)),.43)*(1+(1-level)*(.15*sn(x*.22)+.09*cs(x*.47)));
- for(let layer=0;layer<2;layer++)for(let j=0;j<n;j++){
-  const q=items[j],salt=layer*353,x=(seed(j+6+salt)-.5)*2*half,d=(seed(j+91+salt)-.5)*1.8,r=ridge(x),z=d*rad*r;
-  const h=1.8+(1-Math.abs(d))*rise*r*(layer?(.72+seed(j+61)*.33):.25);
-  fleck(P,q,x,z,h,(layer?.74:.90)*Math.min(1.27,.83+size*.23));
+ const n=Math.min(items.length,Math.round((100+fill*101)*Math.min(size,1.32)));
+ const spread=Math.min(21,(9+fill*8)*Math.sqrt(size)),rise=Math.min(18,(6.6+fill*10)*size)*(1-.62*press);
+ const half=mix((33+fill*20)*Math.min(1,.53+size*.47),53,level),rad=spread*(1-.71*press);
+ const ridge=x=>Math.pow(Math.max(0,1-Math.pow(Math.abs(x/half),4+level*4)),.47);
+ const heap=press<.65&&core<.56?crumbVolumeImage():null;
+ if(heap){
+  const count=fill>.45?6:4;
+  g.save();g.globalAlpha*=cl(.90-press*.70-core*.43,.20,.90);
+  for(let i=0;i<count;i++){
+   const x=((i+.6)/count-.5)*half*1.90+(seed(i+314)-.5)*4;
+   const q=ridge(x),z=(seed(i+622)-.5)*rad*.28;
+   projectCrumbVolume(P,heap,x,z,1.1+rise*.16*q,half/count*1.94,rad*q*.79);
+  }
+  g.restore()
+ }
+ for(let layer=0;layer<3;layer++)for(let j=0;j<n;j++){
+  const q=items[j],salt=layer*353,x=(seed(j+6+salt)-.5)*2*half,d=(seed(j+91+salt)-.5)*1.90,r=ridge(x);
+  const crest=1+(1-.76*level)*(.22*sn(x*.20+d*2.7)+.12*cs(x*.45-d*3.6));
+  const z=d*rad*r*(layer===2?.78:layer===1?.91:1);
+  const dome=Math.pow(Math.max(0,1-d*d),1.20)*r,small=.87+.29*seed(j+61+salt);
+  const h=1.58+rise*dome*crest*small*[.11,.48,.91][layer];
+  fleck(P,q,x,z,h,[1.02,.98,.90][layer]*Math.min(1.25,.84+size*.22))
  }
 }
 let rollVisual=0,flipAnim=0;
@@ -1117,9 +1131,9 @@ function leafStamp(col,tone,variant){
   a.restore();a.restore()
  }
  const k=variant*131+41;
- shard(14,29,7+3*seed(k),3.4+3*seed(k+4),-.77+1.6*seed(k+7),k);
- shard(24,16,9.7+3*seed(k+1),4.2+3*seed(k+29),-.61+1.1*seed(k+5),k+7);
- if(variant!==2)shard(32,31,6.5,2.8,.36+1.1*seed(k+9),k+10);
+ shard(14,29,6+2.5*seed(k),4.2+3.6*seed(k+4),-.77+1.6*seed(k+7),k);
+ shard(24,16,8+3*seed(k+1),5.4+3.5*seed(k+29),-.61+1.1*seed(k+5),k+7);
+ if(variant!==2)shard(32,31,5.8,4.5,.36+1.1*seed(k+9),k+10);
  if(variant===3){
   a.strokeStyle='#ba9a58';a.lineWidth=1;a.lineCap='round';
   a.beginPath();a.moveTo(8,18);a.quadraticCurveTo(11,8,17,10);a.stroke();
@@ -1150,23 +1164,46 @@ function crumbShadow(x,y,w,h,amount=.21){
  a.addColorStop(0,'rgba(24,13,5,'+amount+')');a.addColorStop(.59,'rgba(24,13,5,'+amount*.58+')');a.addColorStop(1,'#180d0500');
  oval(0,0,1,1,a);g.restore()
 }
+// Shaded leaf volumes for settled piles. During the spill we still draw the
+// moving fragments. A single transparent stamp avoids a heavy render loop.
+const settledCrumbs=Array.from({length:3},()=>null);
+function crumbVolumeImage(){
+ const q=grain(),i=q<.30?0:q<.70?1:2;
+ let im=settledCrumbs[i];
+ if(!im){im=settledCrumbs[i]=new Image();im.decoding='async';im.onload=draw;im.src='./assets/fluffy-pile-'+i+'.webp'}
+ return im.complete&&im.naturalWidth?im:null
+}
+function projectCrumbVolume(P,im,x0,z0,h,r,d){
+ const [x,y]=P(x0,z0,h),[xr,yr]=P(x0+r,z0,h),[xl,yl]=P(x0-r,z0,h);
+ const [xb,yb]=P(x0,z0+d,h),[xf,yf]=P(x0,z0-d,h);
+ g.save();g.transform((xr-xl)*.5,(yr-yl)*.5,(xb-xf)*.55,(yb-yf)*.55,x,y);
+ g.drawImage(im,-1,-1,2,2);g.restore()
+}
+function paintSettledCrumbs(P,scale){
+ const im=crumbVolumeImage();if(!im)return false;
+ projectCrumbVolume(P,im,0,0,.65,34.5*scale,31.74*scale);
+ return true
+}
 function dryTray(P,scoop,time){
  const items=particles(),mass=cl(Math.sqrt(s.looseMass??1),.25,1.65);
  const heap=mass*(1-scoop*.55),filling=motion?.step===4;
+ if(!filling&&scoop<.025&&paintSettledCrumbs(P,heap))return;
  const stack=[];
  for(let i=0;i<items.length;i++){
   const q=items[i],p=(time-.28-.25*seed(i))/.29;
   if((filling&&p<1)||seed(i+923)<scoop||(mass<1&&seed(644+i)>=mass))continue;
-  const x=q.x*31*heap*(.91+.11*sn(q.angle+q.r)),z=q.z*20*heap;
-  const falloff=Math.pow(Math.max(0,1-q.r*q.r),1.37);
-  const lift=(2.8+q.y*.64)*heap*falloff;
-  stack.push([P(x,z,.54)[1],q,x,z,lift]);
+  const x=q.x*30*heap*(.91+.11*sn(q.angle+q.r)),z=q.z*19*heap;
+  const dome=Math.pow(Math.max(0,1-q.r*q.r),1.25);
+  // Broad irregular shoulders make the larger mound from lots of smaller tufts.
+  const tuft=1+.23*sn(q.x*9.2-q.z*6.1)+.13*cs(q.z*11.5+q.x*3.2);
+  const lift=(6.8+q.y*.63)*heap*dome*tuft;
+  stack.push([P(x,z,.58)[1],q,x,z,lift]);
  }
  stack.sort((a,b)=>a[0]-b[0]);
- for(const [,q,x,z,h] of stack)if(q.r<.93)fleck(P,q,x*.63+z*.21,z*.64-x*.11,.58+h*.10,1.60);
- for(const [,q,x,z,h] of stack)fleck(P,q,x,z,.68+h*.16,1.40);
- for(const [,q,x,z,h] of stack)fleck(P,q,x*.84+z*.28,z*.87-x*.11,.83+h*.49,1.29);
- for(const [,q,x,z,h] of stack)fleck(P,q,x*.89+sn(q.angle)*1.90*heap,z*.80+cs(q.angle)*1.52*heap,.92+h,1.15);
+ for(const [,q,x,z,h] of stack)fleck(P,q,x,z,.64+h*.10,1.34);
+ for(const [,q,x,z,h] of stack)fleck(P,q,x*.87+z*.21,z*.84-x*.10,.81+h*.42,1.26);
+ for(const [,q,x,z,h] of stack)fleck(P,q,x*.88+sn(q.angle)*1.6*heap,z*.77+cs(q.angle)*1.2*heap,.91+h*.69,1.18);
+ for(const [,q,x,z,h] of stack)if(q.r<.90)fleck(P,q,x*.75+sn(q.angle)*2.1*heap,z*.72+cs(q.angle)*1.9*heap,1+h,1.04);
 }
 function visibleRaw(c){
  if(Number.isFinite(c.rawFresh)&&Number.isFinite(c.rawAt))return cl(c.rawFresh,0,1)*cl(1-(c.grind-c.rawAt)/.96,0,1);
@@ -4096,7 +4133,10 @@ function dumpMill(t){
  const target=b.items.find(o=>o.k===pile.k&&Math.hypot(o.pos[0]-spot[0],o.pos[1]-spot[1])<18);
  b.items.push(pile);
  if(target)combineLoose(pile,target,x,y);
- b.hand=t.id;millSpill={from:t.pos.slice(),to:spot,at:performance.now(),mass:pile.units};
+ b.hand=t.id;
+ const spillPalette=BUDS[pile.budId].colors;
+ millSpill={from:t.pos.slice(),to:spot,at:performance.now(),mass:pile.units,
+  bits:Array.from({length:24},(_,i)=>{const k=[1,2,3,0,5,1,2][i%7];return {size:1.24+1.02*seed(i+72),angle:seed(i+9)*TAU,stamp:leafStamp(spillPalette[k],k,i%4)}})};
  rwFx.snap();benchSave();return true
 }
 function paintMillSpill(){
@@ -4107,7 +4147,7 @@ function paintMillSpill(){
  for(let i=0;i<Math.min(24,12+Math.ceil(mass*5));i++){
   const q=cl(t*1.35-seed(i+19)*.22,0,1);if(!q||q>=1)continue;
   const px=mix(x,ex,q)+(seed(i*53)-.5)*38*mag*q,py=mix(y,ey,q*q)-sn(q*PI)*4*mag;
-  oval(px,py,1.15*mag,1.8*mag,i%3?'#9aa557':'#c2ae69')
+  fleck((x,z,h)=>[px+x*mag,py+(z*.77-h*.52)*mag],millSpill.bits[i],0,0,0,1+.22*sn(q*PI))
  }
  draw()
 }
