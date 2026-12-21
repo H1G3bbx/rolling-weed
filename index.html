@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v84palm"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v85paper"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -1489,16 +1489,20 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  }else if(k==='paper'){
  const collection=sheetSize(f());
  // Finishing the bench item never swaps out its material or renderer.
- const wrap=st>=12?1:(st===11||drag?.advance)?.81*rollVisual:0;
- const wrinkles=st===11?cl((f().slip||0)-(smoothGesture(drag)?Math.abs(dx)/180:0),0,1):0;
+ // Only the held sheet uses the live gesture; a parked sheet uses its own saved roll.
+ const preview=st===11||act?.advance;
+ const curl=preview?(isHeld?rollVisual:cl(f().roll,0,1)):0;
+ const paperMotion=s.bench?.focus&&!isHeld?null:motion;
+ const wrap=st>=12?1:.81*curl;
+ const wrinkles=st===11?cl((f().slip||0)-(smoothGesture(act)?Math.abs(dx)/180:0),0,1):0;
  const twist=cl(st>=16?f().twist:st===15?s.p:0,0,1);
  const half=68,depth=22,paper=PAPERS[s.paperId],tip=TIPS[s.tipId];
- const bias=drag?.pair&&(drag.advance||st===11)?mixedBias(drag):f().bias;
+ const bias=act?.pair&&preview?mixedBias(act):f().bias;
  const taper=p=>rollProfile(s.tipId,((f().tipX>0?-p:p)+1)/2,bias);
  const sinCurve=t=>sn(PI*cl((t+1)/2,0,1));
  function surface(t,p){
   let a=t*wrap*3.36,r=2.9+3*f().fill+(bias!=null?0:f().style>=.55?2.1*p:.35*p);
-  const bend=st===11?sinCurve(t)*rollVisual*(1-rollVisual)*7:0;
+  const bend=st===11?sinCurve(t)*curl*(1-curl)*7:0;
   r*=taper(p)*cl(Math.pow(f().amount??1,.23),.64,1.56);
   const S=collection;
   if(S.k>1||S.n>1)r=Math.min(29,Math.max(6,r)*S.bulk);
@@ -1579,14 +1583,14 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  if(rolling&&st===11)joins();
  if(wrap<.97){
   if(st>=9){
-   const fill=f().fill*(motion?.step===8?cl((lastDraw-motion.time-295)/146,0,1):1);
+   const fill=f().fill*(paperMotion?.step===8?cl((lastDraw-paperMotion.time-295)/146,0,1):1);
    const form=st===10&&act?act:null,level=cl((f().level??(st===10?s.p*.54:0))+(form&&!form.pair?levelDelta(form):0),0,1);
    const core=form?.core??f().core??0;
-   if(fill>.015){g.save();g.globalAlpha=cl(fill/Math.max(.01,f().fill)*1.5,0,1);fluff(P,fill,(st===11||drag?.advance)?rollVisual:0,level,core);g.restore()}
+   if(fill>.015){g.save();g.globalAlpha=cl(fill/Math.max(.01,f().fill)*1.5,0,1);fluff(P,fill,curl,level,core);g.restore()}
   }
  }
 
- if(wrap<.97&&(st>=10||f().tipPlaced)&&motion?.step!==9){
+ if(wrap<.97&&(st>=10||f().tipPlaced)&&paperMotion?.step!==9){
   for(const seg of [{...f(),tipId:s.tipId},...(f().extras||[])]){
   const xx=seg.tipX??-55,zz=(seg.tipZ??0)*(1-wrap),R=5.6*taper(xx/half),tip=TIPS[seg.tipId];
   const cap=(t,r)=>P(xx+t,zz+sn(r)*R,1+R*(1+cs(r)));
@@ -1648,7 +1652,7 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
   line([...surface(-.9,-.92),...surface(-.9,.9)],'#9b744960',.9*m);
  }
  if(s.paperReverse&&st>=12&&s.trim<1){
-  const rest=1-s.trim,front=st===15&&isHeld&&drag?.action?cl(Math.abs(dx)/92,0,1):0;
+  const rest=1-s.trim,front=st===15&&act?cl(Math.abs(dx)/92,0,1):0;
   const w=rest*(1-front*.76);
   if(w>.03)face([P(-43,-3,5),P(59,-3,5),P(58,-4-11*w,4),P(3,-5-11*w,3),P(-42,-5-8*w,4)],'#cdb88b','#9c835d')
  }
@@ -3597,7 +3601,7 @@ function freeDraw(){
   try{
    let st=t.k==='book'?t.units?8:6:t.k==='bag'?+!!t.open:t.k==='mill'?t.units?3:2:t.k==='paper'?t.step||(t.units?9:7):t.k==='pile'?5:0;
    const live=['bag','supply','book'].includes(t.k);
-   s={...s,step:st,p:t.p,looseMass:t===pinch?part:t.units,held:t.k==='mill'&&t.units?'mill':'',craft:t.craft,paperReverse:t.reverse,bookOpen:!!t.open,grinderAngle:t.angle,millFlipped:t.k==='mill'&&t.flipped,...(live?(t.k==='bag'&&b.source?b.source:{}):{...picks(t),king:t.king,mix:t.mix})};
+   s={...s,step:st,p:t.p,looseMass:t===pinch?part:t.units,held:t.k==='mill'&&t.units?'mill':'',craft:t.craft,paperReverse:t.reverse,trim:t.trim||0,jointAngle:t.angle,bookOpen:!!t.open,grinderAngle:t.angle,millFlipped:t.k==='mill'&&t.flipped,...(live?(t.k==='bag'&&b.source?b.source:{}):{...picks(t),king:t.king,mix:t.mix})};
    if(preview&&t===pinch){s.held='';s.step=k==='tray'?5:0;s.budId=preview.budId;s.mix=preview.mix;s.craft=preview.craft}
    if(t.k==='book'&&t.units){s.budId=t.budId;s.mix=t.mix}
    if(d?.grabTip&&d.obj===t&&d.moved){
@@ -3728,6 +3732,7 @@ function startFold(t,keepPosition=false){
  b.source={...picks(s),king:s.king,mix:s.mix,mixReserved:s.mixReserved,budReserved:s.budReserved,origin:s.origin};
  b.focus=t.id;b.hand=0;b.pan=s.pan.slice();b.direct=keepPosition;
  s={...s,...picks(t),mix:t.mix,mixReserved:false,budReserved:null,king:t.king,step:t.step||10,craft:{...t.craft},held:'paper',p:t.p,quality:t.quality?.slice()||[Math.round(94-32*Math.abs(t.craft.grind/4-.55)),0,0],paperReverse:t.reverse,jointAngle:t.angle,trim:t.trim||0,pos:{...s.pos,paper:t.pos.slice()}};
+ rollVisual=s.step===11?cl(s.craft.roll,0,1):0;
  delete s.craft.tipPlaced;benchSave()
 }
 function keepDesk(next){
