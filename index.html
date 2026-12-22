@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v93bench"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v94canopy"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -5055,6 +5055,10 @@ $('appUpdate').onclick=async()=>{
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.lineJoin=ctx.lineCap='round';
   const empty=view!==activeRoom(),st=empty?0:a.stage,pot=view===1,dry=view===3,progression=st===0?0:st===1?.14+.86*progress():1,colors=a.blend?.mutated?['#19465b','#418ecc','#40a6a0','#8954a0','#aff5ff','#b3ffe8']:BUDS[a.id].colors;
+  // Separate, fictional art profile for the pictured pure KK plant.
+  // No changes to lifecycle, harvest, hit targets, or other strains/rooms.
+  const kkPot=pot&&st===1&&!a.blend&&BUDS[a.id].name==='Khalifa Kush';
+  const kkCanopy=kkPot&&progression>=.35;
   const lamp=ctx.createRadialGradient(.46*w,.32*h,0,.48*w,.4*h,Math.max(w,h)*.72);
   lamp.addColorStop(0,dry?'#a06436':pot?'#466d54':'#66767a');lamp.addColorStop(1,dry?'#1f1419':pot?'#091918':'#101e28');
   ctx.fillStyle=lamp;ctx.fillRect(0,0,w,h);
@@ -5157,7 +5161,7 @@ $('appUpdate').onclick=async()=>{
    const A=project(u),B=project(v),r=size*width*(pot?.30+.70*progression:1);
    objects.push({z:(A[2]+B[2])/2,draw(){
     const l=new Path2D();l.moveTo(A[0],A[1]);l.lineTo(B[0],B[1]);
-    rod(A,B,r,'#405031');rod(A,B,r*.58,'#91a453');
+    rod(A,B,r,kkCanopy?'#344e27':'#405031');rod(A,B,r*.58,kkCanopy?'#759847':'#91a453');
     hit.push({path:l,stroke:r})
    }})
   }
@@ -5167,18 +5171,22 @@ $('appUpdate').onclick=async()=>{
    const axis=tip.map((n,i)=>n-root[i]),length=Math.hypot(...axis),A=axis.map(n=>n/length);
    const xz=Math.hypot(A[0],A[2]),U=xz>1e-4?[-A[2]/xz,0,A[0]/xz]:[1,0,0];
    const V=[A[1]*U[2]-A[2]*U[1],A[2]*U[0]-A[0]*U[2],A[0]*U[1]-A[1]*U[0]];
-   const frost=a.blend?.mutated?'#c1eff4':dry?'#ded3a4':'#d7d7b1';
-   const green=a.blend?.mutated?['#29546e','#508ba4','#6e9a98']:dry?['#53603b','#7c8053','#a29c68']:['#495a37','#69794c','#93a171'];
-   const dark=colors[1],groups=id===5?11:8;
+   const frost=kkCanopy?'#d0d9bd':a.blend?.mutated?'#c1eff4':dry?'#ded3a4':'#d7d7b1';
+   const green=kkCanopy?['#435738','#78916d','#b2baa2']:a.blend?.mutated?['#29546e','#508ba4','#6e9a98']:dry?['#53603b','#7c8053','#a29c68']:['#495a37','#69794c','#93a171'];
+   const dark=kkCanopy?'#233324':colors[1],groups=kkCanopy?(id===5?15:5):id===5?11:8;
    const world=(h,u,v)=>root.map((n,i)=>n+A[i]*h+U[i]*u+V[i]*v);
    for(let row=0;row<groups;row++){
-    const t=(row+.48)/groups,base=r*reveal*Math.pow(1-t,.62)*(row===0?.77:1),n=id===5?8:6;
+    const t=(row+.48)/groups;
+    // Uneven shoulders on the stalk; draw in space so the lobes
+    // turn with it rather than billboard or repeat as stacked rings.
+    const contour=kkCanopy?Math.pow(1-t,.44)*(.77+.20*Math.sin(t*7)+.145*Math.sin(row*1.94+id*.7))*(row===0?.74:1):Math.pow(1-t,.62)*(row===0?.77:1);
+    const base=r*reveal*contour,n=kkCanopy?(id===5?11:8):id===5?8:6;
     for(let j=0;j<n;j++){
      const seedId=id*173+row*19+j*3,a0=2.39*j+row*.92+id*.64;
      const h=length*(t+(seed(seedId)-.5)*.12)*reveal,cc=Math.cos(a0),ss=Math.sin(a0);
-     const radial=(.32+.36*seed(seedId+7))*base;
+     const radial=(kkCanopy?.39+.40*seed(seedId+7):.32+.36*seed(seedId+7))*base;
      const c=world(h,cc*radial,ss*radial),p=project(c);
-     const lobe=base*(.43+.27*seed(seedId+9)),long=lobe*(1.62+.42*seed(seedId+4)),short=lobe*.72;
+     const lobe=base*(kkCanopy?.315+.24*seed(seedId+9):.43+.27*seed(seedId+9)),long=lobe*(kkCanopy?1.22+.64*seed(seedId+4):1.62+.42*seed(seedId+4)),short=lobe*(kkCanopy?.70+.13*seed(seedId+134):.72);
      const B=[U.map((x,i)=>x*cc+V[i]*ss),U.map((x,i)=>-x*ss+V[i]*cc)];
      // Project the three axes of each off-axis lobe. They foreshorten and turn with the stem.
      const diff=[A,...B].map((v,i)=>{const k=[long,lobe,short][i],d=project(c.map((x,j)=>x+v[j]*k));return [d[0]-p[0],d[1]-p[1]]});
@@ -5198,7 +5206,20 @@ $('appUpdate').onclick=async()=>{
       bract.addColorStop(0,green[2]);bract.addColorStop(.53,green[(j+row)%2]);bract.addColorStop(1,green[0]);
       paint(shape,bract,dark+'42',Math.min(.5,ry*.12));if(st===4)hit.push({path:shape,key:'off',id});
       ctx.save();ctx.clip(shape);
-      for(let k=0;k<14;k++){
+      if(kkCanopy){
+       // Muted frost on the faces and ridges, not just a line of bright dots.
+       // Pattern local to the already-projected bract, so it follows its turn.
+       ctx.translate(p[0],p[1]);ctx.rotate(turn);
+       for(let k=0;k<5;k++){
+        const x=(seed(seedId+k*17+53)-.5)*1.38*rx,y=(seed(seedId+k*13+97)-.5)*1.45*ry;
+        disc(x,y,rx*(.14+.16*seed(seedId+k+177)),ry*(.17+.16*seed(seedId+k+379)),k%3===0?'#263d2859':'#dce6c35c')
+       }
+       for(let k=0;k<29;k++){
+        const a=k*2.4+seedId,r=.99*Math.sqrt((k+.2)/29);
+        ctx.globalAlpha=.30+.34*seed(seedId+k*11);
+        disc(Math.cos(a)*r*rx,Math.sin(a)*r*ry,Math.max(.32,ry*(.040+seed(seedId+k)*.064)),Math.max(.24,ry*.056),k%5?frost:'#edf1d8');
+       }
+      }else for(let k=0;k<14;k++){
        const a=k*2.39+seedId,b=.28+.52*seed(seedId+161+k*3),hb=h+Math.cos(a)*long*b*.62,
         u0=cc*(radial+lobe*.22)-ss*Math.sin(a)*short*b,
         v0=ss*(radial+lobe*.22)+cc*Math.sin(a)*short*b;
@@ -5206,10 +5227,16 @@ $('appUpdate').onclick=async()=>{
        disc(dot[0],dot[1],Math.max(.44,ry*(.07+seed(seedId+k)*.09)),Math.max(.35,ry*.08),k%4?frost:'#c4c795');
       }
       ctx.restore();
-      for(let q=0;q<3;q++){
+      for(let q=0;q<(kkCanopy?(seed(seedId+16)>.38?2:1):3);q++){
        const off=(q-1)*ry*.34,mid=[(hair[0]+hairEnd[0])/2+off,(hair[1]+hairEnd[1])/2-ry*.18,(hair[2]+hairEnd[2])/2];
-       rod([hair[0]+off*.4,hair[1],hair[2]],mid,Math.max(.4,ry*.09),q?'#c97a35':'#e09a4e');
-       rod(mid,[hairEnd[0]+off,hairEnd[1]+ry*.12,hairEnd[2]],Math.max(.36,ry*.07),q?'#b8642a':'#d98c3f')
+       if(kkCanopy){
+        ctx.beginPath();ctx.moveTo(hair[0]+off*.4,hair[1]);
+        ctx.bezierCurveTo(mid[0]-ry*.76,mid[1]+ry*.27,mid[0]+ry*.64,mid[1]-ry*.70,hairEnd[0]+off,hairEnd[1]+ry*.13);
+        ctx.lineWidth=Math.max(.36,ry*.062);ctx.strokeStyle=q?'#b66c42':'#d28a57';ctx.stroke()
+       }else{
+        rod([hair[0]+off*.4,hair[1],hair[2]],mid,Math.max(.4,ry*.09),q?'#c97a35':'#e09a4e');
+        rod(mid,[hairEnd[0]+off,hairEnd[1]+ry*.12,hairEnd[2]],Math.max(.36,ry*.07),q?'#b8642a':'#d98c3f')
+       }
       }
       if((j+2*row)%3===0){
        const leaf0=world(h,cc*radial,ss*radial),leaf1=world(h+lobe*.1,cc*(radial+lobe*1.28),ss*(radial+lobe*1.28)),
@@ -5217,7 +5244,7 @@ $('appUpdate').onclick=async()=>{
          rr=world(h-lobe*.11,cc*(radial+lobe*.59)+ss*lobe*.19,ss*(radial+lobe*.59)-cc*lobe*.19);
        const lp=[leaf0,l,leaf1,rr].map(project),serr=[];
        for(let q=0;q<4;q++){const A=lp[q],B=lp[(q+1)%4];serr.push(A);for(let e=1;e<4;e++){const f=e/4;serr.push([A[0]+(B[0]-A[0])*f+(e%2?ry*.14:-ry*.05),A[1]+(B[1]-A[1])*f])}}
-       paint(path(serr),'#6d8452');rod(project(leaf0),project(leaf1),Math.max(.35,ry*.08),'#b9c48c');
+       paint(path(serr),kkCanopy?'#425c39':'#6d8452');rod(project(leaf0),project(leaf1),Math.max(.35,ry*.08),kkCanopy?'#829970':'#b9c48c');
       }
      }})
     }
@@ -5238,19 +5265,21 @@ $('appUpdate').onclick=async()=>{
   }
   function fan(origin,t,id,L){
    const [x,y,z]=origin,A=project(origin);
-   for(let j=-3;j<=3;j++){
-    const angle=t+j*.42,span=L*(1-.13*Math.abs(j)),mid=[],left=[],right=[];
+   const leafCount=kkCanopy?2:3;
+   for(let j=-leafCount;j<=leafCount;j++){
+    const angle=t+j*(kkCanopy?.32:.42),span=L*(1-(kkCanopy?.22:.13)*Math.abs(j)),mid=[],left=[],right=[];
     for(let n=0;n<=14;n++){
-     const f=n/14,R=span*f,wide=(n%2?.135:.072)*span*Math.sin(f*PI);
-     const pt=k=>project([x+R*Math.cos(angle)-k*wide*Math.sin(angle),y+R*(.91-.92*f*f-.12*Math.abs(j))+wide*k*.33,z+R*Math.sin(angle)+k*wide*Math.cos(angle)]);
+     const f=n/14,R=span*f,wide=(n%2?.135:.072)*span*Math.sin(f*PI)*(kkCanopy?.68:1);
+     const pitch=kkCanopy?.39-.53*f*f-.10*Math.abs(j):.91-.92*f*f-.12*Math.abs(j);
+     const pt=k=>project([x+R*Math.cos(angle)-k*wide*Math.sin(angle),y+R*pitch+wide*k*.33,z+R*Math.sin(angle)+k*wide*Math.cos(angle)]);
      mid.push(pt(0));left.push(pt(1));right.push(pt(-1))
     }
     objects.push({z:mid[7][2],draw(){
      const t=path(left.concat(right.slice().reverse()));
      const aged=id<6&&st>=2;
-     paint(t,aged?'#8a9448':id%3===0?'#63834a':'#496d3b','#243d29',size*.007);
-     paint(path(mid.concat(right.slice().reverse())),aged?'#b3ac5c':id%3===0?'#849f5c':'#6e9250');
-     for(let i=0;i<14;i+=2)rod(mid[i],mid[i+2],size*.007,'#bdd879');
+     paint(t,kkCanopy?'#28452c':aged?'#8a9448':id%3===0?'#63834a':'#496d3b','#243d29',size*(kkCanopy?.0045:.007));
+     paint(path(mid.concat(right.slice().reverse())),kkCanopy?'#42633b':aged?'#b3ac5c':id%3===0?'#849f5c':'#6e9250');
+     for(let i=0;i<14;i+=2)rod(mid[i],mid[i+2],size*(kkCanopy?.0034:.007),kkCanopy?'#738855':'#bdd879');
      hit.push({path:t,key:'cut',id})
     }})
    }
@@ -5259,6 +5288,24 @@ $('appUpdate').onclick=async()=>{
    if(pot&&progression<.35){
     const start=[0,-1.14,0],end=[0,-.13,0];
     branch(start,end,.055);fan(end,.25,0,.95);fan(end,PI+.25,1,.95)
+   }else if(kkCanopy){
+    const stem=[[0,-1.14,0],[-.025,-.57,.018],[.032,.09,-.018],[.018,.53,0],[-.027,1.20,.024]];
+    for(let i=1;i<stem.length;i++)branch(stem[i-1],stem[i],.056-i*.007);
+    // Dense upright head, with smaller separate bud sites down the stalk.
+    flower([.022,.125,-.011],[-.027,1.22,.024],5,.284);
+    const nodes=[
+     [-.77,2.73,.215,.28,.147],[-.63,-.12,.245,.32,.154],[-.40,1.86,.183,.31,.158],
+     [-.25,3.52,.199,.31,.174],[-.11,.41,.189,.33,.157]
+    ];
+    for(let i=0;i<nodes.length;i++){
+     const [y,t,reach,up,r]=nodes[i],ex=Math.cos(t),ez=Math.sin(t);
+     const v=[reach*ex,y+.076,reach*ez],tip=[(reach+.076)*ex,y+up,(reach+.076)*ez];
+     branch([0,y,0],v,.023);flower(v,tip,i,r)
+    }
+    for(const [t,y,len,id] of [[3.12,.19,.65,0],[.17,.29,.72,3],[2.48,-.20,.50,6],[.95,-.43,.52,9],[4.01,-.63,.51,12]]){
+     const ex=Math.cos(t),ez=Math.sin(t),root=[.06*ex,y,.06*ez],tip=[.23*ex,y+.012,.23*ez];
+     branch(root,tip,.011);fan(tip,t,id,len)
+    }
    }else{
    const stem=[0,-1.14,0],top=[.02,1.13,-.04];branch(stem,[.008,.69,-.02],.040);
    if(dry)rod([cx+dx,32],project(stem),3,'#dac296');
