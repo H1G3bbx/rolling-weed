@@ -2,7 +2,7 @@
 // only in close-up; the desk uses its existing Canvas 2D draw loop.
 const kkModelAssets=new Map([
  ['Khalifa Kush','kush'],['Khalifa Mints','mints'],['Violet Sky','violet'],['Baby Turtle','baby'],['Point Breeze','point-breeze']
-].map(([name,slug])=>[name,{path:'./assets/kk-'+slug,frame:{"kush":[0.999624,0.004511,-0.004429,0.500155],"mints":[0.999859,0.004152,0.001539,0.500075],"violet":[0.999819,0.000499,0.002247,0.500088],"baby":[0.999937,-0.003126,-0.002459,0.500037],"point-breeze":[0.9837757,-0.0042652,0.0022476,0.4988296]}[slug],inferredDetail:slug==='point-breeze',mesh:null,loading:null,image:null}]));
+].map(([name,slug])=>[name,{path:'./assets/kk-'+slug,frame:{"kush":[1.0037794,-0.0038721,0.0008750,0.5015162],"mints":[1.0050535,-0.0109636,0.0089153,0.5015476],"violet":[0.9452396,0.0690505,0.0236669,0.5440449],"baby":[0.9761647,-0.0036913,-0.0241018,0.5083461],"point-breeze":[0.9837757,-0.0042652,0.0022476,0.4988296]}[slug],inferredDetail:slug==='point-breeze'?1:['mints', 'violet', 'baby'].includes(slug)?2:0,mesh:null,loading:null,image:null}]));
 function parseKKMesh(buffer){
  const d=new DataView(buffer);
  if(d.byteLength<12||d.getUint32(0)!==0x52574231)throw Error('Invalid specimen asset');
