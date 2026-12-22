@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v105props"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v106switch"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -64,6 +64,8 @@ if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&m
 body:has(dialog[open]) #personalView,body:has(dialog[open]) #benchLighter,body:has(dialog[open]) #lighterAim{visibility:hidden}
 #benchLighter{position:fixed;z-index:4;left:30px;top:71%;margin:0;width:44px;height:56px;min-width:0;padding:0;border:0;border-radius:7px;background:none;box-shadow:none;touch-action:none;transform:translate(-50%,-50%);color:transparent;font-size:0;overflow:visible}
 #benchLighter:not([hidden]){display:block}
+/* The mouth pose occludes the held lighter body, flame and sparks. */
+#benchLighter[data-mouth-layer]{z-index:2}
 #benchLighter::before{content:'';position:absolute;left:calc(50% - 25px);top:calc(50% - 52.5px);width:50px;height:90px;transform-origin:25px 52.5px;transform:scale(var(--lighter-scale));background:url(./big-lighter.png) center/100% 100% no-repeat;pointer-events:none}
 #benchLighter[data-active]::after{content:'';position:absolute;left:calc(50% - 17.75px);top:calc(50% - 52.5px);width:30px;height:35px;transform-origin:17.75px 52.5px;transform:scale(var(--lighter-scale));background-image:url(./big-lighter-fx.png);background-repeat:no-repeat;background-size:300px 210px;background-position:var(--big-x,0px) var(--big-y,0px);pointer-events:none}
 #lighterAim{position:fixed;z-index:4;width:17px;height:17px;transform:translate(-50%,-50%);border:1px dashed #ffefb3;border-radius:50%;pointer-events:none;background:#ffc15b39}
@@ -3058,7 +3060,7 @@ function flatCard(pos,heldPos=null){
  return {x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,angle:Math.atan2(b[1]-a[1],b[0]-a[0]),w:len(b[0]-a[0],b[1]-a[1])/(2*u)}
 }
 const fadeTip=(v,a,b)=>ease(cl((v-a)/(b-a),0,1));
-function swipeOnly(k){return k==='paper'||k==='tip'||k==='book'||k==='supply'}
+function swipeOnly(k){return k==='paper'||k==='tip'||k==='book'||k==='supply'||k==='cigarette'}
 function beginTipBend(d,q,card,selected){
  const ca=cs(q.angle),sa=sn(q.angle),px=d.sx-q.x,py=d.sy-q.y,w=q.w*u;
  if(Math.abs(px*ca+py*sa)>w+10||Math.abs(py*ca-px*sa)>Math.max(12,u*11))return;
@@ -3412,7 +3414,7 @@ function holdLighter(e){
  lighterPose(cx,cy,k);
  const point=[cx-5.25*k,cy-28.4*k];
  if(gameHeat){gameHeat.x=point[0];gameHeat.y=point[1]}
- markLighter(lighterTarget());return point
+ const q=lighterTarget();syncLighterLayer(q);markLighter(q);return point
 }
 let sparkTarget=null,lighterDrag=null,bigFrame=0,heatFrame=0,gameHeat=null;
 function checkHeat(now){
@@ -3420,6 +3422,7 @@ function checkHeat(now){
  if(lighterDrag===null||!h)return;
  const dt=Math.min(38,now-h.last);h.last=now;
  const q=lighterTarget(),near=q&&!q.trim&&Math.hypot(h.x-q.x,h.y-q.y)<=20;
+ syncLighterLayer(q);
  h.mode=near?q.mode:null;if(near)h.preview=q.preview;
  if(near){
   h.ms=Math.min(1400,h.ms+dt);
@@ -3432,7 +3435,7 @@ function checkHeat(now){
   const spots=(h.edge||0).toString(2).replace(/0/g,'').length,stationary=q.mode!=='hand';
   q.preview(stationary?cl(h.ms/460,0,1):spots/12,stationary?0:h.edge||0);
   if(!h.done&&(stationary?h.ms>=460:h.ms>=320&&spots>=12)){
-   h.done=true;h.release=q.release;q.light();markLighter(null)
+   h.done=true;h.mouth=q.mode==='mouth';h.release=q.release;q.light();markLighter(null)
   }
  }else if(!h.done){
   h.ms=0;h.lastSector=null;
@@ -3460,7 +3463,11 @@ function lighterTarget(){
  }
  return sparkTarget
 }
-function syncLighter(){lighter.hidden=false;if(lighterDrag===null&&u){lighterAim.hidden=true;const [x,y]=project(-128,120);lighterPose(x,y,lighterRatio*deskScale(120))}}
+function syncLighterLayer(q=lighterTarget()){
+ const state=$('personalView')?.dataset.state,atMouth=state==='mouth'||state==='mouthWork';
+ lighter.toggleAttribute('data-mouth-layer',lighterDrag!==null&&atMouth&&(q?.mode==='mouth'||!q&&gameHeat?.done&&gameHeat.mouth));
+}
+function syncLighter(){lighter.hidden=false;syncLighterLayer();if(lighterDrag===null&&u){lighterAim.hidden=true;const [x,y]=project(-128,120);lighterPose(x,y,lighterRatio*deskScale(120))}}
 function markLighter(q){lighterAim.hidden=!q;if(q){lighterAim.style.left=q.x+'px';lighterAim.style.top=q.y+'px'}}
 function releaseLighter(){
  const h=gameHeat;
@@ -3987,7 +3994,7 @@ const personalView=(()=>{
   return true
  };
  // Transactional bridge for fictional tabletop props; never enters order stock.
- window.rwAcceptCigarette=(desc,commit)=>{
+ window.rwAcceptCigarette=(desc,commit,pose='free')=>{
   if(finger||ashDrag||lighterDrag!==null||desc?.kind!=='cigarette'||!CIG_PACKS[desc.cigId]||typeof commit!=='function')return false;
   settle();
   const previous=s.personal,extras=s.ashRest;
@@ -3996,9 +4003,11 @@ const personalView=(()=>{
   s.personal={item:prop,at:Date.now(),burn:0,ashAt:0,out:true};
   if(previous)s.ashRest=[previous,...(extras||[])];
   if(!commit()){s.personal=previous;s.ashRest=extras;return false}
-  clearTimeout(expiry);sparkTarget=null;rollAngle=0;previewHeat(0,0);sync();freeX=.53;freeY=.49;move('free');
+  clearTimeout(expiry);sparkTarget=null;rollAngle=0;previewHeat(0,0);sync();freeX=.53;freeY=.49;move(pose==='mouthWork'?'mouthWork':'free');
   return true
  };
+ // The tabletop and held-item gestures use the same fictional avatar target.
+ window.rwDeskMouthDrop=(x,y)=>{const {mx,my}=zone();return Math.abs(x-mx)<=mouthW+touchPad&&Math.abs(y-my)<=mouthH+touchPad};
  window.syncPersonal=sync;
  window.checkPersonal=()=>{if(item&&!consumed&&!s.stock.includes(item)){close();if(s.ashRest?.length)pickParked(0)}};
  setTimeout(sync,0);
@@ -4260,7 +4269,7 @@ function takeDeskCigarettePack(t){
  }
  b.hand=t.id;tapCarry=null;if(commitDeskCigarette(b,prior))ui()
 }
-function takeDeskCigarette(t){
+function takeDeskCigarette(t,pose='free'){
  const p=CIG_PACKS[t.cigId],accept=window.rwAcceptCigarette;
  if(typeof accept!=='function'){flash('ドラッグして移動できます');return false}
  const b=bench(),prior=cigarettePrior(b);
@@ -4273,7 +4282,7 @@ function takeDeskCigarette(t){
  };
  // Internal visual handoff: accepting handler may stage personal state,
  // then calls commit() once; false means that state must be rolled back.
- accept(desc,commit);
+ accept(desc,commit,pose);
  if(committed)ui();
  return committed
 }
@@ -4727,7 +4736,7 @@ function freeUI(){
  $('kiefOpen').hidden=k!=='mill'||arranging;
  if(k==='mill')$('kiefOpen').setAttribute('aria-label','裏蓋を外す、キーフ '+kiefWeight(t.kiefG||0));
  $('flipPaper').hidden=k!=='paper'||!!t?.step||arranging;$('flipPaper').textContent=t?.reverse?'通常に戻す':'裏巻き';
- const tips={cigpack:t?.open?(t.count?'残り '+t.count+' 本 ・ 再タップで出す':'空箱'): '再タップで箱を開ける',cigarette:'再タップで手に取る／ドラッグで移動',bag:(s.mix?.nick||BUDS[s.budId].name)+' ・ '+(jar?'瓶':'袋')+'を再タップ',book:t?.open?(t.units?'紙に重ねて移す／フタをタップで閉じる':'フタで閉じる／手前をタップで紙を1枚出す'):'タップでケースを開く',supply:'もう1度タップで取り出す',tip:t?.craft.tip?'紙へドラッグ':'緑の円で作業：左右に折る／長く払って巻く ・ 横切る方向にドラッグで移動',bud:'タップで手元アップ／重ねてまとめる',paper:t?.units?amountLabel(t.units)+' ・ '+(t.step?'再開':t.craft.tipPlaced?'2本指でまとめる／再タップで巻く':'クラッチも置ける'):t?.craft.tipPlaced?'クラッチはドラッグして外す':'ドラッグで移動',pile:'長押しで量を選び、そのままドラッグ',kief:'キーフ '+kiefWeight(t?.kiefG||0)+' ・ ドラッグで移動',mill:t?.flipped?'タップで落とす／2本指で元に戻す':t?.units?'縁を回す／トレーの上で2本指を上下に払うと中身を出す':'素材を重ねる'};
+ const tips={cigpack:t?.open?(t.count?'残り '+t.count+' 本 ・ 再タップで出す':'空箱'): '再タップで箱を開ける',cigarette:'タップで手に取る／ドラッグで移動',bag:(s.mix?.nick||BUDS[s.budId].name)+' ・ '+(jar?'瓶':'袋')+'を再タップ',book:t?.open?(t.units?'紙に重ねて移す／フタをタップで閉じる':'フタで閉じる／手前をタップで紙を1枚出す'):'タップでケースを開く',supply:'もう1度タップで取り出す',tip:t?.craft.tip?'紙へドラッグ':'緑の円で作業：左右に折る／長く払って巻く ・ 横切る方向にドラッグで移動',bud:'タップで手元アップ／重ねてまとめる',paper:t?.units?amountLabel(t.units)+' ・ '+(t.step?'再開':t.craft.tipPlaced?'2本指でまとめる／再タップで巻く':'クラッチも置ける'):t?.craft.tipPlaced?'クラッチはドラッグして外す':'ドラッグで移動',pile:'長押しで量を選び、そのままドラッグ',kief:'キーフ '+kiefWeight(t?.kiefG||0)+' ・ ドラッグで移動',mill:t?.flipped?'タップで落とす／2本指で元に戻す':t?.units?'縁を回す／トレーの上で2本指を上下に払うと中身を出す':'素材を重ねる'};
  if(!arranging)$('hint').textContent=showGuide?(k==='paper'&&(setName(t.craft)||(!t.units&&!t.craft.tipPlaced&&!t.step?'紙を重ねて連結 ・ クラッチも追加OK':''))||t&&batchName(t.craft)||tips[k]||'好きな道具をタップ・ドラッグで移動'):'';
  draw()
 }
@@ -5194,6 +5203,9 @@ c.onpointerup=e=>{
    ui();return
   }
   if(!arranging&&a&&!d.turn&&trashHit(x,y,true))return discardFromDesk(d);
+  // A deliberate swipe to the existing avatar target transfers the item
+  // directly, instead of dropping it at the bottom of the workbench.
+  if(!arranging&&a?.k==='cigarette'&&window.rwDeskMouthDrop?.(x,y))return takeDeskCigarette(a,'mouthWork');
   if(a&&!d.turn){
    if(d.pick&&a.k==='mill'){
     if(surfaceAt(x,y)&&looseHit(x,y)!==a){
@@ -5236,6 +5248,7 @@ c.onpointerup=e=>{
   if(!arranging&&d.lid&&a.open)return setBookLid(a,false);
   if(!arranging&&a.k==='mill'&&a.flipped&&dumpMill(a))return;
   if(!arranging&&!d.pick&&a.k==='bud'){b.hand=a.id;benchSave();return macro.open(a)}
+  if(!arranging&&!d.pick&&a.k==='cigarette')return takeDeskCigarette(a);
   // A tap can select or perform an in-place action, never transfer a
   // loose paper/filter. Explicit dragging is required to attach or merge it.
   if(!arranging&&!d.pick&&prev===tapCarry&&prev?.k!=='paper'&&prev?.k!=='tip'&&combineLoose(prev,a,x,y)){tapCarry=null;return benchSave()}
