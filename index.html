@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v104cigfix"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v105props"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -3496,7 +3496,7 @@ const personalView=(()=>{
  const cv=d.querySelector('canvas'),g=cv.getContext('2d'),back=$('putBack'),handle=$('puffHandle'),dish=$('ashSpot');
  const restButtons=Array.from({length:3},(_,i)=>{
   const b=document.createElement('button'); b.className='ash-rest';b.hidden=true;
-  b.setAttribute('aria-label','灰皿の'+(i+1)+'本目を手に取る');b.onclick=()=>pickParked(i);d.append(b);return b
+  b.setAttribute('aria-label','灰皿の'+(i+1)+'本目を手に取る');b.onclick=()=>pickParked(i,true);d.append(b);return b
  });
  let item,consumed=false,frame=0,at=-5000,last=-100,low=false,state='preview',finger=null,expiry,entry=0,lastDirect=-Infinity;
  const lifetime=300000,idleLimit=palmIdle,ashLimit=30000;
@@ -3595,14 +3595,14 @@ const personalView=(()=>{
   let parkedSmoke=false;
   for(let i=0;i<restButtons.length;i++){
    const b=restButtons[i],extra=extras[i];b.hidden=!extra;if(!extra)continue;
-   const body=extra.item,used=cl((extra.burn||0)/lifetime,0,1),len=propMM.paper[+body.king]*ashSize*Math.min(1.53,sheetSize(body).length)*(1-.53*used);
+   const body=extra.item,used=cl((extra.burn||0)/lifetime,0,1),len=(body.kind==='cigarette'?84:propMM.paper[+body.king]*Math.min(1.53,sheetSize(body).length))*ashSize*(1-.53*used);
    const px=ax-16*ashSize+i*11*ashSize,py=ay+(.5+i*8)*ashSize;
    const angle=dockTiltFor(body)+i*.10;
    g.save();g.translate(px,py);g.rotate(angle+Math.PI);g.translate(-len,0);
    const radius=Math.min(7,ashSize*(body.kind==='cigarette'?3.2:body.note?.fill===2?5.6:4.4));
-   if(!rollPhoto(g,body,len,radius,Math.max(.01,used)))rect(0,-radius,len,2*radius,3,paperTone(PAPERS[body.paperId]||PAPERS[0],87,body.reverse));
-   const hot=!extra.out&&Date.now()<(extra.expiresAt||0)&&used<1;
-   oval(len-2,0,2,radius*.63,hot?'#e98941':'#5d534a');g.restore();
+   const hot=!extra.out&&Date.now()<(extra.expiresAt||0)&&used<1,charred=hot||used>0||body.kind!=='cigarette';
+   if(!rollPhoto(g,body,len,radius,charred?Math.max(.01,used):0))rect(0,-radius,len,2*radius,3,paperTone(PAPERS[body.paperId]||PAPERS[0],87,body.reverse));
+   if(charred)oval(len-2,0,2,radius*.63,hot?'#e98941':'#5d534a');g.restore();
    if(hot){parkedSmoke=true;tipVapor(g,px-cs(angle)*2,py-sn(angle)*2,Math.max(1.5,radius*.85),low?900:now,i*207)}
    // The selectable handle is toward the clutch, leaving the dish's rim draggable.
    const reach=Math.max(18,len*.46),rx=px+Math.cos(angle)*reach,ry=py+Math.sin(angle)*reach;
@@ -3789,14 +3789,15 @@ const personalView=(()=>{
   if(save())return true;
   s.personal=old;s.ashRest=extras;flash('保存できませんでした');return false
  }
- function pickParked(i){
+ function pickParked(i,take=false){
   const current=s.personal,extras=s.ashRest||[],next=extras[i];
-  if(!next||finger||ashDrag)return;
+  if(!next||finger||ashDrag||lighterDrag!==null)return;
   settle();
   s.personal=next;s.ashRest=extras.filter((_,j)=>j!==i);
   if(current)s.ashRest.unshift(current);
   if(!save()){s.personal=current;s.ashRest=extras;flash('保存できませんでした');return}
-  clearTimeout(expiry);sparkTarget=null;sync()
+  clearTimeout(expiry);sparkTarget=null;rollAngle=0;previewHeat(0,0);sync();
+  if(take){freeX=.53;freeY=.49;move('free')}
  }
  function finish(){
   if(consumed&&!dropActive(false))return;
@@ -4073,7 +4074,7 @@ function showTray(reset=true){
  }
  box.scrollTop=y
 }
-$('materials').onclick=()=>{cancel();$('materialsTray').showModal();$('budSearch').value='';showTray()};
+settingsTap($('materials'),()=>{if($('materialsTray').open||$('budMacro')&&!$('budMacro').hidden)return;cancel();$('materialsTray').showModal();$('budSearch').value='';showTray()});
 $('trayDone').onclick=()=>$('materialsTray').close();
 for(const el of $('catTabs').children)el.onclick=()=>{category=el.dataset.kind;showTray()};
 for(const el of $('paperSize').children)el.onclick=()=>{s.king=!!Number(el.dataset.king);save();ui();showTray(false)};
@@ -4504,6 +4505,9 @@ function freeSpot(t){
  const [w,h]=dimensions(t);
  let best=[0,35],score=-Infinity;
  const taken=bench().items.map(o=>[...project(...o.pos),...dimensions(o)]);
+ // Picking up another prop must not spawn it beneath a currently held
+ // or parked prop's DOM hit target. Geometry remains valid under a modal.
+ const personalBlock=t.k==='cigarette'||t.k==='cigpack'?[...document.querySelectorAll('#personalView #puffHandle,#personalView #ashSpot,#personalView .ash-rest,#benchLighter')].filter(e=>!e.hidden).map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height):[];
  const [tx,ty,tk]=trashSpot();taken.push([tx,ty-16*tk,29*tk/u,22*tk/u]);
  const first=Math.max(68,project(0,deskFar)[1]+h*u);
  const footerTop=$('hint').closest('footer').getBoundingClientRect().top;
@@ -4512,6 +4516,10 @@ function freeSpot(t){
  for(let x=w*u*1.19+8;x<W-w*u*1.19-8;x+=18*u){
   let v=-.0004*len(x-X,y-Y);
   for(const [a,b,r,q] of taken)v-=Math.max(0,1-Math.max(Math.abs(x-a)/((w+r+9)*u),Math.abs(y-b)/((h+q+9)*u)));
+  for(const q of personalBlock){
+   const rx=Math.max(20,w*u*.65),ry=Math.max(16,h*u*.65);
+   if(x>=q.left-rx&&x<=q.right+rx&&y>=q.top-ry&&y<=q.bottom+ry)v-=100;
+  }
   if(v>score){score=v;best=dropAt(x,y)}
  }
  return best
