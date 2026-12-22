@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v106switch"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v107swipe"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -780,7 +780,7 @@ function deskZoomTo(direction){
 }
 function valid(v){let n=(x,a,b)=>Number.isFinite(x)&&a<=x&&x<=b,integer=(x,a,b)=>Number.isSafeInteger(x)&&n(x,a,b),pair=(x,a,b)=>Array.isArray(x)&&x.length===2&&n(x[0],-a,a)&&n(x[1],-b,b);
  return v?.v===3&&(v.ashPos==null||pair(v.ashPos,1800,720)&&v.ashPos[1]>=-228)&&validBench(v.bench)&&(v.palmShare==null||v.palmShare.pass==='waiting'&&validStock([v.palmShare.item])&&v.palmShare.shared&&integer(v.palmShare.at,0,Number.MAX_SAFE_INTEGER)&&n(v.palmShare.shared.burn,0,300000)&&n(v.palmShare.shared.ashAt,0,v.palmShare.shared.burn))&&validStock(v.stock)&&(v.personal==null||validStock([v.personal.item])&&integer(v.personal.at,0,Number.MAX_SAFE_INTEGER))&&(v.ashRest===undefined||Array.isArray(v.ashRest)&&v.ashRest.length<=1000&&v.ashRest.every(q=>q&&validStock([q.item])&&integer(q.at,0,Number.MAX_SAFE_INTEGER)))&&(v.paperReverse===undefined||typeof v.paperReverse==='boolean')&&(v.trim===undefined||n(v.trim,0,1))&&(v.grinderAngle===undefined||n(v.grinderAngle,-PI,PI))&&(v.jointAngle===undefined||n(v.jointAngle,-PI,PI))&&validCraft(v.craft)&&integer(v.coins,0,9e15)&&integer(v.no,0,1e9)&&integer(v.step,0,count)&&(!v.held&&v.held===''||keys.includes(v.held))&&keys.every(k=>Array.isArray(v.pos?.[k])&&v.pos[k].length===2&&n(v.pos[k][0],-1800,1800)&&n(v.pos[k][1],-228,720))&&pair(v.pan,116,94)&&n(v.p,0,3)&&Array.isArray(v.quality)&&v.quality.length===3&&v.quality.every(x=>n(x,0,100))&&integer(v.last,0,500)}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(s));$('err').textContent='';$('status').textContent='端末に保存済み';return true}catch{$('status').textContent=$('err').textContent='自動保存できません。ファイルに書き出してください。';return false}}
+function save(){try{window.syncAshSlots?.();localStorage.setItem(KEY,JSON.stringify(s));$('err').textContent='';$('status').textContent='端末に保存済み';return true}catch{$('status').textContent=$('err').textContent='自動保存できません。ファイルに書き出してください。';return false}}
 function legacy(s){
  const num=(v,lo,hi)=>Number.isFinite(v)&&v>=lo&&v<=hi, int=(v,lo,hi)=>Number.isSafeInteger(v)&&num(v,lo,hi);
  if(!s||s.v!==1||!valid(fresh(s.coins,s.no))||!int(s.coins,0,Number.MAX_SAFE_INTEGER-500)||!int(s.no,0,999999999)||!int(s.step,0,3)||!num(s.angle,-1e10,1e10)||!num(s.turn,0,576)||!num(s.errors,0,1e10)||![100,120,85,110].includes(s.goal)||!num(s.sel,0,100)||!Array.isArray(s.bins)||s.bins.length!==5||!s.bins.every(v=>int(v,0,5))||!Array.isArray(s.roll)||s.roll.length>3||!s.roll.every(v=>num(v,0,100)))return false;
@@ -3503,12 +3503,59 @@ const personalView=(()=>{
  const cv=d.querySelector('canvas'),g=cv.getContext('2d'),back=$('putBack'),handle=$('puffHandle'),dish=$('ashSpot');
  const restButtons=Array.from({length:3},(_,i)=>{
   const b=document.createElement('button'); b.className='ash-rest';b.hidden=true;
-  b.setAttribute('aria-label','灰皿の'+(i+1)+'本目を手に取る');b.onclick=()=>pickParked(i,true);d.append(b);return b
+  b.setAttribute('aria-label','灰皿の'+(i+1)+'本目を手に取る');settingsTap(b,()=>pickParked(i,true));d.append(b);return b
  });
  let item,consumed=false,frame=0,at=-5000,last=-100,low=false,state='preview',finger=null,expiry,entry=0,lastDirect=-Infinity;
- const lifetime=300000,idleLimit=palmIdle,ashLimit=30000;
+ // Keep the existing burn/ashAt units and maximum so old saves still round-trip.
+ const lifetime=300000,idleLimit=palmIdle,ashLimit=30000,cigPuffFloor=5500,cigBurnRate=2.7,cigIdleRate=3.2,cigAshLimit=68000;
+ const isCig=q=>q?.kind==='cigarette';
+ // Timestamp is independent of the finger timer. A parked or hidden prop can
+ // advance exactly once after reopening; missing epochs start at migration.
+ function cigAmbient(q,now=Date.now()){
+  const spent=q.burn||0;
+  if(q.out||!Number.isFinite(q.smolderAt))return spent;
+  return Math.min(lifetime,spent+Math.max(0,now-q.smolderAt)*cigIdleRate)
+ }
+ function commitCig(q,now=Date.now()){
+  if(!isCig(q?.item)||q.out)return false;
+  q.burn=cigAmbient(q,now);q.smolderAt=Math.max(now,q.smolderAt||0);
+  if(q.burn<lifetime)return false;
+  q.out=true;delete q.smolderAt;return true
+ }
+ function migrateCig(q){
+  if(!isCig(q?.item))return false;
+  let changed=false;
+  if('expiresAt' in q){delete q.expiresAt;changed=true}
+  if(!q.out&&!Number.isFinite(q.smolderAt)){q.smolderAt=Date.now();changed=true}
+  if(!q.out&&cigAmbient(q)>=lifetime)return commitCig(q)||changed;
+  return changed
+ }
  let idlePaint=0,tipOffset=null;
  const dockTiltFor=item=>.27+.62*cl((propMM.paper[+item.king]*sheetSize(item).length-105)/60,0,1);
+ // Slot numbers stay on the saved prop when swapping between hand and dish.
+ function syncAshSlots(){
+  const all=(s.ashRest||[]).slice().reverse();if(s.personal)all.push(s.personal);
+  const used=new Set(),pending=[];
+  for(const q of all){if(Number.isSafeInteger(q.ashSlot)&&q.ashSlot>=0&&!used.has(q.ashSlot))used.add(q.ashSlot);else pending.push(q)}
+  let slot=0;for(const q of pending){while(used.has(slot))slot++;q.ashSlot=slot;used.add(slot)}
+ }
+ window.syncAshSlots=syncAshSlots;
+ function dishPose(record,ax,ay,scale){
+  const slot=record.ashSlot||0,i=slot===0?0:1+(slot-1)%3;
+  const ang=[dockTiltFor(record.item),-.58,1.43,-1.18][i];
+  return [ax+[-27,-9,1,17][i]*scale,ay+[-3,-8,-5,7][i]*scale,ang]
+ }
+ function restGrip(px,py,angle,len){
+  const start=Math.min(len,Math.max(14,len*.50)),lo=18,hi=Math.max(lo,W-18);
+  // Prefer the exposed end; if zoom crops it, use the visible shaft.
+  let reach=len*.76;
+  for(let v=reach;v>=Math.min(start,reach)*.38;v-=3){
+   const x=px+cs(angle)*v,y=py+sn(angle)*v;
+   if(x>=lo&&x<=hi&&y>=155&&y< H-32){reach=v;break}
+  }
+  return [cl(px+cs(angle)*reach,lo,hi),cl(py+sn(angle)*reach,130,H-24),cl(len*.43,27,49)]
+ }
+
  let rollAngle=0,heatLevel=0,hotEdge=0;
  function previewHeat(value,mask){
   if(value===heatLevel&&mask===hotEdge)return;
@@ -3520,11 +3567,11 @@ const personalView=(()=>{
  }
  let ashFall=-Infinity;
  const lastAsh=()=>cl(s.personal?.ashAt||0,0,s.personal?.burn||0);
- const ashAmount=()=>cl((burn()-lastAsh())/ashLimit,0,1);
- const ashFull=()=>ashAmount()>=1;
+ const ashAmount=()=>cl((burn()-lastAsh())/(isCig(s.personal?.item)?cigAshLimit:ashLimit),0,1);
+ const ashFull=()=>!isCig(s.personal?.item)&&ashAmount()>=1;
  function knockAsh(){
   if(!s.personal||ashAmount()<.004)return false;
-  settle();s.personal.ashAt=s.personal.burn||0;
+  settle();commitCig(s.personal);s.personal.ashAt=s.personal.burn||0;
   s.ashBits=Math.min(24,(s.ashBits||0)+4);ashFall=performance.now();
   save();flash('灰を落とした');redraw();return true
  }
@@ -3568,6 +3615,16 @@ const personalView=(()=>{
  }
  const mouthW=41,mouthH=15,touchPad=11;
  const ease=t=>{t=cl(t,0,1);return t*t*(3-2*t)};
+ function paintAshExtension(end,R,ash,cig){
+  const oval=(x,y,a,b,col)=>{g.fillStyle=col;g.beginPath();g.ellipse(x,y,a,b,0,0,TAU);g.fill()};
+  const gradient=(x,y,a,b,...cols)=>{const z=g.createLinearGradient(x,y,a,b);cols.forEach((v,i)=>z.addColorStop(i/(cols.length-1),v));return z};
+   if(ash>.03){
+    const length=R*ash*(cig?4.25:1.08);
+    g.beginPath();g.moveTo(end-.14*R,-.91*R);g.lineTo(end+length*.74,-.82*R);g.lineTo(end+length,.36*R);g.lineTo(end+length*.65,.86*R);g.lineTo(end-.13*R,.95*R);g.closePath();
+    g.fillStyle=gradient(0,-R,0,R,'#5e5a54','#d8d3c9','#969089','#4a4843');g.fill();
+    for(let i=0;i<18;i++)oval(end+seed(i+442)*length*.72,(seed(i+147)-.5)*1.5*R,R*.07,R*.073,i%2?'#e6e0d1':'#817b72')
+   }
+ }
  function paint(now){
   frame=0;clearTimeout(idlePaint);if(d.hidden||document.hidden)return;
   if(now-last<33){frame=requestAnimationFrame(paint);return}last=now;
@@ -3575,6 +3632,13 @@ const personalView=(()=>{
   if(!w||!h)return;
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
   g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+  const epoch=Date.now(),props=[s.personal,...(s.ashRest||[])];
+  let finished=false;
+  for(const q of props)if(isCig(q?.item)&&!q.out&&cigAmbient(q,epoch)>=lifetime){
+   if(q===s.personal&&puffAt!==null){blowSmoke();puffAt=null}
+   finished=commitCig(q,epoch)||finished
+  }
+  if(finished)save();
   const {ax,ay,mx,my}=zone(),t=now-at,working=state==='mouthWork',near=state==='mouth'||working,parked=state==='ash',intro=state==='preview',
    reveal=low||!intro?1:ease((now-entry)/350),mouth=near?1:0,
    ember=lit()?1:0,charred=consumed&&(item?.kind!=='cigarette'||ember||s.personal?.burn>0)?1:0;
@@ -3598,31 +3662,36 @@ const personalView=(()=>{
    g.globalAlpha=1
   }
   g.restore();
+  syncAshSlots();
   const extras=(s.ashRest||[]).slice(0,3);
   let parkedSmoke=false;
   for(let i=0;i<restButtons.length;i++){
    const b=restButtons[i],extra=extras[i];b.hidden=!extra;if(!extra)continue;
-   const body=extra.item,used=cl((extra.burn||0)/lifetime,0,1),len=(body.kind==='cigarette'?84:propMM.paper[+body.king]*Math.min(1.53,sheetSize(body).length))*ashSize*(1-.53*used);
-   const px=ax-16*ashSize+i*11*ashSize,py=ay+(.5+i*8)*ashSize;
-   const angle=dockTiltFor(body)+i*.10;
-   g.save();g.translate(px,py);g.rotate(angle+Math.PI);g.translate(-len,0);
+   const body=extra.item,bodyBurn=isCig(body)?cigAmbient(extra,epoch):(extra.burn||0),used=cl(bodyBurn/lifetime,0,1),len=Math.max(23,(body.kind==='cigarette'?84:propMM.paper[+body.king]*Math.min(body.king?1.56:1.86,sheetSize(body).length))*ashSize*(1-.53*used));
+   const [px,py,angle]=dishPose(extra,ax,ay,ashSize);
    const radius=Math.min(7,ashSize*(body.kind==='cigarette'?3.2:body.note?.fill===2?5.6:4.4));
-   const hot=!extra.out&&Date.now()<(extra.expiresAt||0)&&used<1,charred=hot||used>0||body.kind!=='cigarette';
+   const hot=!extra.out&&(isCig(body)||Date.now()<(extra.expiresAt||0))&&used<1,charred=hot||used>0||body.kind!=='cigarette';
+   g.save();g.translate(px,py);g.rotate(angle+Math.PI);g.translate(-len*(charred?.945:.98),0);
    if(!rollPhoto(g,body,len,radius,charred?Math.max(.01,used):0))rect(0,-radius,len,2*radius,3,paperTone(PAPERS[body.paperId]||PAPERS[0],87,body.reverse));
-   if(charred)oval(len-2,0,2,radius*.63,hot?'#e98941':'#5d534a');g.restore();
+   if(charred){
+    oval(len-2,0,2,radius*.63,hot?'#e98941':'#5d534a');
+    if(isCig(body))paintAshExtension(len,radius,cl((bodyBurn-(extra.ashAt||0))/cigAshLimit,0,1),true);
+   }
+   g.restore();
    if(hot){parkedSmoke=true;tipVapor(g,px-cs(angle)*2,py-sn(angle)*2,Math.max(1.5,radius*.85),low?900:now,i*207)}
    // The selectable handle is toward the clutch, leaving the dish's rim draggable.
-   const reach=Math.max(18,len*.46),rx=px+Math.cos(angle)*reach,ry=py+Math.sin(angle)*reach;
-   Object.assign(b.style,{width:(len-reach)+'px',height:'20px',left:rx+'px',top:(ry-10)+'px',transform:'rotate('+angle+'rad)'})
+   const [rx,ry,w]=restGrip(px,py,angle,len);
+   Object.assign(b.style,{width:w+'px',height:'26px',left:rx+'px',top:ry+'px',transform:'translate(-50%,-50%) rotate('+angle+'rad)',transformOrigin:'center'})
   }
-  if(!item){if(paintSmoke(now))frame=requestAnimationFrame(paint);else if(parkedSmoke&&!low)idlePaint=setTimeout(redraw,90);return}
+  if(!item){if(paintSmoke(now))frame=requestAnimationFrame(paint);else if(parkedSmoke)idlePaint=setTimeout(redraw,low?430:90);return}
+  const [dishX,dishY,dishAngle]=parked?dishPose(s.personal||{item},ax,ay,ashSize):[0,0,0];
   const paper=PAPERS[item.paperId]||PAPERS[0],tip=TIPS[item.tipId]||TIPS[0];
   const progress=consumed?cl((burn(now))/300000,0,1):0;
   const unit=parked?ashSize:baseU*1.18,parts=sheetSize(item),lengthMM=item.kind==='cigarette'?84:propMM.paper[+item.king]*Math.min(parts.length,item.king?1.56:1.86),
    len=Math.max(23,lengthMM*unit*(1-.53*progress)*(near?.68:1)),
-   dockX=ax-27*ashSize,dockY=ay-3*ashSize,
+   dockX=dishX,dockY=dishY,
    // Panning may crop the same prop; it never changes how the prop rests on the dish.
-   rot=parked?PI+dockTiltFor(item):near?-PI/2:-.37,
+   rot=parked?PI+dishAngle:near?-PI/2:-.37,
    dock=len*(charred?.445:.48),
    midX=parked?dockX-Math.cos(rot)*dock:near?mx:state==='free'?finger?.x??freeX*w:w*.5,
    midY=parked?dockY-Math.sin(rot)*dock-(finger?.ashLift||0):near?my:state==='free'?finger?.y??freeY*h:h*.46,
@@ -3636,7 +3705,9 @@ const personalView=(()=>{
   sparkTarget=ember||progress>=1||!mode?null:{x:tx,y:ty,mode,angle:rollAngle,preview:previewHeat,release:stopLightingPull,light:lightProp};
 
   syncLighter();
-  Object.assign(handle.style,{width:Math.max(46,len)+'px',height:(parked?Math.max(24,r*2.1+8):Math.max(42,r*2.1))+'px',left:midX+'px',top:midY+'px',transform:'translate(-50%,-50%) rotate('+rot+'rad)'});
+  const compact=parked&&extras.length>0;
+  const [hx,hy,hw]=compact?restGrip(dockX,dockY,dishAngle,len):[midX,midY,Math.max(46,len)];
+  Object.assign(handle.style,{width:hw+'px',height:(parked?Math.max(26,r*2.1+8):Math.max(42,r*2.1))+'px',left:hx+'px',top:hy+'px',transform:'translate(-50%,-50%) rotate('+rot+'rad)'});
   const tint=n=>paperTone(paper,n,item.reverse);
   function gradient(x,y,a,b,...cols){const z=g.createLinearGradient(x,y,a,b);cols.forEach((v,i)=>z.addColorStop(i/(cols.length-1),v));return z}
   function rect(x,y,a,b,rad,col){g.fillStyle=col;g.beginPath();g.roundRect(x,y,a,b,rad);g.fill()}
@@ -3692,12 +3763,7 @@ const personalView=(()=>{
    if(ember)for(let i=0;i<25;i++)oval(end+R*(seed(i)-.5)*.46,R*(seed(75+i)-.5)*1.7,R*.076,R*.112,i%3?'#f35825':'#ffca69');
    if(ember)glow(end,0,R*(1.6+.15*Math.sin(t*.008)),'#ff643179');
    const ash=ashAmount();
-   if(ash>.03){
-    const length=R*ash*1.08;
-    g.beginPath();g.moveTo(end-.14*R,-.91*R);g.lineTo(end+length*.74,-.82*R);g.lineTo(end+length,.36*R);g.lineTo(end+length*.65,.86*R);g.lineTo(end-.13*R,.95*R);g.closePath();
-    g.fillStyle=gradient(0,-R,0,R,'#5e5a54','#d8d3c9','#969089','#4a4843');g.fill();
-    for(let i=0;i<18;i++)oval(end+seed(i+442)*length*.72,(seed(i+147)-.5)*1.5*R,R*.07,R*.073,i%2?'#e6e0d1':'#817b72')
-   }
+   paintAshExtension(end,R,ash,isCig(item));
   }
   g.restore();
   if(parked){
@@ -3713,7 +3779,7 @@ const personalView=(()=>{
    else if(puffAt!==null)frame=requestAnimationFrame(paint)
   }
   if(!frame&&(smoky||!low&&(intro&&reveal<1||ashPop<1)))frame=requestAnimationFrame(paint);
-  if(!frame&&(ember||parkedSmoke)&&!low)idlePaint=setTimeout(redraw,90)
+  if(!frame&&(ember||parkedSmoke)&&(!low||props.some(q=>isCig(q?.item)&&!q.out)))idlePaint=setTimeout(redraw,low?430:90)
  }
  // 4 small procedural density maps, reused with fixed-budget Canvas composites.
  const smokeArt=[],smokeClouds=[];
@@ -3813,25 +3879,34 @@ const personalView=(()=>{
  let puffAt=null;
  function idleCheck(){
   clearTimeout(expiry);
-  if(!lit()||puffAt!==null)return;
+  if(!lit()||puffAt!==null||isCig(s.personal?.item))return;
   const remaining=(s.personal.expiresAt??Date.now())-Date.now();
   if(remaining>0){expiry=setTimeout(idleCheck,remaining);return}
   s.personal.out=true;delete s.personal.expiresAt;save();redraw()
  }
  function idleStart(){
   if(!lit())return;
+  if(isCig(s.personal?.item)){
+   clearTimeout(expiry);
+   if(migrateCig(s.personal))save();
+   return
+  }
   s.personal.expiresAt=Date.now()+idleLimit;
   save();idleCheck()
  }
- function burn(now=performance.now()){
-  const spent=s.personal?.burn||0;
-  return puffAt===null?spent:Math.min(lifetime,lastAsh()+ashLimit,spent+Math.max(0,now-puffAt))
+ function burn(now=performance.now(),complete=false){
+  const q=s.personal,cig=isCig(q?.item),spent=cig?cigAmbient(q):q?.burn||0;
+  if(puffAt===null)return spent;
+  const held=Math.max(0,now-puffAt);
+  if(cig)return Math.min(lifetime,spent+Math.max(held*cigBurnRate,complete&&held>=85?cigPuffFloor:0));
+  return Math.min(lifetime,lastAsh()+ashLimit,spent+held)
  }
  function lit(){return consumed&&s.personal&&!s.personal.out&&(s.personal.burn||0)<lifetime}
  function settle(){
   if(puffAt===null||!s.personal)return;
-  s.personal.burn=Math.min(lifetime,burn());puffAt=null;
-  if(s.personal.burn>=lifetime)s.personal.out=true;
+  s.personal.burn=Math.min(lifetime,burn(performance.now(),true));puffAt=null;
+  if(isCig(s.personal.item))s.personal.smolderAt=Date.now();
+  if(s.personal.burn>=lifetime){s.personal.out=true;delete s.personal.smolderAt}
   save()
  }
  function update(){
@@ -3841,11 +3916,17 @@ const personalView=(()=>{
  function sync(){
   puffAt=null;
   const q=s.personal;
+  let migrated=false;
+  for(const extra of s.ashRest||[])migrated=migrateCig(extra)||migrated;
+  if(migrated)save();
   if(q&&validStock([q.item])){
    if(!Number.isFinite(q.burn))q.burn=cl(Date.now()-q.at,0,lifetime);
    if(!Number.isFinite(q.ashAt))q.ashAt=q.burn;
    item=q.item;consumed=true;d.hidden=handle.hidden=false;state='ash';at=-5000;finger=null;low=matchMedia('(prefers-reduced-motion: reduce)').matches;
-   if(lit()&&!Number.isFinite(q.expiresAt)){if(Date.now()-q.at>=idleLimit){q.out=true;save()}else idleStart()}
+   if(isCig(q.item)){
+    // Old versions left expiry dates even on an otherwise lit cigarette.
+    if(migrateCig(q))save()
+   }else if(lit()&&!Number.isFinite(q.expiresAt)){if(Date.now()-q.at>=idleLimit){q.out=true;save()}else idleStart()}
    idleCheck();update()
   }else if(item&&!consumed){redraw()}else if(s.ashRest?.length){pickParked(0)}else close()
  }
@@ -3950,7 +4031,7 @@ const personalView=(()=>{
   if(lit()&&Math.abs(dx)<30&&Math.abs(dy)<20){
    if(dx>7)finger.right=true;
    if(dx<-7)finger.left=true;
-   if(finger.right&&finger.left){s.personal.out=true;clearTimeout(expiry);delete s.personal.expiresAt;save();finger.done=true;move('ash');flash('火を消した');return}
+   if(finger.right&&finger.left){commitCig(s.personal);s.personal.out=true;clearTimeout(expiry);delete s.personal.expiresAt;delete s.personal.smolderAt;save();finger.done=true;move('ash');flash('火を消した');return}
    move('ash');return
   }
   finger.before='free'
@@ -3968,6 +4049,7 @@ const personalView=(()=>{
    move(previous.returnState==='mouth'?'mouthWork':previous.returnState);return
   }
   if(finger.ashRaised&&finger.before==='ash'&&Math.abs(e.clientX-finger.sx)<19&&e.clientY-finger.sy>=-38&&e.clientY-finger.sy<10)knockAsh();
+  if(!finger.moved&&state==='ash'&&s.ashRest?.length){finger=null;freeX=.53;freeY=.49;move('free');return}
   const place=dest(e),next=finger.done||finger.before==='ash'&&state==='ash'?'ash':finger.ashTapped?'free':finger.moved?(place==='ash'?'ash':place==='mouth'||place==='mouthWork'?'mouthWork':'free'):state==='mouth'?'mouthWork':state;finger=null;move(next);
  };
  handle.onlostpointercapture=handle.onpointercancel=e=>{if(finger?.id===e.pointerId){const parked=finger.returnState==='mouthWork';finger=null;palmTarget.hidden=true;move(parked?'mouthWork':'ash')}};
@@ -4007,7 +4089,8 @@ const personalView=(()=>{
   return true
  };
  // The tabletop and held-item gestures use the same fictional avatar target.
- window.rwDeskMouthDrop=(x,y)=>{const {mx,my}=zone();return Math.abs(x-mx)<=mouthW+touchPad&&Math.abs(y-my)<=mouthH+touchPad};
+ window.rwDeskMouthZone=()=>{const {mx,my,w}=zone();return {mx,my,rx:cl(w*.17,56,68),ry:35}};
+ window.rwDeskMouthDrop=(x,y,cx=x,cy=y)=>{const {mx,my,rx,ry}=window.rwDeskMouthZone();const inside=(a,b)=>Math.abs(a-mx)<=rx&&Math.abs(b-my)<=ry;return inside(x,y)||inside(cx,cy)};
  window.syncPersonal=sync;
  window.checkPersonal=()=>{if(item&&!consumed&&!s.stock.includes(item)){close();if(s.ashRest?.length)pickParked(0)}};
  setTimeout(sync,0);
@@ -4538,6 +4621,15 @@ function freeDraw(){
  const b=bench(),h=chosen(),d=drag?.free?drag:null;
  const pinch=d?.pick&&d.moved&&d.obj,part=pinch?portion(d):0;
  drawTrash(d);
+ // Show the same drop target only during a cigarette swipe, and use the
+ // projected object centre as well as the finger for edge-grab gestures.
+ if(!arranging&&d?.moved&&d.obj?.k==='cigarette'){
+  const z=window.rwDeskMouthZone?.(),q=project(...dragSpot(d,d.x,d.y));
+  if(z){const {mx,my,rx,ry}=z,ready=window.rwDeskMouthDrop(d.x,d.y,...q);
+   g.save();g.beginPath();g.roundRect(mx-rx,my-ry,rx*2,ry*2,20);g.fillStyle=ready?'#a8e57b30':'#10251e33';g.fill();g.strokeStyle=ready?'#d8ff9a':'#c2dea279';g.lineWidth=ready?2:1;g.stroke();
+   if(showGuide)label('口元',mx,my-ry+14,11,'#e0f5c3');g.restore()
+  }
+ }
  const items=b.items.filter(x=>x!==h&&x!==d?.obj).concat(h&&h!==d?.obj?[h]:[],d?.obj?[d.obj]:[]);
  const pour=millSpill?.tilt?millSpill:null, ms=pour?lastDraw-pour.at:0;
  const pourAngle=pour?-PI*ease(cl(ms/540,0,1)):0;
@@ -5205,7 +5297,7 @@ c.onpointerup=e=>{
   if(!arranging&&a&&!d.turn&&trashHit(x,y,true))return discardFromDesk(d);
   // A deliberate swipe to the existing avatar target transfers the item
   // directly, instead of dropping it at the bottom of the workbench.
-  if(!arranging&&a?.k==='cigarette'&&window.rwDeskMouthDrop?.(x,y))return takeDeskCigarette(a,'mouthWork');
+  if(!arranging&&a?.k==='cigarette'&&window.rwDeskMouthDrop?.(x,y,...project(...dragSpot(d,x,y))))return takeDeskCigarette(a,'mouthWork');
   if(a&&!d.turn){
    if(d.pick&&a.k==='mill'){
     if(surfaceAt(x,y)&&looseHit(x,y)!==a){
