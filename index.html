@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v103forwardmouth"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v104cigfix"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -3409,8 +3409,10 @@ function lighterPose(x,y,k){
 }
 function holdLighter(e){
  const k=heldLighterScale(),cx=e.clientX,cy=e.clientY-20*k;
- lighterPose(cx,cy,k);markLighter(lighterTarget());
- return [cx-5.25*k,cy-28.4*k]
+ lighterPose(cx,cy,k);
+ const point=[cx-5.25*k,cy-28.4*k];
+ if(gameHeat){gameHeat.x=point[0];gameHeat.y=point[1]}
+ markLighter(lighterTarget());return point
 }
 let sparkTarget=null,lighterDrag=null,bigFrame=0,heatFrame=0,gameHeat=null;
 function checkHeat(now){
@@ -3427,9 +3429,9 @@ function checkHeat(now){
    for(let i=from;step*(index-i)>=0;i+=step)h.edge=(h.edge||0)|(1<<((i%12+12)%12));
    h.lastSector=index
   }
-  const spots=(h.edge||0).toString(2).replace(/0/g,'').length;
-  q.preview(q.mode==='mouth'?cl(h.ms/460,0,1):spots/12,h.edge||0);
-  if(!h.done&&(q.mode==='mouth'?h.ms>=460:h.ms>=320&&spots>=12)){
+  const spots=(h.edge||0).toString(2).replace(/0/g,'').length,stationary=q.mode!=='hand';
+  q.preview(stationary?cl(h.ms/460,0,1):spots/12,stationary?0:h.edge||0);
+  if(!h.done&&(stationary?h.ms>=460:h.ms>=320&&spots>=12)){
    h.done=true;h.release=q.release;q.light();markLighter(null)
   }
  }else if(!h.done){
@@ -3450,7 +3452,11 @@ function playBigLighter(){
 }
 function lighterTarget(){
  if(needsTrim()&&held()){
-  const [x,y]=grip();return {x:cl(x+22*u,20,W-20),y:y-14*u,trim:true}
+  const [x,y]=grip(),trim={x:cl(x+22*u,20,W-20),y:y-14*u,trim:true};
+  // A separate handheld prop and a paper-trim target can coexist.
+  // Route the game input to the nearest visible target, without stealing either action.
+  if(sparkTarget&&gameHeat&&Math.hypot(gameHeat.x-sparkTarget.x,gameHeat.y-sparkTarget.y)<Math.hypot(gameHeat.x-trim.x,gameHeat.y-trim.y))return sparkTarget;
+  return trim
  }
  return sparkTarget
 }
@@ -3619,7 +3625,7 @@ const personalView=(()=>{
   if(d.dataset.state!==state)handle.setAttribute('aria-label',working?'口元の1本を移動':'手元の1本を移動');
   d.dataset.state=state;d.dataset.lit=String(!!ember);
   tipOffset=[tx-midX,ty-midY];
-    const mode=near?'mouth':!parked&&finger?'hand':null;
+    const mode=near?'mouth':!parked&&finger?(item.kind==='cigarette'?'handCig':'hand'):null;
   sparkTarget=ember||progress>=1||!mode?null:{x:tx,y:ty,mode,angle:rollAngle,preview:previewHeat,release:stopLightingPull,light:lightProp};
 
   syncLighter();
@@ -3839,7 +3845,7 @@ const personalView=(()=>{
   if(!item||lit()||state!=='mouth'&&state!=='mouthWork'&&(!finger||state==='ash'))return;
   if(consumed){
    if(!s.personal||(s.personal.burn||0)>=lifetime)return;
-   s.personal.out=false;at=performance.now();idleStart();if((state==='mouth'||state==='mouthWork')&&lighterDrag!==null){puffAt=performance.now();clearTimeout(expiry)}redraw();return
+   s.personal.out=false;at=performance.now();idleStart();if((state==='mouth'||state==='mouthWork')&&lighterDrag!==null){puffAt=performance.now();clearTimeout(expiry)}if(item.kind==='cigarette')flash('点火');redraw();return
   }
   const boosted=!!canBoost();
   if(!window.useStoredItem(item,boosted)){flash('保存できません。保管庫に残しました');return}
@@ -3850,7 +3856,7 @@ const personalView=(()=>{
   if((state==='mouth'||state==='mouthWork')&&next!=='mouth'){blowSmoke();settle();idleStart()}
   if(state!=='mouth'&&next==='mouth'){
    idleCheck();
-   if(lit()&&!ashFull()){puffAt=performance.now();clearTimeout(expiry)}
+   if(lit()&&!ashFull()){if(puffAt===null)puffAt=performance.now();clearTimeout(expiry)}
    else if(lit()){if(!finger?.ashHint){if(finger)finger.ashHint=true;flash('灰皿に置いて上下にトントン')}next='free'}
   }
   state=next;if(consumed)update();redraw()
@@ -3863,6 +3869,9 @@ const personalView=(()=>{
   lastDirect=performance.now();handle.setPointerCapture(e.pointerId);e.preventDefault();
   finger={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,before:state,returnState:state,freeX,freeY};
   if(state==='preview')move('free');
+  // A prop already parked at the mouth remains draggable; a stationary
+  // press now enters the active game state, just like bringing it there.
+  else if(state==='mouthWork'&&lit()&&!ashFull())move('mouth');
   redraw()
  };
  function dest(e){
@@ -3951,7 +3960,7 @@ const personalView=(()=>{
    move(previous.returnState==='mouth'?'mouthWork':previous.returnState);return
   }
   if(finger.ashRaised&&finger.before==='ash'&&Math.abs(e.clientX-finger.sx)<19&&e.clientY-finger.sy>=-38&&e.clientY-finger.sy<10)knockAsh();
-  const place=dest(e),next=finger.done||finger.before==='ash'&&state==='ash'?'ash':finger.ashTapped?'free':finger.moved?(place==='ash'?'ash':place==='mouth'||place==='mouthWork'?'mouthWork':'free'):state;finger=null;move(next);
+  const place=dest(e),next=finger.done||finger.before==='ash'&&state==='ash'?'ash':finger.ashTapped?'free':finger.moved?(place==='ash'?'ash':place==='mouth'||place==='mouthWork'?'mouthWork':'free'):state==='mouth'?'mouthWork':state;finger=null;move(next);
  };
  handle.onlostpointercapture=handle.onpointercancel=e=>{if(finger?.id===e.pointerId){const parked=finger.returnState==='mouthWork';finger=null;palmTarget.hidden=true;move(parked?'mouthWork':'ash')}};
  handle.onclick=e=>{if(e.detail===0&&performance.now()-lastDirect>450&&!finger&&item){if(state==='ash')move('free');else move('ash')}};
