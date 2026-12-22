@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v102ioshud"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v103forwardmouth"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -93,7 +93,6 @@ body{--os-top-inset:env(safe-area-inset-top,0px);--hud-inset:max(8px,var(--os-to
 #deskZoom button:disabled{opacity:1;color:#97a19a;background:#23302c;border-color:#66766c}
 #personalView #putBack{top:var(--hud-row-two);right:max(8px,env(safe-area-inset-right));min-height:44px;background:#263831}
 #toast,#err{z-index:7;top:var(--hud-clear);margin-top:0}
-body:has(#personalView[data-state=mouthWork]) #toast{top:calc(var(--hud-clear) + 46px)}
 #err:not(:empty){top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 68px);left:3%;width:94%;border-radius:10px;padding:5px 9px}
 #kiefOpen{margin:0 0 0 auto;min-width:max-content;min-height:44px;padding:8px 10px;font-size:12px;background:#263b32}
 #kiefDialog{width:min(92vw,440px);padding:16px;box-sizing:border-box}
@@ -822,9 +821,9 @@ function paperTone(paper,value,reverse=false){return 'hsl('+paper.hue+','+paper.
 const rollAtlas=new Image(),rollColors=new Map();
 rollAtlas.onload=()=>{draw();window.syncPersonal?.()};
 rollAtlas.src='joint-shapes.webp';
-function rollPhoto(ctx,item,L,R,burn=0){
+function rollPhoto(ctx,item,L,R,burn=0,projection=1){
  if(item.kind==='cigarette'&&CIG_PACKS[item.cigId]){
-  const p=CIG_PACKS[item.cigId],r=Math.max(.8,Math.min(R,L*.065)),filter=Math.min(L*.6,L*.31/Math.max(.47,1-.53*burn));
+  const p=CIG_PACKS[item.cigId],r=Math.max(.8,Math.min(R,L/projection*.065)),filter=Math.min(L*.6,L*.31/Math.max(.47,1-.53*burn));
   ctx.save();
   const body=ctx.createLinearGradient(0,-r,0,r);['#94978f','#e4e5dc','#fffef3','#e5e4da','#aba99d'].forEach((col,i)=>body.addColorStop(i/4,col));
   ctx.fillStyle=body;ctx.fillRect(0,-r,L,2*r);
@@ -861,7 +860,7 @@ function rollPhoto(ctx,item,L,R,burn=0){
   rollColors.set(key,sprite)
  }
  const keep=burn>0?cl(.925-burn*.46,.45,.925):1;
- const tall=Math.min(R*[.82,1.12,1,1.26][type],L*[.072,.146,.144,.098][type]/(2*keep));
+ const tall=Math.min(R*[.82,1.12,1,1.26][type],L/projection*[.072,.146,.144,.098][type]/(2*keep));
  if(Number.isFinite(q.bias)){
   // Prewarp the cached photo once; use a constant crop when the tip shortens.
   const b=Math.round(cl(q.bias,-1,1)*12)/12,k=[key,b,tip.id].join(':');
@@ -3552,7 +3551,7 @@ const personalView=(()=>{
  function zone(){
   const w=cv.clientWidth,h=cv.clientHeight,foot=document.querySelector('#room footer')?.getBoundingClientRect().top||h-92;
   const [ax,ay]=anchor();
-  return {w,h,ax,ay,mx:w*.5,my:Math.min(h*.77,foot-28),rx:w-66,ry:$('deskZoom').getBoundingClientRect().bottom+24}
+  return {w,h,ax,ay,mx:w*.5,my:Math.min(h*.77,foot-28)}
  }
  const mouthW=41,mouthH=15,touchPad=11;
  const ease=t=>{t=cl(t,0,1);return t*t*(3-2*t)};
@@ -3563,7 +3562,7 @@ const personalView=(()=>{
   if(!w||!h)return;
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
   g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
-  const {ax,ay,mx,my,rx,ry}=zone(),t=now-at,working=state==='mouthWork',near=state==='mouth'||working,parked=state==='ash',intro=state==='preview',
+  const {ax,ay,mx,my}=zone(),t=now-at,working=state==='mouthWork',near=state==='mouth'||working,parked=state==='ash',intro=state==='preview',
    reveal=low||!intro?1:ease((now-entry)/350),mouth=near?1:0,
    ember=lit()?1:0,charred=consumed&&(item?.kind!=='cigarette'||ember||s.personal?.burn>0)?1:0;
   paintedX=ax;paintedY=ay;paintedScale=ashScale();
@@ -3607,13 +3606,13 @@ const personalView=(()=>{
   const paper=PAPERS[item.paperId]||PAPERS[0],tip=TIPS[item.tipId]||TIPS[0];
   const progress=consumed?cl((burn(now))/300000,0,1):0;
   const unit=parked?ashSize:baseU*1.18,parts=sheetSize(item),lengthMM=item.kind==='cigarette'?84:propMM.paper[+item.king]*Math.min(parts.length,item.king?1.56:1.86),
-   len=Math.max(23,Math.min(working?118:Infinity,lengthMM*unit*(1-.53*progress))),
+   len=Math.max(23,lengthMM*unit*(1-.53*progress)*(near?.68:1)),
    dockX=ax-27*ashSize,dockY=ay-3*ashSize,
    // Panning may crop the same prop; it never changes how the prop rests on the dish.
-   rot=parked?PI+dockTiltFor(item):near?-PI:-.37,
+   rot=parked?PI+dockTiltFor(item):near?-PI/2:-.37,
    dock=len*(charred?.445:.48),
-   midX=parked?dockX-Math.cos(rot)*dock:working?rx:near?mx:state==='free'?finger?.x??freeX*w:w*.5,
-   midY=parked?dockY-Math.sin(rot)*dock-(finger?.ashLift||0):working?ry:near?my:state==='free'?finger?.y??freeY*h:h*.46,
+   midX=parked?dockX-Math.cos(rot)*dock:near?mx:state==='free'?finger?.x??freeX*w:w*.5,
+   midY=parked?dockY-Math.sin(rot)*dock-(finger?.ashLift||0):near?my:state==='free'?finger?.y??freeY*h:h*.46,
    cx=midX-Math.cos(rot)*len*.5,cy=midY-Math.sin(rot)*len*.5,
    r=item.kind==='cigarette'?Math.min(8,unit*3.6):Math.min(21,unit*(item.note?.fill===2?15:item.note?.fill===0?8:11)*.55*Math.min(2.8,1+.23*((item.paperCount||1)-1)+.20*(item.paperWide||0)+.19*((item.tipCount||1)-1))),
    R=item.kind==='cigarette'?r:r*rollProfile(item.tipId,1,item.note?.bias)/rollProfile(item.tipId,0,item.note?.bias),end=item.kind==='cigarette'?len:len*(.91+.035*charred),tx=cx+Math.cos(rot)*(charred?end:len*.98),ty=cy+Math.sin(rot)*(charred?end:len*.98);
@@ -3631,14 +3630,13 @@ const personalView=(()=>{
   function oval(x,y,a,b,col){g.fillStyle=col;g.beginPath();g.ellipse(x,y,a,b,0,0,TAU);g.fill()}
   function glow(x,y,r,col){let z=g.createRadialGradient(x,y,0,x,y,r);z.addColorStop(0,col);z.addColorStop(1,'#ffb34600');oval(x,y,r,r,z)}
   function stroke(col,b,...pts){g.lineWidth=b;g.strokeStyle=col;g.beginPath();g.moveTo(...pts[0]);for(const pt of pts.slice(1))g.lineTo(...pt);g.stroke()}
-  if(finger||intro||near&&!working){
+  if(finger||intro){
    g.fillStyle='#10281dce';g.font='bold 12px system-ui';g.textAlign='center';
    rect(ax-23,ay+22*ashSize,46,19,8,'#0b1b19d4');g.fillStyle='#e6efcf';g.fillText('灰皿',ax,ay+22*ashSize+14);
-   rect(mx-mouthW,my-mouthH,2*mouthW,2*mouthH,14,'#13241fe6');g.fillStyle='#cbf59b';g.fillText(!ember&&near?'口元・点火':'口元',mx,my+4)
+   if(!near){rect(mx-mouthW,my-mouthH,2*mouthW,2*mouthH,14,'#13241fe6');g.fillStyle='#cbf59b';g.fillText('口元',mx,my+4)}
   }
-  if(working)rect(rx-60,ry-18,120,36,15,'#13241fe6');
   g.save();g.translate(cx,cy);g.rotate(rot);g.globalAlpha=.3+.7*reveal;
-  const photographed=rollPhoto(g,item,charred?end:len,R,charred?Math.max(.01,progress):0);
+  const photographed=rollPhoto(g,item,charred?end:len,R,charred?Math.max(.01,progress):0,near?.68:1);
   if(finger&&lighterDrag!==null&&state==='free'){
    // Grain bands and a rim highlight rotate axially instead of merely turning the whole sprite.
    const band=Math.sin(rollAngle)*R*.62;
@@ -3732,9 +3730,9 @@ const personalView=(()=>{
   if(puffAt===null)return;
   const now=performance.now(),length=Math.max(0,now-puffAt);
   if(length<85)return;
-  const {mx,my,rx,ry}=zone();
+  const {mx,my}=zone();
   const gain=.68+.37*fade(length/1850);
-  smokeClouds.push({at:now,x:state==='mouthWork'?rx:mx,y:state==='mouthWork'?ry:my,gain,seed:++smokeSerial*79,duration:low?.5:3.2});
+  smokeClouds.push({at:now,x:mx,y:my,gain,seed:++smokeSerial*79,duration:low?.5:3.2});
   addRoomHaze(now,gain);
  }
  function paintSmoke(now){
@@ -3868,10 +3866,9 @@ const personalView=(()=>{
   redraw()
  };
  function dest(e){
-  const {ax,ay,mx,my,rx:wx,ry:wy}=zone();
+  const {ax,ay,mx,my}=zone();
   const [rx,ry]=ashR();
   if(((e.clientX-ax)/(rx+5))**2+((e.clientY-ay)/(ry+8))**2<=1)return 'ash';
-  if((state==='mouthWork'||finger?.returnState==='mouthWork')&&Math.abs(e.clientX-wx)<=64&&Math.abs(e.clientY-wy)<=24)return 'mouthWork';
   if(Math.abs(e.clientX-mx)<=mouthW+touchPad&&Math.abs(e.clientY-my)<=mouthH+touchPad)return 'mouth';
   return 'free'
  }
@@ -3958,7 +3955,7 @@ const personalView=(()=>{
  };
  handle.onlostpointercapture=handle.onpointercancel=e=>{if(finger?.id===e.pointerId){const parked=finger.returnState==='mouthWork';finger=null;palmTarget.hidden=true;move(parked?'mouthWork':'ash')}};
  handle.onclick=e=>{if(e.detail===0&&performance.now()-lastDirect>450&&!finger&&item){if(state==='ash')move('free');else move('ash')}};
- back.onclick=()=>{if(!consumed){close();if(s.ashRest?.length)pickParked(0);showStock();$('stockDialog').showModal()}else finish()};
+ settingsTap(back,()=>{if(!consumed){close();if(s.ashRest?.length)pickParked(0);showStock();$('stockDialog').showModal()}else finish()});
  window.addEventListener('resize',redraw);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){settle();if(state==='mouth')move('free');else if(state==='mouthWork')idleStart()}else if(consumed){idleCheck();update()}else redraw()});
  window.takePalmPass=(t,park=false)=>{
