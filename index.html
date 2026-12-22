@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v97buds"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v98desk"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -102,7 +102,7 @@ body{--hud-inset:max(8px,env(safe-area-inset-top));--hud-row-two:calc(var(--hud-
 <h2><span id="stockTitle">保管庫</span><button id="stockClose" autofocus>閉じる</button></h2>
 <p id="stockStatus" role="status"></p><div id="stockList"></div>
 <button id="sellStock">まとめて納品</button></dialog>
-<dialog id="settings"><div class="settingsTop"><h2>セーブ・ホーム画面</h2><button id="close" type="button" autofocus>机に戻る</button></div><div id="settingsBody"><section id="deskSettings" aria-label="机の操作"><button id="phase" aria-haspopup="dialog"></button><button id="flipPaper" hidden></button><button id="commit" hidden></button><button id="bookLidControl" hidden>ケースを閉じる</button><button id="fine" hidden aria-pressed="false">微調整</button><button id="center" hidden aria-label="視点と道具を元の位置に戻す">整頓</button><button id="arrange" aria-pressed="false">配置</button></section><button id="nursery">部屋移動 ・ 栽培／トリミング／乾燥</button><button id="dabDoor">ダブ工房</button><p>机の余白をスワイプで見回す。物をタップで持ち、トレーか机の空き場所をタップして置く。直接ドラッグでも移動。作業は選択中の物をなぞる。「配置」では作業中でも移動でき、「微調整」で動きが1/10になります。「整頓」なら進み具合を保ったまま元の配置に戻る。</p>
+<dialog id="settings"><div class="settingsTop"><h2>セーブ・ホーム画面</h2><button id="close" type="button" autofocus>机に戻る</button></div><div id="settingsBody"><section id="deskSettings" aria-label="机の操作"><button id="phase" aria-haspopup="dialog"></button><button id="flipPaper" hidden></button><button id="commit" hidden></button><button id="bookLidControl" hidden>ケースを閉じる</button><button id="fine" hidden aria-pressed="false">微調整</button><button id="center" hidden aria-label="視点と道具を元の位置に戻す">整頓</button><button id="arrange" aria-pressed="false">配置</button></section><button id="nursery">部屋移動 ・ 栽培／トリミング／乾燥</button><button id="dabDoor">ダブ工房</button><p>机の余白をスワイプで見回す。ペーパーとクラッチ、各ケースの移動はドラッグだけ。ほかの道具は選んで空き場所をタップしても置けます。作業は選択中の物をなぞる。「配置」では作業中でも移動でき、「微調整」で動きが1/10になります。「整頓」なら進み具合を保ったまま元の配置に戻る。</p>
 <p>ヒントをオフにしても作業はそのまま。クラッチは最初から準備できます。選択して横スワイプで折り目を足せます。</p><p>iPhone：Safariの共有 → ホーム画面に追加 →「ウェブアプリとして開く」をオンにして追加。</p>
 <p>自動セーブはこの端末内のみ。Safariとホーム画面で続きが出ない時は、元の画面で書き出してから読み込んでね。</p><p id="status"></p><button id="backup">セーブを書き出す</button><button id="restore">セーブを読み込む</button><input hidden id="file" type="file" accept="application/json,.json"><button id="rwSound"></button><button id="rwBuzz" hidden></button><button id="guide" aria-pressed="true">ヒント：ON</button><button id="appUpdate">最新版に更新</button><p id="updateStatus" role="status" hidden></p></div></dialog>
 <dialog id="materialsTray" aria-labelledby="trayTitle">
@@ -1592,8 +1592,8 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  }else if(k==='bud'){g.save();g.translate(x,y);g.scale(m,m);bud(0,0,propMM.bud*.365-2*s.p);g.restore()}
  else if(k==='tip'){
   // Accordion and curl share an axis. The cut edge stays legible when selected.
-  const tip=TIPS[s.tipId],bend=drag?.tipBend?.locked&&(isHeld||drag?.obj?.craft===f())?drag.tipBend:null,
-   folds=cl(f().folds+(bend?.crease||0),0,tipFoldMax),roll=f().tip||st>=6?1:bend?.curl||0,side=bend?.side||f().tipSide||1;
+  const tip=TIPS[s.tipId],bend=isBending(drag)&&(isHeld||drag?.obj?.craft===f())?drag.tipBend:null,
+   folds=cl(f().folds+(bend?.crease||0)+(bend?.proposed||0),0,tipFoldMax),roll=f().tip||st>=6?1:bend?.curl||0,side=bend?.side||f().tipSide||1;
   // Creases occupy the leading edge. The rest stays flat until the curl travels across it.
   const scale=isHeld?1.12:1;
   const tipBasis=basis(x,y,m*scale,at?1.42:1.43,at?0:-.11,tilt,at);
@@ -1881,6 +1881,9 @@ function createSpecimen3D(canvas){
  void main(){
   vec3 N=normalize(n),L=normalize(vec3(-.57,.72,.66));
   float light=max(.0,dot(N,L)),rim=pow(max(0.,1.-abs(N.z)),2.8);
+  if(kind>5.5){
+   gl_FragColor=vec4(clamp(col*(.84+.28*light)+rim*vec3(.05,.032,.015),0.,1.),1.);return;
+  }
   if(kind>3.5){
    vec3 H=normalize(L+vec3(.0,.0,1.));
    float gloss=pow(max(0.,dot(N,H)),kind>4.5?28.:16.);
@@ -1900,6 +1903,18 @@ function createSpecimen3D(canvas){
     vec3 rust=uReferenceDetail>1.5?mix(vec3(.74,.47,.25),col*1.3,.27):vec3(.71,.42,.21);
     inferred=mix(inferred,rust,fibers*.77);
     sampleRGB=mix(inferred,sampleRGB,projected.a*.93);
+   }
+   float rear=smoothstep(.055,.39,-p.z)*smoothstep(-.12,.69,-normalize(objectN).z);
+   if(rear>.002){
+    float fold=grain(p*25.+vec3(12.,31.,8.)),speck=grain(p*115.+11.);
+    vec3 base=sampleRGB*mix(.78,1.12,smoothstep(.21,.79,fold));
+    vec3 ivory=mix(base*1.5,vec3(.82,.80,.71),.48);
+    base=mix(base,ivory,smoothstep(.60,.82,fold*.56+speck*.44)*.34);
+    float t=abs(sin(p.y*113.+p.x*71.+p.z*37.+7.3*grain(p*16.)));
+    float marks=pow(t,27.)*smoothstep(.55,.77,grain(p*37.+33.));
+    vec3 copper=mix(vec3(.82,.46,.21),base*1.24,.20);
+    base=mix(base,copper,marks*.82);
+    sampleRGB=mix(sampleRGB,base,rear*.88);
    }
    gl_FragColor=vec4(clamp(sampleRGB*(.78+.29*light+.027*rim),0.,1.),1.);return;
   }
@@ -2109,6 +2124,72 @@ function createSpecimen3D(canvas){
  }
  // Sample actual mesh faces by area; these glands rotate with the surface
  // and the specimen depth buffer hides the ones on the far side.
+ function rearFiberMesh(ref,id,palette){
+  const src=ref.vertices,idx=ref.indices,f=[],w=[],verts=[],elements=[];
+  let total=0,state=(id+29)*83557;
+  const rnd=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
+  const pos=(i,s=0)=>[src[i+s],src[i+s+1],src[i+s+2]];
+  const add=(a,b,t)=>a.map((x,k)=>x+b[k]*t);
+  function lerp(a,b,t){return a.map((x,k)=>mix(x,b[k],t))}
+  for(let i=0;i<idx.length;i+=3){
+   const ids=[idx[i]*10,idx[i+1]*10,idx[i+2]*10],pts=ids.map(i=>pos(i));
+   const mid=pts.map((_,k)=>(pts[0][k]+pts[1][k]+pts[2][k])/3);
+   if(mid[2]>.025||mid[1]<-.88||mid[1]>.985)continue;
+   const cr=cross(minus(pts[1],pts[0]),minus(pts[2],pts[0])),area=Math.hypot(...cr);
+   if(area<.000002)continue;
+   const n=cr.map(x=>x/area);
+   if(n[2]>.16||dot(n,norm([mid[0],0,mid[2]]))<.04)continue;
+   const clr=ids.map(i=>pos(i,6));
+   if(clr.every(([r,g,b])=>r>g*1.31&&g>b*1.23))continue;
+   const zones=.53+.47*(.5+.5*sn(mid[1]*23+mid[0]*12+id));
+   total+=area*zones*(.28+.72*cl(-mid[2]/.33,0,1));
+   f.push({pts,n,ids});w.push(total);
+  }
+  if(!total)return null;
+  const roots=[],brown=lerp([.81,.43,.176],rgb(palette[4]),.19);
+  const golden=lerp([.99,.68,.35],rgb(palette[4]),.12);
+  function strand(o,N,U,B,length,phase,tone){
+   const K=3,steps=7,start=verts.length/10;
+   // Arch outward first, then curl back toward the same lobe.
+   const axis=lerp(brown,golden,tone),rad0=.0037+rnd()*.0018;
+   const lean=(rnd()-.5)*.56,arc=1.76+rnd()*1.27;
+   for(let i=0;i<=steps;i++){
+    const u=i/steps, bend=u*arc, jump=length*(.60*sn(bend*.85)+.22*u);
+    let C=add(add(add(o,N,jump-.004),U,length*(.74*u+.20*sn(bend))),B,length*(lean*u+.26*phase*(1-cs(bend))));
+    const d=norm(add(add(N,U,.60+u),B,.52*phase*u)),r=rad0*(1-.87*u),V=norm(cross(d,B)),W=cross(d,V);
+    for(let j=0;j<K;j++){
+     const a=j*TAU/K,n=add(V.map(x=>x*cs(a)),W,sn(a)),c=axis.map(x=>x*(.80+.29*Math.sin(u*PI)));
+     verts.push(...add(C,n,r),...n,...c,6)
+    }
+    if(i)for(let j=0;j<K;j++){
+     const a=start+(i-1)*K+j,b=start+(i-1)*K+(j+1)%K;
+     elements.push(a,b,a+K,b,b+K,a+K)
+    }
+   }
+  }
+  for(let attempt=0;attempt<530&&roots.length<63;attempt++){
+   const t=rnd()*total;let l=0,h=w.length-1;
+   while(l<h){const m=(l+h)>>1;if(w[m]<t)l=m+1;else h=m}
+   const {pts,n,ids}=f[l],a=Math.sqrt(rnd()),b=rnd();
+   const blend=(p,q,r)=>p.map((x,k)=>x*(1-a)+q[k]*a*(1-b)+r[k]*a*b);
+   const P=blend(...pts);
+   if(roots.some(q=>Math.hypot(...minus(P,q))<.042))continue;
+   const N=norm(lerp(n,norm(blend(...ids.map(i=>pos(i,3)))),.43));
+   if(N[2]>.22)continue;
+   roots.push(P);
+   const up=[0,1,0],U=norm(Math.abs(N[1])>.93?cross([1,0,0],N):minus(up,N.map(x=>x*N[1]))),B=cross(N,U);
+   const count=rnd()>.42?2:1,base=.030+rnd()*.068,tone=.17+rnd()*.73;
+   for(let j=0;j<count;j++){
+    const phi=(rnd()-.5)*1.8+j*.58,side=add(U.map(x=>x*cs(phi)),B,sn(phi));
+    strand(add(P,B,j*.0027),N,side,cross(N,side),base*(.67+rnd()*.57),j?-.9:1,tone)
+   }
+  }
+  if(!elements.length)return null;
+  const data=gl.createBuffer(),index=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,data);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,index);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(elements),gl.STATIC_DRAW);
+  return {data,index,count:elements.length}
+ }
  function glandMesh(ref,id){
   const v=ref.vertices,idx=ref.indices,faces=[],weights=[],verts=[],elements=[];
   let state=(id+41)*92779,total=0;
@@ -2186,7 +2267,7 @@ function createSpecimen3D(canvas){
     drop.bufs.forEach(b=>gl.deleteBuffer(b));
     if(drop.element)gl.deleteBuffer(drop.element);
     if(drop.surface)gl.deleteTexture(drop.surface);
-    if(drop.glands){gl.deleteBuffer(drop.glands.data);gl.deleteBuffer(drop.glands.index)}
+    for(const m of [drop.glands,drop.fibers])if(m){gl.deleteBuffer(m.data);gl.deleteBuffer(m.index)}
     meshCache.delete(oldest);
    }
    if(ref){
@@ -2195,7 +2276,7 @@ function createSpecimen3D(canvas){
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,e);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ref.indices,gl.STATIC_DRAW);
     let tex=null;
     if(ref.surface&&ref.frame)try{tex=bindSurface(ref.surface)}catch{}
-    meshCache.set(key,{bufs:[next],sizes:[ref.indices.length,0],element:e,surface:tex,photoFrame:ref.frame,inferredDetail:ref.inferredDetail,ref,id});
+    meshCache.set(key,{bufs:[next],sizes:[ref.indices.length,0],element:e,surface:tex,photoFrame:ref.frame,inferredDetail:ref.inferredDetail,ref,id,palette:profile.colors});
    }else{
    const m=mesh(profile,id,side,tier),next=[gl.createBuffer(),gl.createBuffer()];
    m.forEach((v,i)=>{gl.bindBuffer(gl.ARRAY_BUFFER,next[i]);gl.bufferData(gl.ARRAY_BUFFER,v,gl.STATIC_DRAW)});
@@ -2207,7 +2288,7 @@ function createSpecimen3D(canvas){
   canvas.dataset.mesh='ready';canvas.dataset.meshSource=ref?'reconstruction':'procedural';canvas.dataset.meshSurface=surface?'photo':'vertex';canvas.dataset.triangles=String(sizes[0]/3)
  }
  function draw(a,p,z,parts,glandsInLoupe=false){
-  let glandTriangles=0;
+  let glandTriangles=0,fiberTriangles=0;
   const size=Math.min(1050,Math.max(380,Math.round((canvas.clientWidth||380)*Math.min(devicePixelRatio||1,2.5))));
   if(canvas.width!==size||canvas.height!==size)canvas.width=canvas.height=size;
   gl.viewport(0,0,size,size);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -2220,6 +2301,8 @@ function createSpecimen3D(canvas){
    gl.uniform1f(referenceDetail,Number(inferredDetail)||0);gl.uniform1f(hasSurface,surface?1:0);if(surface)gl.uniform4f(photoParam,...photoFrame);
    gl.uniform4f(view,cs(twist),sn(twist),cs(tilt),sn(tilt));gl.uniform2f(lens,.71*scale,size/570*scale*1.45);gl.uniform2f(place,t.x,t.y);
    const sample=meshCache.get(active);
+   const rearVisible=cs(twist)<.865||Math.abs(tilt)>.55;
+   if(rearVisible&&sample?.ref&&sample.fibers===undefined)sample.fibers=rearFiberMesh(sample.ref,sample.id,sample.palette);
    if(glandsInLoupe&&scale>=1.57&&sample?.ref&&sample.glands===undefined)sample.glands=glandMesh(sample.ref,sample.id);
    for(let j=0;j<bufs.length;j++){
    gl.bindBuffer(gl.ARRAY_BUFFER,bufs[j]);
@@ -2227,6 +2310,13 @@ function createSpecimen3D(canvas){
    if(j){gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}
    if(element){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,element);gl.drawElements(gl.TRIANGLES,sizes[j],gl.UNSIGNED_SHORT,0)}
    else gl.drawArrays(j?gl.POINTS:gl.TRIANGLES,0,sizes[j])
+   }
+   if(rearVisible&&sample?.fibers){
+    const m=sample.fibers;
+    gl.bindBuffer(gl.ARRAY_BUFFER,m.data);
+    attr.forEach((k,i)=>gl.vertexAttribPointer(k,i===3?1:3,gl.FLOAT,false,40,i*12));
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.index);
+    gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_SHORT,0);fiberTriangles+=m.count/3;
    }
    if(glandsInLoupe&&scale>=1.57&&sample?.glands){
     const m=sample.glands;
@@ -2236,6 +2326,7 @@ function createSpecimen3D(canvas){
     gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_SHORT,0);glandTriangles+=m.count/3;
    }
   }
+  canvas.dataset.rearFiberTriangles=String(fiberTriangles);
   if(glandsInLoupe)canvas.dataset.trichomeTriangles=String(glandTriangles);
   gl.depthMask(true)
  }
@@ -2422,7 +2513,7 @@ function render(now){
  if(arranging)return;
  let [x,y]=grip(),z=s.held==='paper'&&s.bench?.direct?deskScale(s.pos.paper[1]):1.23*u,tilt=0,move=drag?.action&&held()?drag:null;
  let du=move?cl((move.x-move.sx)/u,-88,88):0,dv=move?cl((move.y-move.sy)/u,-65,65):0;
- if(s.step!==14&&!move?.tipBend?.locked){x+=du*u*.14;y+=dv*u*.18-shake*u;}
+ if(s.step!==14&&!isBending(move)){x+=du*u*.14;y+=dv*u*.18-shake*u;}
  if(drag?.scoop&&drag.moved){
   const q=scoopPose(drag);
   tool('book',q.x,q.y,u*q.scale,0,null,q);
@@ -2593,7 +2684,7 @@ function ui(){
  const label=commitLabel();$('commit').hidden=!label||!!s.bench?.focus;$('commit').textContent=label;
  $('guide').textContent=showGuide?'ヒント：ON':'ヒント：OFF';$('guide').setAttribute('aria-pressed',String(showGuide));
  const status=needsTrim()&&held()?(showGuide?'':'余り紙を横に払う'):tipWork()?('折り目 '+f().folds):held()?({3:'粒：'+(grain()<.28?'粗め':grain()<.62?'中粒':'細かめ'),8:'量 '+Math.round(f().fill*100)+'%',11:f().slip>.2?'ゆるい':f().roll>1.55?'張りすぎ':f().bias!==undefined&&Math.abs(f().bias)>.15?shapeLabel(f().bias):TIPS[s.tipId].flare>1?'ラッパ型':'均一',14:'トントン '+f().taps})[s.step]||'':'';
- const help=s.held&&!held()&&!tipWork()?'空き場所をタップして置く':recipeHint()||(held()?active()?.[2]:active()?.[1]);
+ const help=s.held&&!held()&&!tipWork()?(swipeOnly(s.held)?'ドラッグして指を離すと置ける':'空き場所をタップして置く'):recipeHint()||(held()?active()?.[2]:active()?.[1]);
  const failure=held()&&s.step===11?rollRepair(f().tearWhy):'';
  $('hint').textContent=s.step===count?'納品完了':failure?'紙が破れた：'+failure:showGuide?[help,status].filter(Boolean).join(' / '):status;
  
@@ -2643,19 +2734,23 @@ function flatCard(pos,heldPos=null){
  return {x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,angle:Math.atan2(b[1]-a[1],b[0]-a[0]),w:len(b[0]-a[0],b[1]-a[1])/(2*u)}
 }
 const fadeTip=(v,a,b)=>ease(cl((v-a)/(b-a),0,1));
+function swipeOnly(k){return k==='paper'||k==='tip'||k==='book'||k==='supply'}
 function beginTipBend(d,q,card,selected){
  const ca=cs(q.angle),sa=sn(q.angle),px=d.sx-q.x,py=d.sy-q.y,w=q.w*u;
  if(Math.abs(px*ca+py*sa)>w+10||Math.abs(py*ca-px*sa)>Math.max(12,u*11))return;
- d.tipBend={ca,sa,w,selected,old:card.folds,side:card.tipSide||0,locked:false,bad:false,crease:0,curl:0,last:0,pivot:0,extreme:0,dir:0,round:false}
+ d.tipBend={ca,sa,w,selected,old:card.folds,side:card.tipSide||0,locked:false,bad:false,crease:0,proposed:0,curl:0,pivot:0,extreme:0,dir:0,round:false}
 }
-// Reversals in a short stroke add one crease. A long uninterrupted sweep
-// curls the strip instead. No motion after release and no changes on cancel.
+const isBending=d=>!!(d?.tipBend?.locked||d?.tipBend?.proposed);
+// A deliberate short stroke along the flat strip folds once on release;
+// separate left/right strokes work as well as reversals during one touch.
+// Across-strip dragging moves it, while a long aligned swipe curls once
+// it was selected or has a crease. Proposed folds do not persist on cancel.
 function trackTipBend(d){
  const b=d.tipBend;if(!b||b.bad)return false;
  const x=d.x-d.sx,y=d.y-d.sy,along=x*b.ca+y*b.sa,across=Math.abs(y*b.ca-x*b.sa);
- const min=Math.max(3.5,Math.min(8,b.w*.15)),turn=min*.65,small=Math.max(15,b.w*.69),long=Math.max(24,b.w*1.10);
- if(across>Math.max(10,Math.abs(along)*.61,b.w*.24)){
-  if(!b.locked)b.bad=true;else{b.round=false;b.curl=0}
+ const min=Math.max(5,Math.min(9,b.w*.18)),turn=min*.65,small=Math.max(25,b.w*.82),long=Math.max(34,b.w*1.16);
+ if(across>Math.max(6.8,Math.min(13,Math.abs(along)*.55),b.w*.22)){
+  b.bad=true;b.proposed=0;b.round=false;b.curl=0;b.locked=b.crease>0;
   return b.locked
  }
  if(!b.dir&&Math.abs(along)>=min){b.dir=Math.sign(along);b.extreme=along}
@@ -2670,19 +2765,22 @@ function trackTipBend(d){
    b.pivot=b.extreme;b.extreme=along;b.dir=-b.dir
   }
  }
- const n=Math.abs(b.extreme-b.pivot),returning=(b.extreme-along)*b.dir;
- b.round=(b.selected||b.locked)&&n>=long&&returning<turn;
- b.curl=(b.selected||b.locked)&&returning<turn?fadeTip(n,small,long):0;
+ const n=Math.abs(b.extreme-b.pivot),returning=(b.extreme-along)*b.dir,steady=returning<turn;
+ const curlable=b.selected||b.locked||b.old>0;
+ b.round=curlable&&n>=long&&steady;
+ b.curl=curlable&&steady?fadeTip(n,small,long):0;
  if(b.curl>0){b.locked=true;if(!b.side)b.side=-b.dir}
- if(b.locked&&showGuide)$('hint').textContent=b.round?'離すと丸まる':'折り目 '+(b.old+b.crease)+' ・ 長く払うと丸まる';
- return b.locked
+ b.proposed=Number(b.dir!==0&&n>=min&&n<=small&&steady);
+ if(isBending(d)&&showGuide)$('hint').textContent=b.round?'離すと丸まる':'折り目 '+Math.min(tipFoldMax,b.old+b.crease+b.proposed)+' ・ 長く払うと丸まる';
+ return isBending(d)
 }
 function saveTipBend(d,card){
- const b=d.tipBend;if(!b?.locked)return '';
- card.folds=Math.min(tipFoldMax,card.folds+b.crease);
- if(b.side)card.tipSide=b.side;
+ const b=d.tipBend;if(!isBending(d))return '';
+ const added=b.crease+(b.round?0:b.proposed);
+ card.folds=Math.min(tipFoldMax,card.folds+added);
+ if(b.side||b.dir)card.tipSide=b.side||-b.dir;
  if(b.round){card.tip=1;return 'クラッチを丸めた'}
- return b.crease?'折り目 '+card.folds:''
+ return added?'折り目 '+card.folds:''
 }
 function hit(x,y,skip=''){
  let order=arranging?keys.slice().sort((a,b)=>len(x-point(a)[0],y-point(a)[1])-len(x-point(b)[0],y-point(b)[1])):[target(),...keys.slice().reverse()].filter(Boolean);
@@ -2872,6 +2970,7 @@ c.onpointerup=e=>{
  }
  if(!d.moved){
   if(!d.onGrip&&!d.id&&s.held&&surfaceAt(x,y)){
+   if(swipeOnly(s.held))return ui();
    s.pos[s.held]=dropAt(x,y);return clear()
   }
   if(d.onGrip&&!d.action){return clear()}
@@ -3930,7 +4029,7 @@ function freeDraw(){
  }
  for(const t of items){
   if(t.id===b.focus)continue;
-  const active=t===h,at=d?.obj===t&&d.moved&&!d.turn&&!d.grabTip&&!d.tipBend?.locked?dragSpot(d,d.x,d.y):t.pos;
+  const active=t===h,at=d?.obj===t&&d.moved&&!d.turn&&!d.grabTip&&!isBending(d)?dragSpot(d,d.x,d.y):t.pos;
   const [x,y]=project(...at),[w,r]=dimensions(t);
   if(x<-100*u||x>W+100*u||y<-80*u||y>H+80*u)continue;
   const kind=t===pinch&&preview?preview.k:t.k,k=kind==='supply'?'tip':kind==='pile'?'tray':kind;
@@ -4097,13 +4196,13 @@ $('kiefTake').onclick=()=>{
 function freeUI(){
  const t=chosen(),k=t?.k;
  const jar=['grown','old'].includes(stockOrigin());
- const label={bud:'手元アップ',bag:t?.open?'バッズを出す':jar?'瓶を開ける':'袋を開ける',book:t?.open?'紙を1枚出す':'ケースを開く',supply:'1枚出す',tip:t?.craft.tip?'広げる':'丸める',paper:t?.step?'再開':t?.units&&t?.craft.tipPlaced?'手元で巻く':t?.craft.tipPlaced?'クラッチを外す':'',mill:t?.units?'中身を出す':''}[k];
+ const label={bud:'手元アップ',bag:t?.open?'バッズを出す':jar?'瓶を開ける':'袋を開ける',book:t?.open?'紙を1枚出す':'ケースを開く',supply:'1枚出す',tip:t?.craft.tip?'広げる':'丸める',paper:t?.step?'再開':t?.units&&t?.craft.tipPlaced?'その場で巻く':'',mill:t?.units?'中身を出す':''}[k];
  $('commit').hidden=!label||arranging;$('commit').textContent=label||'';
  $('bookLidControl').hidden=k!=='book'||!t.open||arranging;
  $('kiefOpen').hidden=k!=='mill'||arranging;
  if(k==='mill')$('kiefOpen').setAttribute('aria-label','裏蓋を外す、キーフ '+kiefWeight(t.kiefG||0));
  $('flipPaper').hidden=k!=='paper'||!!t?.step||arranging;$('flipPaper').textContent=t?.reverse?'通常に戻す':'裏巻き';
- const tips={bag:(s.mix?.nick||BUDS[s.budId].name)+' ・ '+(jar?'瓶':'袋')+'を再タップ',book:t?.open?(t.units?'紙に重ねて移す／フタをタップで閉じる':'フタで閉じる／手前をタップで紙を1枚出す'):'タップでケースを開く',supply:'もう1度タップで取り出す',tip:t?.craft.tip?'紙へドラッグ':'左右に小刻みで折る／長く払って巻く',bud:'タップで手元アップ／重ねてまとめる',paper:t?.units?amountLabel(t.units)+' ・ '+(t.step?'再開':t.craft.tipPlaced?'2本指でまとめる／再タップで手元へ':'クラッチも置ける'):'空き場所をタップで移動',pile:'長押しで量を選び、そのままドラッグ',kief:'キーフ '+kiefWeight(t?.kiefG||0)+' ・ ドラッグで移動',mill:t?.flipped?'タップで落とす／2本指で元に戻す':t?.units?'縁を回す／トレーの上で2本指を上下に払うと中身を出す':'素材を重ねる'};
+ const tips={bag:(s.mix?.nick||BUDS[s.budId].name)+' ・ '+(jar?'瓶':'袋')+'を再タップ',book:t?.open?(t.units?'紙に重ねて移す／フタをタップで閉じる':'フタで閉じる／手前をタップで紙を1枚出す'):'タップでケースを開く',supply:'もう1度タップで取り出す',tip:t?.craft.tip?'紙へドラッグ':'左右に小刻みで折る／長く払って巻く',bud:'タップで手元アップ／重ねてまとめる',paper:t?.units?amountLabel(t.units)+' ・ '+(t.step?'再開':t.craft.tipPlaced?'2本指でまとめる／再タップで巻く':'クラッチも置ける'):t?.craft.tipPlaced?'クラッチはドラッグして外す':'ドラッグで移動',pile:'長押しで量を選び、そのままドラッグ',kief:'キーフ '+kiefWeight(t?.kiefG||0)+' ・ ドラッグで移動',mill:t?.flipped?'タップで落とす／2本指で元に戻す':t?.units?'縁を回す／トレーの上で2本指を上下に払うと中身を出す':'素材を重ねる'};
  if(!arranging)$('hint').textContent=showGuide?(k==='paper'&&(setName(t.craft)||(!t.units&&!t.craft.tipPlaced&&!t.step?'紙を重ねて連結 ・ クラッチも追加OK':''))||t&&batchName(t.craft)||tips[k]||'好きな道具をタップ・ドラッグで移動'):'';
  draw()
 }
@@ -4131,8 +4230,8 @@ function freeTake(t,carry=false){
   const pile=loose(t.craft.grind||t.craft.ground?'pile':'bud',++b.seq,[0,0]);pile.pos=freeSpot(pile);
   Object.assign(pile,{units:t.units,budId:t.budId,mix:t.mix,craft:t.craft});b.items.push(pile);t.units=0;t.craft=craft();t.angle=0;t.mix=null;b.hand=pile.id
  }else if(t.k==='paper'){
-  if(t.step||t.units&&t.craft.tipPlaced)return startFold(t);
-  if(t.craft.tipPlaced){const a=removeTip(t);a.pos=freeSpot(a)}
+  if(t.step||t.units&&t.craft.tipPlaced)return startFold(t,true);
+  if(t.craft.tipPlaced){flash('クラッチは紙からドラッグして外す');return benchSave()}
  }
  tapCarry=carry?chosen()||null:null;
  benchSave()
@@ -4556,7 +4655,7 @@ c.onpointerup=e=>{
     }
     return benchSave()
    }
-   if(d.tipBend?.locked){
+   if(isBending(d)){
     const note=saveTipBend(d,a.craft);b.hand=a.id;benchSave();if(note)flash(note);return
    }
    const [px,py]=project(...dragSpot(d,x,y));
@@ -4575,12 +4674,15 @@ c.onpointerup=e=>{
   if(!arranging&&d.lid&&a.open)return setBookLid(a,false);
   if(!arranging&&a.k==='mill'&&a.flipped&&dumpMill(a))return;
   if(!arranging&&!d.pick&&a.k==='bud'){b.hand=a.id;benchSave();return macro.open(a)}
-  if(!arranging&&!d.pick&&prev===tapCarry&&combineLoose(prev,a,x,y)){tapCarry=null;return benchSave()}
+  // A tap can select or perform an in-place action, never transfer a
+  // loose paper/filter. Explicit dragging is required to attach or merge it.
+  if(!arranging&&!d.pick&&prev===tapCarry&&prev?.k!=='paper'&&prev?.k!=='tip'&&combineLoose(prev,a,x,y)){tapCarry=null;return benchSave()}
   if(!arranging&&!d.pick&&a===prev&&['book','supply','bag','paper','bud'].includes(a.k))return freeTake(a,true);
   b.hand=a.id;tapCarry=!arranging&&!d.pick?a:null;
   if(!arranging&&['book','bag'].includes(a.k))a.open=true
  }else if(prev&&prev===tapCarry&&surfaceAt(x,y)){
-  prev.pos=dropAt(x,y);b.hand=0;tapCarry=null
+  if(!swipeOnly(prev.k)){prev.pos=dropAt(x,y);b.hand=0}
+  tapCarry=null
  }
  benchSave()
 };
@@ -4719,7 +4821,7 @@ for(const id of ['phase','arrange','commit','bookLidControl','flipPaper','center
  const b=$(id),action=b.onclick;
  if(action)b.onclick=e=>{if($('settings').open&&id!=='fine')$('settings').close();action.call(b,e)}
 }
-resize();ui();save();if(!s.step&&!s.held&&!(Date.now()-s.tasting?.at<307000))flash('タップで持つ → 空き場所に置く');
+resize();ui();save();if(!s.step&&!s.held&&!(Date.now()-s.tasting?.at<307000))flash('ペーパー・クラッチはドラッグで移動');
 const appMarker='meta[name="studio76-build"]',appVersion=document.querySelector(appMarker).content;
 const swApi=/^https?:$/.test(location.protocol)?navigator.serviceWorker:null;
 const install=swApi?swApi.register('./sw.js',{updateViaCache:'none'}).catch(()=>null):Promise.resolve(null);
