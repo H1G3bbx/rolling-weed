@@ -1,4 +1,7 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v101access"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v102ioshud"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+/* iOS Home Screen web apps can blur content below the reported safe area. */
+if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
+</script>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -67,7 +70,17 @@ body:has(dialog[open]) #personalView,body:has(dialog[open]) #benchLighter,body:h
 
 #useOne{background:#cde797;color:#17231b}
 /* Shared safe-area rows keep scene effects and notices out of the controls. */
-body{--hud-inset:max(8px,env(safe-area-inset-top));--hud-row-two:calc(var(--hud-inset) + 60px);--hud-clear:calc(var(--hud-row-two) + 52px)}
+body{--os-top-inset:env(safe-area-inset-top,0px);--hud-inset:max(8px,var(--os-top-inset));--hud-row-two:calc(var(--hud-inset) + 60px);--hud-clear:calc(var(--hud-row-two) + 52px)}
+/* Keep the OS edge treatment over an opaque, empty strip, not interactive text.
+   An already-inset viewport can report a zero top inset, so keep a real margin
+   in that case too. This affects only installed iOS portrait web apps. */
+@media (orientation:portrait){
+ html.ios-home body{--hud-inset:calc(max(8px,var(--os-top-inset)) + 40px)}
+ html.ios-home #settings[open],html.ios-home #materialsTray[open],html.ios-home #stockDialog[open]{
+  top:var(--hud-inset);bottom:max(14px,env(safe-area-inset-bottom));margin:auto;
+  max-height:min(83dvh,680px,calc(100dvh - var(--hud-inset) - max(14px,env(safe-area-inset-bottom))))
+ }
+}
 #room>header{z-index:8;padding-top:var(--hud-inset);padding-bottom:8px;background:#172422;border-bottom:1px solid #ffffff14}
 #room>header button{height:44px;background:#283833}
 #room>header #cash{min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -1500,7 +1513,9 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  const yaw=scoop?scoop.yaw:({bag:-.14,book:.09,tip:-.28,tray:.085,paper:-.035})[k]||0;
  let P=basis(x,y,m,yaw*(at||scoop?1:.34),scoop?scoop.pitch:isHeld?-.125+cl(-dy*.002,-.12,.1):0,tilt+drift*.08,at);
  if(k==='mill'){
-  const map=P,q=millChoice()[7]/74.8;P=(x,z,h)=>map(x*q,z*q,h*(millChoice()[8]===1?.56:.92))
+  const map=P,q=millChoice()[7]/74.8,k=millChoice()[8]===1?.56:.92,a=s.millPourAngle||0;
+  const C=cs(a),S=sn(a),lift=Math.abs(S)*35;
+  P=(x,z,h)=>map(x*q,z*q*C-h*k*S,z*q*S+h*k*C+lift)
  }else if(k==='bag'){
   const map=P;P=(x,z,h)=>map(x*propMM.bag[0]/94,z*propMM.bag[1]/115,h*.82)
  }else if(k==='tip'){
@@ -1542,7 +1557,7 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
   face(lathe(Q,2,8,1.8,14,13,0,6),'#bebeb1')
  }
  if(cutaway){
-  millContents(P,spin,true);
+  if(!s.millPourEmpty)millContents(P,spin,true);
  }else if(st===2)for(let i=0;i<s.p;i++){let [a,b]=P(15*i-15,1,13);g.save();g.translate(a,b);g.scale(m,m);bud(0,0,6);g.restore()}
  else if(st===4||motion?.step===4)transfer(P,false)
  }
@@ -4071,7 +4086,9 @@ function settingsTap(button,run){
   if(touch?.id!==e.pointerId)return;
   const a=touch;touch=null;
   if(Math.hypot(e.clientX-a.x,e.clientY-a.y)>12||document.elementFromPoint(e.clientX,e.clientY)?.closest('button')!==button)return;
-  e.preventDefault();lastTouch=performance.now();run()
+  e.preventDefault();lastTouch=performance.now();
+  // Let the compatibility click finish on the same control before changing the modal layer.
+  setTimeout(run,70)
  });
  button.onclick=e=>{if(performance.now()-lastTouch<500&&e.detail!==0)return;run()};
 }
@@ -4499,6 +4516,8 @@ function freeDraw(){
  const pinch=d?.pick&&d.moved&&d.obj,part=pinch?portion(d):0;
  drawTrash(d);
  const items=b.items.filter(x=>x!==h&&x!==d?.obj).concat(h&&h!==d?.obj?[h]:[],d?.obj?[d.obj]:[]);
+ const pour=millSpill?.tilt?millSpill:null, ms=pour?lastDraw-pour.at:0;
+ const pourAngle=pour?-PI*ease(cl(ms/540,0,1)):0;
  const clusterAt=d?.moved&&d.group?.length===2?groupFragmentPositions(d.x,d.y):null;
  let preview;
  if(pinch&&(part<pinch.units||pinch.k==='mill')){
@@ -4507,7 +4526,7 @@ function freeDraw(){
   shiftLots(rest,preview,part);items.unshift(rest)
  }
  for(const t of items){
-  if(t.id===b.focus)continue;
+  if(t.id===b.focus||pour?.newPileId===t.id&&ms<510)continue;
   const index=clusterAt?d.group.indexOf(t):-1;
   const active=t===h,at=index>=0?clusterAt[index]:d?.obj===t&&d.moved&&!d.turn&&!d.grabTip&&!isBending(d)?dragSpot(d,d.x,d.y):t.pos;
   const [x,y]=project(...at),[w,r]=dimensions(t);
@@ -4516,15 +4535,16 @@ function freeDraw(){
   const old=s;
   try{
    let st=t.k==='book'?t.units?8:6:t.k==='bag'?+!!t.open:t.k==='mill'?t.units?3:2:t.k==='paper'?t.step||(t.units?9:7):t.k==='pile'?5:0;
-   const live=['bag','supply','book'].includes(t.k);
-   s={...s,step:st,p:t.p,looseMass:t===pinch?part:t.units,held:t.k==='mill'&&t.units?'mill':'',craft:t.craft,paperReverse:t.reverse,trim:t.trim||0,jointAngle:t.angle,bookOpen:!!t.open,grinderAngle:t.angle,millFlipped:t.k==='mill'&&t.flipped,...(live?(t.k!=='book'&&b.source?b.source:{}):{...picks(t),king:t.king,mix:t.mix})};
+   const live=['bag','supply','book'].includes(t.k),tilting=pour?.millId===t.id&&ms<540;
+   if(tilting)st=3;
+   s={...s,step:st,p:t.p,looseMass:tilting?pour.mass:t===pinch?part:t.units,held:t.k==='mill'&&(t.units||tilting)?'mill':'',craft:tilting?pour.craft:t.craft,paperReverse:t.reverse,trim:t.trim||0,jointAngle:t.angle,bookOpen:!!t.open,grinderAngle:t.angle,millFlipped:t.k==='mill'&&t.flipped&&!tilting,millPourAngle:tilting?pourAngle:0,millPourEmpty:!!tilting&&ms>=375,...(live?(t.k!=='book'&&b.source?b.source:{}):{...picks(t),king:t.king,mix:t.mix})};
    if(preview&&t===pinch){s.held='';s.step=k==='tray'?5:0;s.budId=preview.budId;s.mix=preview.mix;s.craft=preview.craft}
    if(t.k==='book'&&t.units){s.budId=t.budId;s.mix=t.mix}
    if(d?.grabTip&&d.obj===t&&d.moved){
     const parts=[{...t.craft,tipId:t.tipId},...(t.craft.extras||[])];parts.splice(d.grabTip-1,1);
     s.craft={...t.craft,...parts[0],tipPlaced:!!parts.length,extras:parts.slice(1)};if(parts.length)s.tipId=parts[0].tipId
    }
-   g.save();const shadow=t.k==='bud'&&t.craft.torn?cl(Math.cbrt(t.units),.26,1):1;if(kind==='pile')crumbShadow(x,y+2*u,w*u,.78*r*u);else oval(x+u*2,y+6*u*shadow,w*u*shadow,.62*r*u*shadow,'#130b0655');
+   g.save();if(pour?.newPileId===t.id&&ms<790)g.globalAlpha*=cl((ms-510)/280,0,1);const shadow=t.k==='bud'&&t.craft.torn?cl(Math.cbrt(t.units),.26,1):1;if(kind==='pile')crumbShadow(x,y+2*u,w*u,.78*r*u);else oval(x+u*2,y+6*u*shadow,w*u*shadow,.62*r*u*shadow,'#130b0655');
    if(active){
     g.beginPath();g.ellipse(x,y,u*(w+6),u*(r+6),0,0,TAU);g.strokeStyle='#defaa8';g.lineWidth=1.6;g.setLineDash([5,4]);g.stroke();g.setLineDash([]);
     if(t.k==='tip'&&!t.craft.tip&&!d?.moved&&!arranging){
@@ -5088,6 +5108,7 @@ c.onpointerdown=e=>{
  const obj=lid?book:hitObj,[a,b]=obj?project(...obj.pos):[x,y];
  const turn=!arranging&&obj?.k==='mill'&&!obj.flipped&&obj.units>0&&obj===chosen()&&len(x-a,y-b)>11*u;
  drag={ptr:e.pointerId,free:true,sx:x,sy:y,x,y,obj,lid,id:obj?.id,offset:[x-a,y-b],turn,r:Math.atan2(y-b,x-a),spin:0,previous:chosen(),pan:[...s.pan],started:performance.now()};
+ if(obj&&(obj.id===millSpill?.millId||obj.id===millSpill?.newPileId))millSpill=null;
  const d=drag,gp=fragmentGroup(obj);if(gp.length===2)d.group=gp;
  if(obj?.k==='bud'&&obj.craft.breakTier)d.offset=[0,0];
  // A completed tap selects the tool (green ring). Starting a swipe on
@@ -5288,7 +5309,7 @@ function dumpMill(t,spot=null,flip=false){
  }
  // The kief catcher belongs to the mill, never the emitted pile.
  const spillPalette=BUDS[pile.budId].colors;
- millSpill={from:t.pos.slice(),to:(target&&!b.items.includes(pile)?target.pos:spot).slice(),at:performance.now(),mass,
+ millSpill={tilt:flip&&!matchMedia('(prefers-reduced-motion: reduce)').matches,millId:t.id,newPileId:b.items.includes(pile)?pile.id:0,craft:before.items.find(q=>q.id===t.id).craft,from:t.pos.slice(),to:(target&&!b.items.includes(pile)?target.pos:spot).slice(),at:performance.now(),mass,
   bits:Array.from({length:24},(_,i)=>{const k=[1,2,3,0,5,1,2][i%7];return {size:1.24+1.02*seed(i+72),angle:seed(i+9)*TAU,stamp:leafStamp(spillPalette[k],k,i%4)}})};
  motion=lidTween=null;drag=null;tapCarry=null;rwFx.snap();ui();
  if(flip)flash('トレーにまとめて出した');
@@ -5296,16 +5317,20 @@ function dumpMill(t,spot=null,flip=false){
 }
 function paintMillSpill(){
  if(!millSpill)return;
- const t=cl((performance.now()-millSpill.at)/360,0,1);
- if(t>=1){millSpill=null;return}
- const {from,to,mass}=millSpill,[x,y]=project(...from,9),[ex,ey]=project(...to,2),mag=deskScale(to[1]);
- for(let i=0;i<Math.min(24,12+Math.ceil(mass*5));i++){
-  const q=cl(t*1.35-seed(i+19)*.22,0,1);if(!q||q>=1)continue;
+ const ms=lastDraw-millSpill.at,{from,to,mass,tilt}=millSpill;
+ if(ms>=(tilt?930:360)){millSpill=null;return}
+ const a=tilt?-PI*ease(cl(ms/540,0,1)):0;
+ const [x,y]=project(from[0],from[1]+(tilt?25*cs(a):0),tilt?Math.abs(sn(a))*24+11:9);
+ const [ex,ey]=project(...to,2),mag=deskScale(to[1]),count=Math.min(24,12+Math.ceil(mass*5));
+ for(let i=0;i<count;i++){
+  const start=tilt?335+i*13+seed(i+19)*39:seed(i+19)*56;
+  const q=(ms-start)/(tilt?200+80*seed(i+112):265);if(q<=0||q>=1)continue;
   const px=mix(x,ex,q)+(seed(i*53)-.5)*38*mag*q,py=mix(y,ey,q*q)-sn(q*PI)*4*mag;
   fleck((x,z,h)=>[px+x*mag,py+(z*.77-h*.52)*mag],millSpill.bits[i],0,0,0,1+.22*sn(q*PI))
  }
  draw()
 }
+document.addEventListener('visibilitychange',()=>{if(document.hidden)millSpill=null});
 let millFlip=null;
 const millTouches=new Set();
 c.addEventListener('pointerdown',e=>{
