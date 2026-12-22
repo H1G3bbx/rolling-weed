@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v100work"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v101access"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -4060,7 +4060,23 @@ $('budSearch').oninput=()=>showTray();
 for(const d of [-1,1])$(d<0?'prevPage':'nextPage').onclick=()=>{pageIndex+=d;showTray(false);$('choices').scrollTop=0};
 
 
-$('menu').onclick=()=>{cancel();save();$('settings').showModal();$('settingsBody').scrollTop=0};$('close').onclick=()=>$('settings').close();
+// Activate deliberate touchscreen taps even when the browser skips a native click.
+function settingsTap(button,run){
+ let touch=null,lastTouch=-Infinity;
+ button.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch'&&e.isPrimary)touch={id:e.pointerId,x:e.clientX,y:e.clientY};
+ });
+ button.addEventListener('pointercancel',()=>{touch=null});
+ button.addEventListener('pointerup',e=>{
+  if(touch?.id!==e.pointerId)return;
+  const a=touch;touch=null;
+  if(Math.hypot(e.clientX-a.x,e.clientY-a.y)>12||document.elementFromPoint(e.clientX,e.clientY)?.closest('button')!==button)return;
+  e.preventDefault();lastTouch=performance.now();run()
+ });
+ button.onclick=e=>{if(performance.now()-lastTouch<500&&e.detail!==0)return;run()};
+}
+settingsTap($('menu'),()=>{if($('settings').open||$('budMacro')&&!$('budMacro').hidden)return;cancel();save();$('settings').showModal();$('settingsBody').scrollTop=0});
+settingsTap($('close'),()=>{if($('settings').open)$('settings').close()});
 $('backup').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='rolling-weed-save.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),15000)};
 $('restore').onclick=()=>$('file').click();$('file').onchange=async e=>{let file=e.target.files[0];e.target.value='';if(!file)return;let obj;try{if(file.size>2000000)throw Error();obj=JSON.parse(await file.text());if(!valid(obj)&&!legacy(obj))throw Error()}catch{$('status').textContent='読込失敗。今のデータは変えていません。';return}
  if(confirm(legacy(obj)?'旧版の売上と納品数だけを移します。作りかけはリセットされます。よろしいですか？':'現在のセーブを選択したデータで置き換えますか？')){s=legacy(obj)?fresh(obj.coins,obj.no):normalize(obj);save();window.syncPersonal?.();ui();$('settings').close()}};
@@ -4150,7 +4166,7 @@ function splitLoose(t,n,pos,effects=true){
 function consolidateBuds(keepId=0){
  const b=bench(),groups=new Map();
  for(const t of b.items){
-  if(t.k!=='bud'||!t.craft.torn||t.craft.breakTier||t.id===keepId||!t.units)continue;
+  if(t.k!=='bud'||!t.craft.torn||t.cluster||t.craft.breakTier||t.id===keepId||!t.units)continue;
   const key=t.budId+'|'+JSON.stringify(t.mix||null);
   if(!groups.has(key))groups.set(key,[]);
   groups.get(key).push(t)
@@ -4245,6 +4261,7 @@ function validBench(b){
  const ids=new Set();
  for(const t of b.items){
   if(!t||!['bag','book','supply','mill','paper','bud','tip','pile','kief','cigpack','cigarette'].includes(t.k)||!Number.isSafeInteger(t.id)||t.id<=0||t.id>b.seq||ids.has(t.id))return false;
+  if(t.cluster!==undefined&&(t.k!=='bud'||!t.craft?.torn||!Number.isSafeInteger(t.cluster)||t.cluster<1||t.cluster>b.seq))return false;
   if(!Array.isArray(t.pos)||t.pos.length!==2||!t.pos.every(Number.isFinite)||Math.abs(t.pos[0])>1800||t.pos[1]<-228||t.pos[1]>720)return false;
   if(!validCraft(t.craft)||!t.craft||!Object.keys(catalogs).every(k=>Number.isInteger(t[k])&&catalogs[k][t[k]]))return false;
   if(![t.units,t.p,t.step,t.angle].every(Number.isFinite)||!Number.isInteger(t.step)||t.step<0||t.step>16||t.p<0||t.p>3||t.units<0||t.units>1e6)return false;
@@ -4395,17 +4412,71 @@ function discardFromDesk(d){
  }
  ui()
 }
-function looseHit(x,y,except=0){
- let best=null,dist=1.01;
+function looseHit(x,y,except=0,forTouch=false){
+ let best=null,dist=1.01,nearFragment=null,nearDistance=22.001,blocksFragment=false;
  for(const t of bench().items){
   if(t.id===except)continue;
   const [a,b]=project(...t.pos),[w,h]=dimensions(t),z=u/(1-.55*t.pos[1]/760);
-  const fragment=t.k==='bud'&&t.craft.torn;if(fragment&&(Math.abs(x-a)>Math.max(14,w*z*.8)||Math.abs(y-b)>Math.max(12,h*z*.75)))continue;
-  const d=fragment?Math.hypot(x-a,y-b)/Math.max(17,Math.min(w*z,21)):Math.max(Math.abs(x-a)/Math.max(20,w*z),Math.abs(y-b)/Math.max(18,h*z*.9));
+  const fragment=t.k==='bud'&&t.craft.torn;
+  if(fragment){
+   const r=Math.hypot(x-a,y-b);
+   if(forTouch&&r<nearDistance){nearDistance=r;nearFragment=t}
+   if(Math.abs(x-a)>Math.max(5,w*z*.8)||Math.abs(y-b)>Math.max(5,h*z*.75))continue;
+  }
+  if(!fragment&&Math.abs(x-a)<=w*z&&Math.abs(y-b)<=h*z*.9)blocksFragment=true;
+  const d=fragment?Math.hypot(x-a,y-b)/Math.max(7,Math.min(w*z,21)):Math.max(Math.abs(x-a)/Math.max(20,w*z),Math.abs(y-b)/Math.max(18,h*z*.9));
   if(d<=dist){dist=d;best=t}
  }
- return best
+ return nearFragment&&!blocksFragment?nearFragment:best||nearFragment
 }
+// Keep a complete touch target below the controls when a piece settles.
+function fragmentDrop(x,y){
+ const zoom=$('deskZoom').getBoundingClientRect();
+ const header=$('room').querySelector('header').getBoundingClientRect();
+ const footer=$('hint').closest('footer').getBoundingClientRect();
+ const top=Math.max(project(0,deskFar)[1],header.bottom,zoom.bottom)+22;
+ const bottom=Math.max(top,footer.top-22);
+ return dropAt(cl(x,22,Math.max(22,W-22)),cl(y,top,bottom))
+}
+// A tabletop cluster is a handling group, not a material or mesh merge.
+function fragmentGroup(t){
+ return t?.k==='bud'&&t.cluster?bench().items.filter(o=>o.k==='bud'&&o.cluster===t.cluster):[];
+}
+function groupFragmentPositions(x,y){
+ const half=cl(10*u,7,11),[cx,cy]=project(...fragmentDrop(cl(x,22+half,Math.max(22+half,W-22-half)),y));
+ return [dropAt(cx-half,cy),dropAt(cx+half,cy)];
+}
+function separateFragment(t){for(const q of fragmentGroup(t))delete q.cluster}
+function placeFragmentGroup(parts,x,y){
+ const pos=groupFragmentPositions(x,y),key=Math.min(...parts.map(q=>q.id));
+ parts.forEach((q,i)=>{q.cluster=key;q.pos=pos[i]})
+}
+// Older saves can contain pieces that were scattered beneath a control.
+function recoverFragmentAccess(){
+ const b=s.bench;
+ if(!b||!b.items.some(t=>t.k==='bud'&&t.craft.torn)||b.fragmentAccess===1||!freeDesk()||zoomFactor!==1||document.querySelector('dialog[open]'))return;
+ const moved=[];
+ for(const t of b.items){
+  if(t.k!=='bud'||!t.craft.torn)continue;
+  const [x,y]=project(...t.pos),at=document.elementFromPoint(x,y);
+  if(at===c||at&&!at.closest('#room header,#deskZoom button,#room footer,#personalView button,#benchLighter'))continue;
+  let pos=fragmentDrop(x,y);const [px,py]=project(...pos);
+  if(document.elementFromPoint(px,py)!==c||looseHit(px,py,t.id,true)||trashHit(px,py)){
+   let nearest=Infinity,found=false;
+   for(let dy=-66;dy<=66;dy+=22)for(let dx=-66;dx<=66;dx+=22){
+    const q=fragmentDrop(px+dx,py+dy),[qx,qy]=project(...q),d=Math.hypot(qx-x,qy-y);
+    if(d>=nearest||document.elementFromPoint(qx,qy)!==c||trashHit(qx,qy)||looseHit(qx,qy,t.id,true))continue;
+    pos=q;nearest=d;found=true
+   }
+   if(!found)continue
+  }
+  moved.push([t,t.pos]);t.pos=pos
+ }
+ b.fragmentAccess=1;
+ if(!valid(s)||!save()){delete b.fragmentAccess;for(const [t,pos] of moved)t.pos=pos;return}
+ if(moved.length)ui()
+}
+requestAnimationFrame(()=>requestAnimationFrame(recoverFragmentAccess));
 function freeSpot(t){
  const [w,h]=dimensions(t);
  let best=[0,35],score=-Infinity;
@@ -4428,6 +4499,7 @@ function freeDraw(){
  const pinch=d?.pick&&d.moved&&d.obj,part=pinch?portion(d):0;
  drawTrash(d);
  const items=b.items.filter(x=>x!==h&&x!==d?.obj).concat(h&&h!==d?.obj?[h]:[],d?.obj?[d.obj]:[]);
+ const clusterAt=d?.moved&&d.group?.length===2?groupFragmentPositions(d.x,d.y):null;
  let preview;
  if(pinch&&(part<pinch.units||pinch.k==='mill')){
   const rest={...pinch,craft:{...pinch.craft}};
@@ -4436,7 +4508,8 @@ function freeDraw(){
  }
  for(const t of items){
   if(t.id===b.focus)continue;
-  const active=t===h,at=d?.obj===t&&d.moved&&!d.turn&&!d.grabTip&&!isBending(d)?dragSpot(d,d.x,d.y):t.pos;
+  const index=clusterAt?d.group.indexOf(t):-1;
+  const active=t===h,at=index>=0?clusterAt[index]:d?.obj===t&&d.moved&&!d.turn&&!d.grabTip&&!isBending(d)?dragSpot(d,d.x,d.y):t.pos;
   const [x,y]=project(...at),[w,r]=dimensions(t);
   if(x<-100*u||x>W+100*u||y<-80*u||y>H+80*u)continue;
   const kind=t===pinch&&preview?preview.k:t.k,k=kind==='supply'?'tip':kind==='pile'?'tray':kind;
@@ -4787,10 +4860,11 @@ const macro=(()=>{
  #budMacro .macroPair button[aria-pressed=true]{background:#d1df9a;color:#182013;border-color:#e3eabf}
  #budMacro #macroStemRow{grid-template-columns:1fr;margin-top:8px}
  #budMacro .macroHint{display:block;min-height:30px;line-height:1.4;color:#d8e3bf;text-align:center}
+ #budMacro .macroDrop[data-group=true]{width:68px;background-position:0 50%,100% 50%;background-size:38px 38px,38px 38px}
  #budMacro .macroDrop{position:fixed;pointer-events:none;transform:translate(-50%,-50%);width:54px;height:54px;background-size:contain;background-repeat:no-repeat;filter:drop-shadow(0 8px 5px #151004a0)}
  `;document.head.append(style);
  const panel=el.querySelector('.macroView'), stage=el.querySelector('.macroStage'),c3=el.querySelector('.macro3'),c2=el.querySelector('.macro2'),drop=el.querySelector('.macroDrop'),hint=el.querySelector('.macroHint'),choices=el.querySelector('.macroPair'),[leftChoice,rightChoice]=choices.querySelectorAll('button');
- const pointers=new Map();let held=0,other=0,web,attempted=false,raf=0,yaw=.43,pitch=-.14,pair=null,placing=null,lift=0,selected=0,stemMsg='';
+ const pointers=new Map();let held=0,other=0,web,attempted=false,raf=0,yaw=.43,pitch=-.14,pair=null,placing=null,lift=0,selected=0,explicit=0,stemMsg='';
  const live=id=>bench().items.find(t=>t.id===id), side=t=>t?.craft?.breakSide||0;
  function profile(t){
   const q=BUDS[t.budId],special=kkVariants.get(q.name);
@@ -4804,8 +4878,8 @@ const macro=(()=>{
   const name=a.mix?.nick||BUDS[a.budId].name;
   el.querySelector('strong').textContent=name;
   choices.hidden=!b;
-  if(b){leftChoice.setAttribute('aria-pressed',String(selected===a.id));rightChoice.setAttribute('aria-pressed',String(selected===b.id))}
-  hint.textContent=stemMsg||(b?'2本指で開くと選んだ側を再分割 ・ 下へドラッグで置く':'1本指で回す ・ 2本指を左右に開いて分ける');
+  if(b){leftChoice.setAttribute('aria-pressed',String(explicit===a.id));rightChoice.setAttribute('aria-pressed',String(explicit===b.id))}
+  hint.textContent=stemMsg||(b?(explicit?'選んだ片だけ下へ置く ・ 2本指で再分割':'下へドラッグでまとめて置く ・ 左右を選ぶと片方だけ'):a.craft.torn?'下へドラッグで置く ・ 2本指で開くと再分割':'1本指で回す ・ 2本指を左右に開いて分ける');
   const stemBtn=el.querySelector('#macroStem'),stemRow=el.querySelector('#macroStemRow');
   const stemsNow=a.craft.stemLeft===undefined?3:a.craft.stemLeft;
   stemRow.hidden=!!b;stemBtn.disabled=stemsNow<=0;
@@ -4853,13 +4927,13 @@ const macro=(()=>{
  }
  function queue(){if(!raf&&!el.hidden)raf=requestAnimationFrame(()=>{paint();drawStrands()})}
  function close(){
-  if(el.hidden)return;el.hidden=true;drop.hidden=true;panel.style.opacity='';pointers.clear();pair=placing=null;held=other=selected=0;
+  if(el.hidden)return;el.hidden=true;drop.hidden=true;panel.style.opacity='';pointers.clear();pair=placing=null;held=other=selected=explicit=0;
   if(raf)cancelAnimationFrame(raf);raf=0;lift=0;
   try{if(consolidateBuds()){save();ui()}}catch{}
  }
  function open(t){
   if(!t||t.k!=='bud'||!freeDesk())return;
-  held=selected=t.id;other=0;pair=placing=null;lift=0;stemMsg='';yaw=.43;pitch=-.14;el.hidden=false;
+  held=selected=t.id;other=fragmentGroup(t).find(q=>q!==t)?.id||0;explicit=0;pair=placing=null;lift=0;stemMsg='';yaw=.43;pitch=-.14;el.hidden=false;
   if(!attempted){attempted=true;try{web=createSpecimen3D(c3)}catch{}}
   c3.hidden=!web;c2.hidden=!!web;
   loadReference(t);queue()
@@ -4885,7 +4959,7 @@ const macro=(()=>{
   button.onclick=e=>{if(!el.hidden&&(e.detail===0&&!e.pointerType||performance.now()-lastTouch>380))run()}
  }
  macroCommand(el.querySelector('.macroTop button'),close,true);
- macroCommand(leftChoice,()=>{selected=held;queue()});macroCommand(rightChoice,()=>{selected=other;queue()});
+ macroCommand(leftChoice,()=>{selected=held;explicit=explicit===held?0:held;queue()});macroCommand(rightChoice,()=>{selected=other;explicit=explicit===other?0:other;queue()});
  macroCommand(el.querySelector('#macroStem'),()=>{
   const t=live(held);if(!t||other)return;
   const now=t.craft.stemLeft===undefined?3:t.craft.stemLeft;if(now<=0)return;
@@ -4903,15 +4977,16 @@ const macro=(()=>{
  function tear(id){
   const t=live(id);if(!t||t.units<=1/8192){stemMsg='これ以上は細かく分けられません';return false}
   const prior=JSON.parse(JSON.stringify(s.bench)),before=t.units,qty=cl(Math.floor(before*4096),1,before*8192-1)/8192;
-  const pos=freeSpot({...t,units:qty,craft:{...t.craft,torn:true}});
+  const [x,y]=project(...t.pos),pos=fragmentDrop(x,y);
+  separateFragment(t);
   // splitLoose intentionally clears the selected hand. Use the returned piece.
   const cut=splitLoose(t,qty,pos,false),depth=Math.min(40,(t.craft.breakTier||0)+1);
   t.craft.breakSide=-1;cut.craft.breakSide=1;t.craft.breakTier=cut.craft.breakTier=depth;
   const stemsAll=t.craft.stemLeft===undefined?3:t.craft.stemLeft;
   t.craft.stemLeft=Math.ceil(stemsAll/2);cut.craft.stemLeft=Math.floor(stemsAll/2);
-  bench().hand=t.id;
+  placeFragmentGroup([t,cut],x,y);bench().hand=t.id;
   if(!valid(s)||!save()){s.bench=prior;ui();stemMsg='保存できなかったので分けていません';return false}
-  held=selected=t.id;other=cut.id;stemMsg='';yaw=0;pitch=-.10;rwFx.snap();ui();queue();return true
+  held=selected=t.id;other=cut.id;explicit=0;stemMsg='';yaw=0;pitch=-.10;rwFx.snap();ui();queue();return true
  }
  function pullState(q){
   const {left:l,right:r}=q,L=q.l-l.x,R=r.x-q.r,gap=L+R,dx=Math.abs(L-R)*.5;
@@ -4930,7 +5005,7 @@ const macro=(()=>{
    if(placing){drop.hidden=true;panel.style.opacity='';placing=null}
    const [a,b]=[...pointers.values()].sort((l,r)=>l.x-r.x);
    a.paired=b.paired=true;
-   const id=a.part===b.part?a.part:(selected||held);
+   const id=explicit||(a.part===b.part?a.part:(selected||held));
    pair={left:a,right:b,l:a.x,r:b.x,ly:a.y,ry:b.y,id,ready:false};
   }
  };
@@ -4944,15 +5019,16 @@ const macro=(()=>{
    queue();return
   }
   if(p.paired)return;
-  if(!placing&&other&&p.y>stage.getBoundingClientRect().bottom-10&&p.y-p.start.y>26){
-   placing=p.part;const t=live(placing);
-   if(t){const img=referenceFragmentSprite(t)||loupe(t.budId,t.mix);drop.style.backgroundImage='url('+img.toDataURL()+')';drop.hidden=false;panel.style.opacity='.14'}
+  if(!placing&&(other||live(held)?.craft.torn)&&p.y>stage.getBoundingClientRect().bottom-10&&p.y-p.start.y>26){
+   placing=explicit||(!other?held:-1);const t=live(placing===-1?held:placing);
+   if(t){const parts=placing===-1?[t,live(other)].filter(Boolean):[t];drop.style.backgroundImage=parts.map(q=>'url('+(referenceFragmentSprite(q)||loupe(q.budId,q.mix)).toDataURL()+')').join(',');drop.hidden=false;drop.dataset.group=String(placing===-1);panel.style.opacity='.14'}
   }
   if(placing){drop.style.left=p.x+'px';drop.style.top=p.y+'px';return}
   yaw+=dx*.022;pitch=cl(pitch+dy*.018,-1.44,1.44);queue()
  };
  const end=(e,commit)=>{
   if(!pointers.has(e.pointerId))return;
+  e.preventDefault();
   const p=pointers.get(e.pointerId);pointers.delete(e.pointerId);
   if(p.paired){
    if(pair){
@@ -4966,14 +5042,17 @@ const macro=(()=>{
    }
    return
   }
-  if(commit&&!p.paired&&!placing&&other&&Math.hypot(p.x-p.start.x,p.y-p.start.y)<7){selected=p.part;queue()}
+  if(commit&&!p.paired&&!placing&&other&&Math.hypot(p.x-p.start.x,p.y-p.start.y)<7){selected=p.part;explicit=p.part;queue()}
   if(placing){
-   const t=live(placing);
+   const t=live(placing===-1?held:placing),partner=live(other);
    if(commit&&t&&surfaceAt(e.clientX,e.clientY)){
-    const before=t.pos,hand=bench().hand,next=placing===held?other:held;
-    t.pos=dropAt(e.clientX,e.clientY);bench().hand=next;consolidateBuds(next);
-    if(valid(s)&&save()){held=selected=next;other=0;ui();if(!held)close()}
-    else{t.pos=before;bench().hand=hand;ui()}
+    const prior=JSON.parse(JSON.stringify(s.bench));
+    const together=placing===-1&&partner, next=together?0:placing===held?other:held;
+    if(together)placeFragmentGroup([t,partner],e.clientX,e.clientY);
+    else{separateFragment(t);t.pos=fragmentDrop(e.clientX,e.clientY)}
+    bench().hand=next;
+    if(valid(s)&&save()){held=selected=next;other=explicit=0;ui();if(!held)close()}
+    else{s.bench=prior;ui()}
    }
    placing=null;drop.hidden=true;panel.style.opacity='';queue()
   }
@@ -4999,7 +5078,7 @@ c.onpointerdown=e=>{
  }
  if(!e.isPrimary||drag)return;
  e.preventDefault();c.setPointerCapture(e.pointerId);
- const x=e.clientX,y=e.clientY,hitObj=looseHit(x,y),book=bench().items.find(t=>t.k==='book');
+ const x=e.clientX,y=e.clientY,hitObj=looseHit(x,y,0,e.pointerType==='touch'&&!trashHit(x,y)),book=bench().items.find(t=>t.k==='book');
  const lid=!arranging&&(!hitObj||hitObj===book)&&bookLidHit(book,x,y);
  if(!lid&&!hitObj&&trashHit(x,y)){
   const [a,b]=trashSpot();
@@ -5009,14 +5088,15 @@ c.onpointerdown=e=>{
  const obj=lid?book:hitObj,[a,b]=obj?project(...obj.pos):[x,y];
  const turn=!arranging&&obj?.k==='mill'&&!obj.flipped&&obj.units>0&&obj===chosen()&&len(x-a,y-b)>11*u;
  drag={ptr:e.pointerId,free:true,sx:x,sy:y,x,y,obj,lid,id:obj?.id,offset:[x-a,y-b],turn,r:Math.atan2(y-b,x-a),spin:0,previous:chosen(),pan:[...s.pan],started:performance.now()};
- const d=drag;
+ const d=drag,gp=fragmentGroup(obj);if(gp.length===2)d.group=gp;
+ if(obj?.k==='bud'&&obj.craft.breakTier)d.offset=[0,0];
  // A completed tap selects the tool (green ring). Starting a swipe on
  // an unselected clutch is transport, even if it follows the crease axis.
  const working=!arranging&&!!obj&&obj===d.previous;
  if(working&&obj.k==='tip'&&!obj.craft.tip){
   beginTipBend(d,flatCard(obj.pos),obj.craft,true)
  }
- if(!arranging&&(['bud','pile'].includes(obj?.k)||obj?.k==='mill'&&!obj.flipped&&obj.units&&!turn&&len(x-a,y-b)<=11*u)){
+ if(!d.group&&!arranging&&(['bud','pile'].includes(obj?.k)||obj?.k==='mill'&&!obj.flipped&&obj.units&&!turn&&len(x-a,y-b)<=11*u)){
   setTimeout(()=>{if(d===drag&&!d.moved){d.pick=true;draw()}},220)
  }
  if(working&&obj.k==='paper'&&!obj.step&&obj.craft.tipPlaced){
@@ -5069,6 +5149,15 @@ c.onpointerup=e=>{
  }
  if(d.moved){
   if(a&&!d.turn)tapCarry=null;
+  if(d.group?.length===2&&surfaceAt(x,y)){
+   const prior=JSON.parse(JSON.stringify(b)),dest=looseHit(x,y,a.id);
+   if(!arranging&&trashHit(x,y,true)){b.items=b.items.filter(t=>!d.group.includes(t));b.hand=0}
+   else if(!arranging&&dest?.k==='mill'&&!dest.flipped&&dest.units+d.group.reduce((q,t)=>q+t.units,0)<=1e6){
+    if(!d.group.every(t=>combineLoose(t,dest,x,y))){s.bench=prior;ui();return}
+   }else{placeFragmentGroup(d.group,x,y);b.hand=0}
+   if(!valid(s)||!save())s.bench=prior;
+   ui();return
+  }
   if(!arranging&&a&&!d.turn&&trashHit(x,y,true))return discardFromDesk(d);
   if(a&&!d.turn){
    if(d.pick&&a.k==='mill'){
@@ -5096,7 +5185,9 @@ c.onpointerup=e=>{
    }
    const [px,py]=project(...dragSpot(d,x,y));
    const t=(!arranging&&['pile','book'].includes(a.k)&&a.units&&(fillHit(x,y,a.id)||fillHit(px,py,a.id)))||(!arranging&&['tip','paper'].includes(a.k)&&sheetHit(x,y,a.id))||looseHit(x,y,a.id);
-   if(!arranging&&combineLoose(a,t,x,y,portion(d)))return benchSave();
+   const splitContact=a.k==='bud'&&t?.k==='bud'&&(a.craft.breakTier||t.craft.breakTier);
+   const intentionalMerge=splitContact&&d.pick&&Math.hypot(x-project(...t.pos)[0],y-project(...t.pos)[1])<=8;
+   if(!arranging&&(!splitContact||intentionalMerge)&&combineLoose(a,t,x,y,portion(d)))return benchSave();
    if(d.pick){
     const qty=portion(d);
     if(surfaceAt(x,y)&&qty<a.units){
@@ -5104,7 +5195,7 @@ c.onpointerup=e=>{
     }
    }
    if(!arranging&&prev===a&&['book','bag','supply'].includes(a.k)&&y<d.sy-25*u&&Math.abs(x-d.sx)<24*u)return freeTake(a);
-   if(surfaceAt(x,y)){a.pos=dragSpot(d,x,y);b.hand=0}
+   if(surfaceAt(x,y)){a.pos=a.k==='bud'&&a.craft.breakTier?fragmentDrop(x,y):dragSpot(d,x,y);b.hand=0}
   }
  }else if(a){
   if(!arranging&&d.lid&&a.open)return setBookLid(a,false);
@@ -5125,7 +5216,7 @@ c.onpointerup=e=>{
 // Pinch is a separate capture path: paper and props keep their own touches.
 const blankDesk=(x,y)=>{
  if(!surfaceAt(x,y))return false;
- if(freeDesk())return !trashHit(x,y)&&!looseHit(x,y)&&!sheetHit(x,y)&&!bookLidHit(bench().items.find(t=>t.k==='book'),x,y);
+ if(freeDesk())return !trashHit(x,y)&&!looseHit(x,y,0,true)&&!sheetHit(x,y)&&!bookLidHit(bench().items.find(t=>t.k==='book'),x,y);
  if(hit(x,y))return false;
  if(s.held){
   const [gx,gy]=grip(),p=sheetSize(f());
