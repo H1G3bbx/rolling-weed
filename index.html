@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v95point"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v97buds"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -1881,6 +1881,12 @@ function createSpecimen3D(canvas){
  void main(){
   vec3 N=normalize(n),L=normalize(vec3(-.57,.72,.66));
   float light=max(.0,dot(N,L)),rim=pow(max(0.,1.-abs(N.z)),2.8);
+  if(kind>3.5){
+   vec3 H=normalize(L+vec3(.0,.0,1.));
+   float gloss=pow(max(0.,dot(N,H)),kind>4.5?28.:16.);
+   vec3 resin=col*(.58+.33*light)+vec3(.15,.14,.11)*rim+vec3(.74,.72,.66)*gloss;
+   gl_FragColor=vec4(min(resin,1.),1.);return;
+  }
   if(kind>2.5){
    vec4 projected=uHasSurface>.5?measuredSurface():vec4(col,0.);
    vec3 sampleRGB=projected.rgb;
@@ -1889,8 +1895,10 @@ function createSpecimen3D(canvas){
     float resin=smoothstep(.46,.78,fine*.79+lobed*.21);
     float curl=abs(sin(p.y*83.+p.x*42.+8.*grain(p*17.8)));
     float fibers=pow(curl,15.)*smoothstep(.60,.78,grain(p*26.+45.))*smoothstep(.13,.65,1.-lobed);
-    vec3 inferred=mix(col*(.67+.45*lobed),vec3(.78,.79,.68),resin*.47);
-    inferred=mix(inferred,vec3(.71,.42,.21),fibers*.77);
+    vec3 frost=uReferenceDetail>1.5?mix(vec3(.84,.82,.76),col*1.28,.36):vec3(.78,.79,.68);
+    vec3 inferred=mix(col*(.67+.45*lobed),frost,resin*.47);
+    vec3 rust=uReferenceDetail>1.5?mix(vec3(.74,.47,.25),col*1.3,.27):vec3(.71,.42,.21);
+    inferred=mix(inferred,rust,fibers*.77);
     sampleRGB=mix(inferred,sampleRGB,projected.a*.93);
    }
    gl_FragColor=vec4(clamp(sampleRGB*(.78+.29*light+.027*rim),0.,1.),1.);return;
@@ -2099,6 +2107,74 @@ function createSpecimen3D(canvas){
   }
   return [new Float32Array(raw),new Float32Array(dust)]
  }
+ // Sample actual mesh faces by area; these glands rotate with the surface
+ // and the specimen depth buffer hides the ones on the far side.
+ function glandMesh(ref,id){
+  const v=ref.vertices,idx=ref.indices,faces=[],weights=[],verts=[],elements=[];
+  let state=(id+41)*92779,total=0;
+  const rnd=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
+  const at=(a,k)=>[v[a+k],v[a+k+1],v[a+k+2]];
+  const sum=(a,b,f)=>a.map((x,k)=>x+b[k]*f);
+  for(let j=0;j<idx.length;j+=3){
+   const a=idx[j]*10,b=idx[j+1]*10,c=idx[j+2]*10;
+   const P=at(a,0),Q=at(b,0),R=at(c,0),N=norm(cross(minus(Q,P),minus(R,P)));
+   const rad=[(P[0]+Q[0]+R[0])/3,0,(P[2]+Q[2]+R[2])/3];
+   if((P[1]+Q[1]+R[1])/3<-.95||dot(N,norm(rad))<-.28)continue;
+   const colors=[a,b,c].map(i=>at(i,6));
+   if(colors.every(col=>col[0]>col[1]*1.24&&col[1]>col[2]*1.24))continue;
+   const area=Math.hypot(...cross(minus(Q,P),minus(R,P)));
+   if(area<.000001)continue;
+   total+=area*(.46+.54*Math.max(0,dot(N,norm(rad))));
+   faces.push([a,b,c,N]);weights.push(total);
+  }
+  if(!total)return null;
+  const mix3=(a,b,t)=>a.map((x,i)=>mix(x,b[i],t));
+  function vertex(P,N,col,kind){
+   const i=verts.length/10;verts.push(...P,...N,...col,kind);return i
+  }
+  function connect(a,b){
+   for(let i=0;i<a.length;i++){
+    const n=(i+1)%a.length;elements.push(a[i],a[n],b[i],a[n],b[n],b[i])
+   }
+  }
+  function ring(center,axis,U,B,r,count,col,kind,gain=1,lift=0){
+   const result=[];
+   for(let i=0;i<count;i++){
+    const a=i/count*TAU,rad=U.map((u,k)=>u*cs(a)+B[k]*sn(a));
+    result.push(vertex(sum(center,rad,r),norm(sum(rad.map(x=>x*gain),axis,lift)),col,kind))
+   }
+   return result
+  }
+  for(let j=0;j<920;j++){
+   const ticket=rnd()*total;let lo=0,hi=weights.length-1;
+   while(lo<hi){const m=(lo+hi)>>1;if(weights[m]<ticket)lo=m+1;else hi=m}
+   const [a,b,c,F]=faces[lo],u=Math.sqrt(rnd()),w=rnd();
+   const bary=i=>at(a,i).map((e,k)=>e*(1-u)+v[b+i+k]*u*(1-w)+v[c+i+k]*u*w);
+   const P=bary(0),face=norm(mix3(F,norm(bary(3)),.58));
+   const U=norm(cross(face,Math.abs(face[1])>.85?[1,0,0]:[0,1,0])),B=cross(face,U);
+   const lean=rnd()*TAU,tangent=U.map((x,k)=>x*cs(lean)+B[k]*sn(lean)),
+    A=norm(sum(face,tangent,.07+.25*rnd()));
+   const T=norm(cross(A,U)),V=cross(T,A);
+   const r=.0041+.0055*rnd(),long=rnd()>.22,h=r*(long?2.3+rnd()*2.7:.55+rnd()*.65);
+   const dirt=bary(6),tone=rnd();
+   const head=mix3(dirt,tone<.065?[.86,.63,.32]:[.89,.91,.83],.50+.44*rnd());
+   const stalk=mix3(dirt,[.76,.79,.66],.53+.22*rnd());
+   const base=sum(P,face,-.0015),mid=sum(P,face,h*.49),neck=sum(P,A,h);
+   const shaft0=ring(base,A,T,V,r*.31,3,stalk,4),shaft1=ring(mid,A,T,V,r*.27,3,stalk,4);
+   const shaft2=ring(sum(neck,A,r*.18),A,T,V,r*.20,3,stalk,4);
+   connect(shaft0,shaft1);connect(shaft1,shaft2);
+   const center=sum(neck,A,r*.74),bottom=vertex(sum(center,A,-r*.78),A.map(x=>-x),head,5);
+   const lower=ring(sum(center,A,-r*.37),A,T,V,r*.89,5,head,5,.89,-.45);
+   const upper=ring(sum(center,A,r*.39),A,T,V,r*.83,5,head,5,.83,.49);
+   const top=vertex(sum(center,A,r*.87),A,head,5);
+   connect(lower,upper);
+   for(let k=0;k<5;k++)elements.push(bottom,lower[(k+1)%5],lower[k],top,upper[k],upper[(k+1)%5]);
+  }
+  const data=gl.createBuffer(),index=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,data);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,index);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(elements),gl.STATIC_DRAW);
+  return {data,index,count:elements.length}
+ }
  function use(profile,id,side=0,tier=0){
   const ref=(!side&&!tier&&profile.reference)&&kkModelAssets.get(profile.reference)?.mesh;
   const key=ref?'reference:'+id:JSON.stringify([id,side,tier,profile.colors,profile.stems]);
@@ -2110,6 +2186,7 @@ function createSpecimen3D(canvas){
     drop.bufs.forEach(b=>gl.deleteBuffer(b));
     if(drop.element)gl.deleteBuffer(drop.element);
     if(drop.surface)gl.deleteTexture(drop.surface);
+    if(drop.glands){gl.deleteBuffer(drop.glands.data);gl.deleteBuffer(drop.glands.index)}
     meshCache.delete(oldest);
    }
    if(ref){
@@ -2118,7 +2195,7 @@ function createSpecimen3D(canvas){
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,e);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ref.indices,gl.STATIC_DRAW);
     let tex=null;
     if(ref.surface&&ref.frame)try{tex=bindSurface(ref.surface)}catch{}
-    meshCache.set(key,{bufs:[next],sizes:[ref.indices.length,0],element:e,surface:tex,photoFrame:ref.frame,inferredDetail:ref.inferredDetail});
+    meshCache.set(key,{bufs:[next],sizes:[ref.indices.length,0],element:e,surface:tex,photoFrame:ref.frame,inferredDetail:ref.inferredDetail,ref,id});
    }else{
    const m=mesh(profile,id,side,tier),next=[gl.createBuffer(),gl.createBuffer()];
    m.forEach((v,i)=>{gl.bindBuffer(gl.ARRAY_BUFFER,next[i]);gl.bufferData(gl.ARRAY_BUFFER,v,gl.STATIC_DRAW)});
@@ -2129,7 +2206,8 @@ function createSpecimen3D(canvas){
   active=key;
   canvas.dataset.mesh='ready';canvas.dataset.meshSource=ref?'reconstruction':'procedural';canvas.dataset.meshSurface=surface?'photo':'vertex';canvas.dataset.triangles=String(sizes[0]/3)
  }
- function draw(a,p,z,parts){
+ function draw(a,p,z,parts,glandsInLoupe=false){
+  let glandTriangles=0;
   const size=Math.min(1050,Math.max(380,Math.round((canvas.clientWidth||380)*Math.min(devicePixelRatio||1,2.5))));
   if(canvas.width!==size||canvas.height!==size)canvas.width=canvas.height=size;
   gl.viewport(0,0,size,size);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -2139,16 +2217,26 @@ function createSpecimen3D(canvas){
    const twist=a+(t.side||0)*1.31,tilt=p+(t.side||0)*.12,scale=z*t.scale;
    gl.depthMask(true);gl.disable(gl.BLEND);
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,surface||emptySurface);gl.uniform1i(sampler,0);
-   gl.uniform1f(referenceDetail,inferredDetail?1:0);gl.uniform1f(hasSurface,surface?1:0);if(surface)gl.uniform4f(photoParam,...photoFrame);
+   gl.uniform1f(referenceDetail,Number(inferredDetail)||0);gl.uniform1f(hasSurface,surface?1:0);if(surface)gl.uniform4f(photoParam,...photoFrame);
    gl.uniform4f(view,cs(twist),sn(twist),cs(tilt),sn(tilt));gl.uniform2f(lens,.71*scale,size/570*scale*1.45);gl.uniform2f(place,t.x,t.y);
+   const sample=meshCache.get(active);
+   if(glandsInLoupe&&scale>=1.57&&sample?.ref&&sample.glands===undefined)sample.glands=glandMesh(sample.ref,sample.id);
    for(let j=0;j<bufs.length;j++){
    gl.bindBuffer(gl.ARRAY_BUFFER,bufs[j]);
    attr.forEach((k,i)=>{gl.enableVertexAttribArray(k);gl.vertexAttribPointer(k,i===3?1:3,gl.FLOAT,false,40,i*12)});
    if(j){gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}
    if(element){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,element);gl.drawElements(gl.TRIANGLES,sizes[j],gl.UNSIGNED_SHORT,0)}
    else gl.drawArrays(j?gl.POINTS:gl.TRIANGLES,0,sizes[j])
+   }
+   if(glandsInLoupe&&scale>=1.57&&sample?.glands){
+    const m=sample.glands;
+    gl.bindBuffer(gl.ARRAY_BUFFER,m.data);
+    attr.forEach((k,i)=>gl.vertexAttribPointer(k,i===3?1:3,gl.FLOAT,false,40,i*12));
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.index);
+    gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_SHORT,0);glandTriangles+=m.count/3;
+   }
   }
-  }
+  if(glandsInLoupe)canvas.dataset.trichomeTriangles=String(glandTriangles);
   gl.depthMask(true)
  }
  return {use,draw}
@@ -2230,7 +2318,7 @@ const loupe=(()=>{
   shade.addColorStop(0,'#fff7d125');shade.addColorStop(.38,'#16251f00');shade.addColorStop(1,'#040d08c4');ctx.fillStyle=shade;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.globalCompositeOperation='source-over'
  }
  // Pitch grows with screen-down drag. The Canvas fallback projects directly into y-down coordinates.
- function update(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(d.open){if(use3&&inspect3)inspect3.draw(angle,pitch,zoom);else paint(c,angle,-pitch,zoom)}})}
+ function update(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(d.open){if(use3&&inspect3)inspect3.draw(angle,pitch,zoom,undefined,true);else paint(c,angle,-pitch,zoom)}})}
  function reset(){angle=use3?.36:0;pitch=use3?-.13:0;zoom=1;update()}
  function magnify(z){zoom=Math.min(3.5,Math.max(1,z));update()}
  const dist=()=>{let [u,v]=ptr.values();return Math.hypot(u.clientX-v.clientX,u.clientY-v.clientY)};
