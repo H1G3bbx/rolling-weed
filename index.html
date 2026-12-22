@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v98desk"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v99clearhud"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title>
 <style>
 #settings[open]{display:flex;flex-direction:column;max-height:min(83dvh,680px);overflow:hidden;padding:0}
 #settings .settingsTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:13px 14px;border-bottom:1px solid #f0db9a38;background:#192d25}
@@ -1078,15 +1078,18 @@ function paintRoomHaze(edge){
  if(hazeLevel+hazeFeed<.014){hazeLevel=hazeFeed=0;return}
  // Stops animating once the air clears; the slow layer doesn't need full-frame updates.
  hazeTimer=setTimeout(draw,hazeReduced.matches?260:125);
- if(edge<30)return;
+ // Keep cumulative drifting smoke below the controls. No screen-wide mist wash.
+ const clearY=Math.max($('room').querySelector('header').getBoundingClientRect().bottom,$('deskZoom').getBoundingClientRect().bottom)+12;
+ const span=edge-clearY;
+ if(span<18)return;
  const a=hazeLevel*(hazeReduced.matches?.65:1),t=hazeReduced.matches?0:now/1000;
- g.save();g.beginPath();g.rect(0,0,W,edge);g.clip();
- const mist=grad(0,0,0,edge,'#d0d5d3','#e3dfdbe8','#b1bdc559','#b1bdc500');
- g.globalAlpha=a*.29;g.fillStyle=mist;g.fillRect(0,0,W,edge);
+ g.save();g.beginPath();g.rect(0,clearY,W,span);g.clip();
  const tile=hazeTexture();
- for(let i=0;i<5;i++){
-  const x=W*(-.31+i*.19+.072*sn(t*.18+i*1.24)),y=edge*(.026+.073*(i%3)+.05*cs(t*.21+i*1.36));
-  g.globalAlpha=a*(.47+.12*(i%2));g.drawImage(tile,x,y,W*.82,edge*.64)
+ // Separate drifting wisps at the room edges, not a horizontal fog strip.
+ for(let i=0;i<4;i++){
+  const side=i%2,phase=i*1.87+t*.19,w=W*(.32+.11*seed(850+i)),h=span*(.48+.19*seed(911+i));
+  const cx=W*(side?.90:.10)+W*.065*sn(phase),y=clearY+span*(.04+.17*(i>1)+.04*cs(phase*.73));
+  g.globalAlpha=a*(.27+.10*seed(966+i));g.drawImage(tile,cx-w*.5,y,w,h)
  }
  g.restore()
 }
@@ -3284,7 +3287,7 @@ const personalView=(()=>{
    len=Math.max(23,lengthMM*unit*(1-.53*progress)),
    dockX=ax-27*ashSize,dockY=ay-3*ashSize,
    // Panning may crop the same prop; it never changes how the prop rests on the dish.
-   rot=parked?PI+dockTiltFor(item):near?-2.18:-.37,
+   rot=parked?PI+dockTiltFor(item):near?-PI:-.37,
    dock=len*(charred?.445:.48),
    midX=parked?dockX-Math.cos(rot)*dock:near?mx:state==='free'?finger?.x??freeX*w:w*.5,
    midY=parked?dockY-Math.sin(rot)*dock-(finger?.ashLift||0):near?my:state==='free'?finger?.y??freeY*h:h*.46,
