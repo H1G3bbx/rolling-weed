@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v117smokecurl"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v118directsale"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -1160,6 +1160,13 @@ function customerScene(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(puffTimer)});
 
 function bossPos(){return zoomFactor>1?[X+viewPan()[0]*baseU*.38,project(0,deskFar)[1]-49*baseU]:[X+s.pan[0]*u*.38,Y+(-214+s.pan[1])*u]}
+// The illustrated customer is drawn at base scale, above the desk.
+// Match the visible target rather than the desk surface or zoom magnification.
+function directCustomerHit(x,y){
+ const [bx,by]=bossPos(),edge=project(0,deskFar)[1];
+ if(x<0||x>W||y<0||y>H||zoomFactor>1&&(edge<=30||y>edge))return false;
+ return Math.abs(x-bx)<=70*baseU&&y>=by-57*baseU&&y<=by+49*baseU
+}
 function boss(){g.save();g.translate(...bossPos());g.scale(baseU,baseU);
  if(target()==='boss')oval(0,4,69,65,'#ddfb7e66');
  if(sprite('boss',-82,-63,164,110)){box(-42,32,84,17,3,'#0a1014dd');label('DJ  PALM',0,44,10,'#ddd0a0');g.restore();return}
@@ -3251,7 +3258,8 @@ function render(now){
  if(arranging)return;
  let [x,y]=grip(),z=s.held==='paper'&&s.bench?.direct?deskScale(s.pos.paper[1]):1.23*u,tilt=0,move=drag?.action&&held()?drag:null;
  let du=move?cl((move.x-move.sx)/u,-88,88):0,dv=move?cl((move.y-move.sy)/u,-65,65):0;
- if(s.step!==14&&!isBending(move)){x+=du*u*.14;y+=dv*u*.18-shake*u;}
+ if(s.step===16&&move?.moved){x=move.x-move.offset[0];y=move.y-move.offset[1]}
+ else if(s.step!==14&&!isBending(move)){x+=du*u*.14;y+=dv*u*.18-shake*u;}
  if(drag?.scoop&&drag.moved){
   const q=scoopPose(drag);
   tool('book',q.x,q.y,u*q.scale,0,null,q);
@@ -3321,7 +3329,7 @@ function recipeName(){return (setName(f())?setName(f())+' / ':'')+[batchName(s.c
 function recipeHint(){
  if(needsTrim()&&held())return '余り紙にライターを寄せる／横スワイプでも外せる';
  if(tipWork())return '左右に小刻みで折る／長く払って巻く';
- if(held()&&s.step===16)return '空いた机にドラッグで保管／DJをタップで納品';
+ if(held()&&s.step===16)return '空いた机にドラッグで保管／DJをタップかドラッグで納品';
  if(held()&&s.step===3)return '回す → トレー';
  if(earlyTip())return '紙にクラッチを置く';
  if(s.step===7&&!s.held&&!f().tipPlaced)return 'ケースかクラッチを選択';
@@ -3582,7 +3590,8 @@ function saveTipBend(d,card){
 function hit(x,y,skip=''){
  let order=arranging?keys.slice().sort((a,b)=>len(x-point(a)[0],y-point(a)[1])-len(x-point(b)[0],y-point(b)[1])):[target(),...keys.slice().reverse()].filter(Boolean);
  for(let k of order){if(k==='tray'&&(arranging||!(target()==='tray'||held()&&s.step===3))||k===skip||(!arranging&&k===s.held&&!(s.step===2&&k==='mill'))||!visible(k))continue;let [a,b]=point(k),[w,h]=k==='boss'?[60,53]:k==='tray'?[31,20]:dimensions({k,king:s.king,craft:f(),units:s.looseMass||1,step:s.step});
- const mag=k==='boss'?u:deskScale(s.pos[k]?.[1]||0);
+ if(k==='boss'){if(directCustomerHit(x,y))return k;continue}
+ const mag=deskScale(s.pos[k]?.[1]||0);
  if(k==='tip'&&!f().tip&&s.step<6){
   const q=flatCard(s.pos.tip),dx=x-q.x,dy=y-q.y;
   if(Math.abs(dx*cs(q.angle)+dy*sn(q.angle))<=Math.max(23,u*(q.w+6))&&Math.abs(dy*cs(q.angle)-dx*sn(q.angle))<=Math.max(22,18*u))return k;
@@ -3762,11 +3771,16 @@ c.onpointerup=e=>{
   save();ui();return
  }
  if(s.bench?.focus&&s.step>=10&&s.step<16&&!d.moved&&!d.onGrip&&!d.id&&surfaceAt(x,y))return putBack();
- if(s.step===16&&d.action&&d.moved&&surfaceAt(x,y)&&len(dx,dy)>38){
-  if(hit(x,y)==='boss')return finish();
-  return finish(null,true)
+ if(s.step===16&&d.action&&d.moved&&len(dx,dy)>38){
+  if(document.elementFromPoint(x,y)!==c)return ui();
+  if(directCustomerHit(x,y))return finish([x-d.offset[0],y-d.offset[1]]);
+  if(surfaceAt(x,y))return finish(null,true)
  }
  if(!d.moved){
+  if(!d.onGrip&&held()&&s.step>=13&&s.step<=16&&directCustomerHit(x,y)&&document.elementFromPoint(x,y)===c){
+   if(s.step===16)return finish();
+   return flash(({13:'まだ仕上げ中：本体を上へスワイプ',14:'まだ仕上げ中：持ち上げてトントン',15:needsTrim()?'まだ仕上げ中：余り紙を外す':'まだ仕上げ中：先端をひねる'})[s.step])
+  }
   if(!d.onGrip&&!d.id&&s.held&&surfaceAt(x,y))return ui();
   if(d.onGrip&&!d.action){return clear()}
   tap(d.id,d.action);return
