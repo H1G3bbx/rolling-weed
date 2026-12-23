@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v113inputsmoke"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v114smokepot"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -1000,16 +1000,20 @@ passControls.querySelector('[data-skip]').onclick=()=>{
 function passNote(item){
  return {at:Date.now(),seed:Math.floor(Math.random()*0x100000000),item,pass:'waiting',note:item.note,q:item.quality[0],reverse:item.reverse}
 }
-function tipVapor(ctx,x,y,r,ms,offset=0){
- if(y<58)return;
+function tipVapor(ctx,x,y,r,ms,offset=0,strength=1,ceiling=56){
  ctx.save();
  for(let i=0;i<5;i++){
-  const p=((ms+490*i+offset)%2450)/2450,side=sn(p*6+i*.7+offset*.007);
-  const cx=x+r*(1.2*p+1.9*side*p),cy=y-r*(1+10*p),rad=r*(.8+2.6*p);
-  if(cy-rad<56)continue;
-  const fill=ctx.createRadialGradient(cx,cy,0,cx,cy,rad);
-  fill.addColorStop(0,'#dce5ed');fill.addColorStop(1,'#dce5ed00');
-  ctx.globalAlpha=(.28+.10*(1-p))*sn(PI*p);ctx.fillStyle=fill;ctx.beginPath();ctx.ellipse(cx,cy,rad*.73,rad,0,0,TAU);ctx.fill()
+  const p=((ms+640*i+offset)%3200)/3200,side=sn(p*6+i*.7+offset*.007);
+  const cx=x+r*strength*(1.4*p+2.5*side*p),cy=y-r*strength*(1+16*p),rad=r*strength*(1+3.5*p);
+  const q=cl((cy-rad-ceiling)/Math.max(14,rad*1.5),0,1),fade=q*q*(3-2*q);
+  if(fade<.004)continue;
+  // Gradient and ellipse share one scaled coordinate system, so even
+  // the short side reaches zero alpha instead of exposing an oval edge.
+  ctx.save();ctx.translate(cx,cy);ctx.scale(.68+.13*sn(i*1.7+p*5),1);
+  const fill=ctx.createRadialGradient(0,0,0,0,0,rad);
+  fill.addColorStop(0,'#dce5ed');fill.addColorStop(.35,'#dce5ed96');
+  fill.addColorStop(.72,'#dce5ed28');fill.addColorStop(1,'#dce5ed00');
+  ctx.globalAlpha=(.34+.12*(1-p))*sn(PI*p)*fade;ctx.fillStyle=fill;ctx.beginPath();ctx.ellipse(0,0,rad,rad,0,0,TAU);ctx.fill();ctx.restore()
  }
  ctx.restore()
 }
@@ -1064,7 +1068,7 @@ function customerExchange(t,ms){
    line([10,4,13,5.4,14,5],'#58332788',.55)
   }
   g.restore();
-  if(glowing&&ty>top+9)tipVapor(g,tx,ty,Math.max(1.5,2.5*k),limited?940:ms);
+  if(glowing)tipVapor(g,tx,ty,Math.max(1.5,2.5*k),limited?940:ms,0,1,top);
   if(dt>=1320&&dt<2900&&!limited){
    paintSoftSmoke(g,top,H,smoke=>{
     for(let i=0;i<7;i++){
@@ -1196,13 +1200,13 @@ function visible(k){return k==='bud'?s.step===2:k==='paper'?s.step>=7:k==='tip'?
 let hazeLevel=0,hazeFeed=0,hazeAt=0,hazeTimer=0,hazeSprite;
 const hazeReduced=matchMedia('(prefers-reduced-motion: reduce)');
 function updateRoomHaze(now){
- const dt=Math.max(0,now-hazeAt),clear=Math.exp(-dt/38000),arrive=Math.exp(-dt/950);
+ const dt=Math.max(0,now-hazeAt),clear=Math.exp(-dt/62000),arrive=Math.exp(-dt/1250);
  hazeLevel=hazeLevel*clear+hazeFeed*(clear-arrive);
  hazeFeed*=arrive;hazeAt=now
 }
 function addRoomHaze(now,gain){
  updateRoomHaze(now);
- hazeFeed=Math.min(1-hazeLevel,hazeFeed+.19*gain);
+ hazeFeed=Math.min(1-hazeLevel,hazeFeed+.25*gain);
  draw()
 }
 function hazeTexture(){
@@ -1262,7 +1266,7 @@ function paintRoomHaze(edge){
   for(let i=0;i<4;i++){
    const side=i%2,phase=i*1.87+t*.19,w=W*(.32+.11*seed(850+i)),h=span*(.48+.19*seed(911+i));
    const cx=W*(side?.90:.10)+W*.065*sn(phase),y=clearY+span*(.04+.17*(i>1)+.04*cs(phase*.73));
-   smoke.globalAlpha=a*(.27+.10*seed(966+i));smoke.drawImage(tile,cx-w*.5,y,w,h)
+   smoke.globalAlpha=a*(.30+.10*seed(966+i));smoke.drawImage(tile,cx-w*.5,y,w,h)
   }
  },true)
 }
@@ -4135,7 +4139,8 @@ const personalView=(()=>{
   g.restore();
   personalTargets=[];syncAshSlots();
   const extras=(s.ashRest||[]).slice(0,3);
-  let parkedSmoke=false;
+  const smokeCeiling=$('deskZoom').getBoundingClientRect().bottom+6;
+  let parkedSmoke=false,parkedSources=0;
   for(let i=0;i<restButtons.length;i++){
    const b=restButtons[i],extra=extras[i];b.hidden=!extra;if(!extra)continue;
    const body=extra.item,bodyBurn=isCig(body)?cigAmbient(extra,epoch):(extra.burn||0),used=cl(bodyBurn/lifetime,0,1);
@@ -4150,13 +4155,24 @@ const personalView=(()=>{
     paintAshExtension(end,radius,cl((bodyBurn-(extra.ashAt||0))/(isCig(body)?cigAshLimit:ashLimit),0,1),isCig(body));
    }
    g.restore();
-   if(hot){parkedSmoke=true;tipVapor(g,px-cs(angle)*2,py-sn(angle)*2,Math.max(1.5,radius*.85),low?900:now,i*207)}
+   if(hot){
+    parkedSmoke=true;parkedSources++;
+    const tx=px-cs(angle)*(end-len*.945),ty=py-sn(angle)*(end-len*.945),r=Math.max(1.5,radius*.85);
+    tipVapor(g,tx,ty,r,low?900:now,i*207,1.42,smokeCeiling);
+    emitTipSmoke(extra,tx,ty,r,now,true)
+   }
    // The selectable handle is toward the clutch, leaving the dish's rim draggable.
    const rot=angle+Math.PI,startX=px-cs(rot)*len*(charred?.945:.98),startY=py-sn(rot)*len*(charred?.945:.98);
    setPersonalTarget(b,i,startX,startY,rot,len,radius)
 
   }
-  if(!item){if(paintSmoke(now))frame=requestAnimationFrame(paint);else if(parkedSmoke)idlePaint=setTimeout(redraw,low?430:90);return}
+  if(!item){
+   feedParkedHaze(now,parkedSources);
+   const smoky=paintSmoke(now);
+   if(smoky===2)frame=requestAnimationFrame(paint);
+   else if(smoky||parkedSmoke)idlePaint=setTimeout(redraw,low?430:90);
+   return
+  }
   const [dishX,dishY,dishAngle]=parked?dishPose(s.personal||{item},ax,ay,ashSize):[0,0,0];
   const paper=PAPERS[item.paperId]||PAPERS[0],tip=TIPS[item.tipId]||TIPS[0];
   const progress=consumed?cl((burn(now))/300000,0,1):0;
@@ -4241,19 +4257,42 @@ const personalView=(()=>{
    stroke('#9eafa2',1.15,[-26,3],[-19,9],[-4,11],[16,8],[26,3]);g.restore()
   }
   if(consumed&&near&&ember){g.save();glow(tx,ty,Math.max(12,R*1.5),'#ff742b77');g.restore()}
-  if(ember)tipVapor(g,tx,ty,Math.max(1.8,R*.53),low?960:now);
+  if(ember){
+   const r=Math.max(1.8,R*(parked?.85:.64));
+   tipVapor(g,tx,ty,r,low?960:now,0,parked?1.42:1.1,smokeCeiling);
+   emitTipSmoke(s.personal,tx,ty,r,now,parked);
+   if(parked)parkedSources++
+  }
+  feedParkedHaze(now,parkedSources);
   const smoky=paintSmoke(now);
   if(lit()&&near){
    if(progress>=1&&puffAt!==null){blowSmoke();settle();move(working?'mouthWork':'free');update()}
    else if(ashFull()&&puffAt!==null){blowSmoke();settle();idleStart();flash('灰皿に置いて上下にトントン');move(working?'mouthWork':'free')}
    else if(puffAt!==null)frame=requestAnimationFrame(paint)
   }
-  if(!frame&&(smoky||!low&&(intro&&reveal<1||ashPop<1)))frame=requestAnimationFrame(paint);
-  if(!frame&&(ember||parkedSmoke)&&(!low||props.some(q=>isCig(q?.item)&&!q.out)))idlePaint=setTimeout(redraw,low?430:90)
+  if(!frame&&(smoky===2||!low&&(intro&&reveal<1||ashPop<1)))frame=requestAnimationFrame(paint);
+  if(!frame&&(smoky||ember||parkedSmoke)&&(!low||smoky||props.some(q=>isCig(q?.item)&&!q.out)))idlePaint=setTimeout(redraw,low?430:90)
  }
  // 4 small procedural density maps, reused with fixed-budget Canvas composites.
- const smokeArt=[],smokeClouds=[];
- let smokeSerial=0;
+ const smokeArt=[],smokeClouds=[],smokeEmitters=new WeakMap();
+ let smokeSerial=0,parkedHazeAt=-Infinity;
+ const smokeBudget=81,exhaleDuration=8.4,tipDuration=6.2;
+ function emitTipSmoke(source,x,y,r,now,parked){
+  if(low||!source||typeof source!=='object')return;
+  const gap=parked?650:1050,last=smokeEmitters.get(source);
+  if(last!==undefined&&now-last<gap)return;
+  smokeEmitters.set(source,now);
+  smokeClouds.push({at:now,x,y,gain:cl(r/4,.70,1.25)*(parked?1.07:.73),seed:++smokeSerial*79,duration:parked?tipDuration:4.8,kind:'tip'})
+ }
+ function feedParkedHaze(now,count){
+  if(low||!count||now-parkedHazeAt<2000)return;
+  parkedHazeAt=now;
+  // A small contribution from visible lit props only; no permanent fog.
+  addRoomHaze(now,.045*count)
+ }
+ function smokeLayers(index,count,budget,cap){
+  return Math.min(cap,Math.floor((index+1)*budget/count)-Math.floor(index*budget/count))
+ }
  const fade=t=>{t=cl(t,0,1);return t*t*(3-2*t)};
  function smokeTile(n){
   if(smokeArt[n])return smokeArt[n];
@@ -4280,8 +4319,8 @@ const personalView=(()=>{
   const now=performance.now(),length=Math.max(0,now-puffAt);
   if(length<85)return;
   const {mx,my}=zone();
-  const gain=.68+.37*fade(length/1850);
-  smokeClouds.push({at:now,x:mx,y:my,gain,seed:++smokeSerial*79,duration:low?.5:3.2});
+  const gain=.83+.35*fade(length/1850);
+  smokeClouds.push({at:now,x:mx,y:my,gain,seed:++smokeSerial*79,duration:low?1.4:exhaleDuration,still:low});
   addRoomHaze(now,gain);
  }
  function paintSmoke(now){
@@ -4290,29 +4329,52 @@ const personalView=(()=>{
    if(now-smokeClouds[i].at>=1000*smokeClouds[i].duration)smokeClouds.splice(i,1);
   if(!smokeClouds.length)return false;
   const clearY=$('deskZoom').getBoundingClientRect().bottom+6,z=Math.min(W/390,H/690);
-  const layers=cl(Math.floor(81/smokeClouds.length),3,27);
+  const puffs=smokeClouds.filter(c=>c.kind!=='tip'),trails=smokeClouds.filter(c=>c.kind==='tip');
+  // Preserve the original 81 textured lobes maximum even with many lit props.
+  // Ambient-only frames remain on the lower-frequency idle redraw path.
+  const trailBudget=Math.min(trails.length*5,puffs.length?42:smokeBudget);
+  const puffBudget=smokeBudget-trailBudget;
   paintSoftSmoke(g,clearY,H,smoke=>{
-   for(const cloud of smokeClouds){
-    const elapsed=(now-cloud.at)/1000;
-    if(elapsed<0)continue;
-    paintCloud(smoke,cloud,elapsed,z,layers)
+   for(let j=0;j<trails.length;j++){
+    const cloud=trails[j],elapsed=(now-cloud.at)/1000,layers=smokeLayers(j,trails.length,trailBudget,5);
+    if(elapsed>=0&&layers)paintTrail(smoke,cloud,elapsed,z,layers)
    }
-  });return true
+   for(let j=0;j<puffs.length;j++){
+    const cloud=puffs[j],elapsed=(now-cloud.at)/1000,layers=smokeLayers(j,puffs.length,puffBudget,27);
+    if(elapsed>=0&&layers)paintCloud(smoke,cloud,elapsed,z,layers)
+   }
+  });return puffs.length?2:1
  }
- function paintCloud(smoke,{x:ox,y:oy,gain,seed:offset,duration},elapsed,z,layers){
-  if(duration===.5){
-   const a=.55*(1-fade(elapsed/duration)),r=76*z*gain;smoke.save();smoke.globalAlpha=a;
+ function paintTrail(smoke,{x:ox,y:oy,gain,seed:offset,duration},elapsed,z,layers){
+  const endFade=1-fade((elapsed-duration*.38)/(duration*.62));
+  for(let k=0;k<layers;k++){
+   const j=layers===1?0:Math.round(k*4/(layers-1)),i=offset+j,t=elapsed-j*.10;if(t<=0)continue;
+   const v=seed(i+31)-.5,w=seed(i+98)-.5,spread=5+7*t;
+   const x=ox+z*(v*spread*2+Math.sin(t*1.5+i*.91)*spread*.54),
+    y=oy-z*((17+5*w)*t+4.4*t*t/(1+.26*t));
+   const rad=z*gain*(5+seed(i+83)*5+(9+seed(i+171)*8)*Math.pow(t,.83));
+   const a=.34*gain*fade(t/.19)*endFade*(1-.47*fade(t/duration));
+   if(a<.008)continue;
+   smoke.save();smoke.globalAlpha=cl(a*Math.min(1.5,Math.sqrt(5/layers)),0,.58);
+   smoke.translate(x,y);smoke.rotate(Math.sin(t*.9+i*.21)*.52);
+   smoke.drawImage(smokeTile(j%4),-rad*.73,-rad,rad*1.46,rad*2);smoke.restore()
+  }
+ }
+ function paintCloud(smoke,{x:ox,y:oy,gain,seed:offset,duration,still},elapsed,z,layers){
+  if(still||duration===.5){
+   const a=.62*(1-fade(elapsed/duration)),r=88*z*gain;smoke.save();smoke.globalAlpha=a;
    smoke.drawImage(smokeTile(0),ox-r/2,oy-r*.64,r,r);smoke.restore();return
   }
-  const endFade=1-fade((elapsed-1.65)/1.55);
-  // Draw newest, denser source lobes over the older, lofting cloud.
+  const endFade=1-fade((elapsed-duration*.42)/(duration*.58));
+  // Lift gradually and keep the denser source lobes distinct; previous
+  // particles retain their own time/origin while the next puff arrives.
   for(let k=0;k<layers;k++){
-   const j=Math.round(k*26/(layers-1)),i=j+offset,t=elapsed-j*.023;if(t<=0)continue;
+   const j=layers===1?0:Math.round(k*26/(layers-1)),i=j+offset,t=elapsed*.42+.63*(1-Math.exp(-elapsed*2.5))-j*.023;if(t<=0)continue;
    const v=seed(i+133)-.5,w=seed(i+281)-.5,jet=1-Math.exp(-t*3.2),spread=31*jet+44*t,wave=Math.sin(t*3.1+i*1.31);
    const x=ox+z*(-47*jet*gain+v*spread*2.4+22*wave*t),y=oy-z*(71*jet+(86+22*v)*t+5*t*t+w*spread*1.34);
    const rad=z*gain*(16+seed(i+437)*24+(41+seed(i+263)*25)*Math.pow(t,.72));
-   const a=(j<9?.54:.35)*gain*fade(t/.115)*endFade*(1-.55*fade(t/2.7));
-   if(a<.014)continue;
+   const a=(j<9?.58:.40)*gain*fade(t/.115)*endFade*(1-.43*fade(t/2.7));
+   if(a<.008)continue;
    smoke.save();smoke.globalAlpha=cl(a*Math.min(1.45,Math.sqrt(27/layers)),0,.85);smoke.translate(x,y);smoke.rotate((seed(i+132)-.5)*1.7+(seed(i+45)-.5)*1.25*t);
    smoke.drawImage(smokeTile(j%4),-rad,-rad*.80,2*rad,rad*1.6);smoke.restore()
   }
@@ -6573,7 +6635,7 @@ $('appUpdate').onclick=async()=>{
    moved=true;
    const ease=Math.max(0,1-6/Math.max(1,length))/Math.sqrt(zoom);
    yaw=start[2]-tx*ease*3.4/w;
-   pitch=cl(start[3]-ty*ease*2.6/h,view===1?.14:-1.25,view===1?.85:1.25)
+   pitch=cl(start[3]+(view===1?ty:-ty)*ease*2.6/h,view===1?.14:-1.25,view===1?.85:1.25)
   }
   request()
  };
