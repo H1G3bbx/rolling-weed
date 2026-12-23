@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v110touchpack"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v111packshape"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -255,88 +255,112 @@ const CIG_PACKS=Object.freeze([
 ]);
 const maxDeskCigarettes=24,cigarettePackCount=20;
 // Original fictional game prop with rigid paperboard lid and separate inner collar.
-const cigarettePackPrice=30,cigBox={w:25,z:37,h:16,cut:-17};
+// Fictional game prop: upright rigid carton, diagonal lid joint and recessed inner collar.
+const cigarettePackPrice=30,cigBox={w:27,d:11,h:84,back:64,front:56};
 function cigLidFrame(P,opened){
- const a=opened?Math.PI*.81:0,C=Math.cos(a),S=Math.sin(a),{z,h}=cigBox;
- return (x,y,v)=>P(x,-z+(y+z)*C-(v-h)*S,h+(y+z)*S+(v-h)*C)
+ const a=opened?Math.PI*.60:0,C=Math.cos(a),S=Math.sin(a),{d,back}=cigBox;
+ return (x,y,z)=>P(x,-d+(y+d)*C-(z-back)*S,back+(y+d)*S+(z-back)*C)
 }
 function cigPackProjection(x,P,p,open=false,count=cigarettePackCount){
- const {w,z,h,cut}=cigBox;
- function quad(coords,color,edge=null,Q=P){
-  const pts=coords.map(a=>Q(...a));
-  x.beginPath();pts.forEach((a,i)=>i?x.lineTo(...a):x.moveTo(...a));x.closePath();
+ const {w,d,h,back,front}=cigBox;
+ function shape(coords,color,edge=null,Q=P){
+  const pts=coords.map(a=>Q(...a));x.beginPath();pts.forEach((a,i)=>i?x.lineTo(...a):x.moveTo(...a));x.closePath();
   if(Array.isArray(color)){const q=x.createLinearGradient(...pts[0],...pts[2]);color.forEach((c,i)=>q.addColorStop(i/(color.length-1),c));x.fillStyle=q}
-  else x.fillStyle=color;
-  x.fill();if(edge){x.strokeStyle=edge;x.lineWidth=.48;x.stroke()}
+  else x.fillStyle=color;x.fill();if(edge){x.strokeStyle=edge;x.lineWidth=.45;x.stroke()}
  }
- const panel=(Q,y0,y1,top)=>quad([[-w,y0,top],[w,y0,top],[w,y1,top],[-w,y1,top]],[p.bg,p.bg,p.edge],p.edge+'96',Q);
- const ink=(Q,y0,y1,height,fn)=>{
-  const A=Q(-w,y0,height),B=Q(w,y0,height),D=Q(-w,y1,height);
-  x.save();x.transform((B[0]-A[0])/50,(B[1]-A[1])/50,(D[0]-A[0])/(y1-y0),(D[1]-A[1])/(y1-y0),A[0],A[1]);fn();x.restore()
- };
- // Body, side wall, folded lower edges, and softly shaded printed carton.
- quad([[-w,z,0],[-w,z,h],[w,z,h],[w,z,0]],[p.edge,p.bg,p.edge]);
- quad([[w,cut,0],[w,cut,h],[w,z,h],[w,z,0]],[p.bg,p.edge,p.bg],p.edge+'ad');
- quad([[-w,cut,0],[-w,cut,h],[-w,z,h],[-w,z,0]],p.edge);
- panel(P,cut,z,h);
- ink(P,cut,z,h+.05,()=>{
-  const gl=x.createLinearGradient(0,0,50,47);gl.addColorStop(0,'#ffffff13');gl.addColorStop(.5,'#ffffff00');gl.addColorStop(1,'#00000020');x.fillStyle=gl;x.fillRect(.6,0,48.8,53);
-  x.fillStyle=p.accent;x.fillRect(1,1,48,.55);x.fillRect(1,43,48,.42);x.fillRect(1,46,48,1.4);
-  x.strokeStyle=p.accent+'8c';x.lineWidth=.35;x.strokeRect(2,3,46,38);
-  x.textAlign='center';x.textBaseline='middle';x.fillStyle=p.ink;
-  if(p.motif==='stars'){
-   for(let i=0;i<7;i++){const a=11+i*4.5,b=10+((i*5+3)%6)*.73;x.beginPath();x.moveTo(a,b-1.7);x.lineTo(a+1.2,b);x.lineTo(a,b+1.7);x.lineTo(a-1.2,b);x.closePath();x.fill()}
-  }else if(p.motif==='sky'){
-   x.strokeStyle=p.accent;x.lineWidth=.85;for(let i=0;i<4;i++){x.beginPath();x.moveTo(8,11+i*2);x.bezierCurveTo(18,2+i*2,29,17+i*2,42,8+i*2);x.stroke()}
-  }else{
-   x.strokeStyle=p.accent;x.lineWidth=.85;for(let i=0;i<3;i++){x.beginPath();x.moveTo(9+i*2,10+i*2);x.quadraticCurveTo(20,3+i*2,25,15);x.quadraticCurveTo(30,3+i*2,41-i*2,10+i*2);x.stroke()}
-  }
-  x.font='bold 7.5px Georgia,serif';x.fillText(p.word,25,23,43);
-  x.font='bold 5.1px system-ui';x.fillStyle=p.accent;x.fillText(p.line,25,31,40);
-  x.fillStyle=p.ink;x.font='bold 8px system-ui';x.fillText(String(p.number),25,38);
-  for(let i=0;i<19;i++){x.fillStyle=p.ink+'a8';x.fillRect(18+i*.74,49.35,i%3===0?.38:.18,2.35)}
- });
+ const boxSide=(side,lo,hi)=>[[side*w,-d,lo[0]],[side*w,d,lo[1]],[side*w,d,hi[1]],[side*w,-d,hi[0]]];
+ const face=(a,b,y=d)=>[[-w,y,a],[w,y,a],[w,y,b],[-w,y,b]];
+ function print(Q,y,z0,z1,fn){
+  const A=Q(-w,y,z1),B=Q(w,y,z1),D=Q(-w,y,z0);
+  x.save();x.transform((B[0]-A[0])/(2*w),(B[1]-A[1])/(2*w),(D[0]-A[0])/(z1-z0),(D[1]-A[1])/(z1-z0),...A);fn(z1-z0);x.restore()
+ }
+ function mark(){
+  x.fillStyle=p.accent;x.textAlign='center';x.textBaseline='middle';
+  if(p.motif==='stars'){for(let r=0;r<3;r++)for(let c=0;c<4;c++){x.font='4px Georgia';x.fillText('✦',21+c*4,3+r*3.1)}}
+  else if(p.motif==='sky'){x.lineWidth=.65;x.strokeStyle=p.accent;for(let r=0;r<3;r++){x.beginPath();x.moveTo(10,5+r*2);x.bezierCurveTo(25,-2+r*2,32,11+r*2,44,4+r*2);x.stroke()}}
+  else {x.font='9px Georgia';x.fillText('❧',27,7)}
+ }
+ // Back/inside of the carton. The hinge lies at the top of the rear wall,
+ // not along the broad printed face.
+ shape(face(0,back,-d),[p.edge,p.bg,p.edge]);
+ shape(boxSide(-1,[0,0],[back,front]),[p.edge,p.bg]);
  if(open){
-  // Inner tray and collar prevent an empty gap behind the visible filters.
-  quad([[-w,-z,0],[w,-z,0],[w,cut,0],[-w,cut,0]],'#5b5650');
-  quad([[-w,-z,0],[-w,-z,h],[ -w,cut,h],[-w,cut,0]],'#a9a69c');
-  quad([[w,-z,0],[w,-z,h],[w,cut,h],[w,cut,0]],'#ddd8cb');
-  quad([[-w,-z,0],[w,-z,0],[w,-z,h],[-w,-z,h]],'#bdb8aa');
-  quad([[-w+1,cut,1],[w-1,cut,1],[w-1,cut,h-2],[-w+1,cut,h-2]],'#d1cbba');
-  // Visible 20 separate ends in three staggered rows (7/6/7).
+  shape([[-w+1,-d+1,back],[w-1,-d+1,back],[w-1,-d+1,80],[-w+1,-d+1,80]],['#d5d0c4','#a6a097'],'#c8c1b4');
+  // Inner collar has tall side ears and a recessed U-shaped front.
+  shape([[-w+1,-d+1,back],[-w+1,d-1,front],[-w+1,d-1,77],[-w+1,-d+1,80]],['#e4ded1','#a8a094']);
+  // Each filter is a real upright solid, with three rows along the narrow mouth.
   let i=0;
   for(let row=0;row<3;row++)for(let col=0;col<(row===1?6:7);col++,i++){
    if(i>=count)continue;
-   const a=(col-(row===1?2.5:3))*6.25,b=-z+3.7+row*5.8,ht=h-1.05;
-   const circle=(r,c,v=ht)=>{const pts=Array.from({length:16},(_,j)=>[a+Math.cos(j*Math.PI/8)*r,b+Math.sin(j*Math.PI/8)*r,v]);quad(pts,c)};
-   circle(2.95,'#726f61',ht-.3);circle(2.75,'#f5f0df');circle(2.32,p.filter);
+   const a=(col-(row===1?2.5:3))*7.15,b=-7.1+row*7.05,r=3.37,top=80.9-.55*((i*7)%4);
+   // Shaded cylinder side, not a disc pasted onto the broad face.
+   for(let j=0;j<10;j++){const t=Math.PI*j/10,n=Math.PI*(j+1)/10;
+    const c=232-Math.round(26*Math.abs(Math.cos(t)));
+    shape([[a+r*Math.cos(t),b+r*Math.sin(t),60],[a+r*Math.cos(n),b+r*Math.sin(n),60],[a+r*Math.cos(n),b+r*Math.sin(n),top],[a+r*Math.cos(t),b+r*Math.sin(t),top]],'rgb('+c+','+c+','+(c-5)+')');
+   }
+   shape(Array.from({length:20},(_,j)=>[a+r*Math.cos(j*Math.PI/10),b+r*Math.sin(j*Math.PI/10),top]),'#f5f2e8','#888478');
+   shape(Array.from({length:16},(_,j)=>[a+(r-.45)*Math.cos(j*Math.PI/8),b+(r-.45)*Math.sin(j*Math.PI/8),top+.045]),p.filter);
   }
-  quad([[-w,-z,h],[-w+1,-z+1,h],[w-1,-z+1,h],[w,-z,h]],'#e7e0d1');
+  // Two raised collar ears and a curved central cutaway; visible cigarette
+  // shafts are clipped by physical walls, not by a rectangular tray.
+  const Y=d-.85;
+  shape([[-w+.75,Y,front],[w-.75,Y,front],[w-.75,Y,78],[w-5,Y,79],[w-8,Y,77],[w-10,Y,70],[w-12,Y,67],[-w+12,Y,67],[-w+10,Y,70],[-w+8,Y,77],[-w+5,Y,79],[-w+.75,Y,78]], [p.bg,p.edge,p.bg],'#d7d0ba');
+  shape([[w-.75,-d+1,back],[w-.75,d-.85,front],[w-.75,d-.85,78],[w-.75,-d+1,80]],[p.bg,p.edge],'#a19b8f');
  }
- const Q=cigLidFrame(P,open),lidTop=h+.05;
- // The lid is a single rigid volume; front hinge edge stays attached.
- quad([[-w,-z,0],[w,-z,0],[w,-z,h],[-w,-z,h]],[p.bg,p.edge],null,Q);
- quad([[w,-z,0],[w,-z,h],[w,cut,h],[w,cut,0]],[p.edge,p.bg],null,Q);
- if(open)quad([[-w,cut,0],[w,cut,0],[w,cut,h],[-w,cut,h]],'#ddd7c6',null,Q);
- panel(Q,-z,cut,h);
- if(!open)ink(Q,-z,cut,lidTop,()=>{
-  x.fillStyle=p.accent;x.fillRect(1,2,48,.65);x.fillRect(1,17,48,.65);
-  x.fillStyle=p.ink;x.font='bold 4.6px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText(p.word,25,10,45);
-  x.strokeStyle='#ffffff29';x.lineWidth=.45;x.strokeRect(1,1,48,17);
+ // Body has unchanged rectangular footprint whether the lid opens or closes.
+ shape(boxSide(1,[0,0],[back,front]),[p.edge,p.bg,p.edge],'#ffffff28');
+ const A=P(w,-d,back),B=P(w,d,front),D=P(w,-d,0);
+ x.save();x.transform((B[0]-A[0])/(2*d),(B[1]-A[1])/(2*d),(D[0]-A[0])/back,(D[1]-A[1])/back,...A);
+ x.fillStyle=p.ink;x.font='4.2px Georgia';x.textAlign='left';x.save();x.translate(7,35);x.rotate(-Math.PI/2);x.fillText(p.word,0,0,32);x.restore();
+ x.fillStyle='#e5e1d4';x.fillRect(5,43,13,15);
+ for(let i=0;i<17;i++){x.fillStyle=i%3===0?'#282825':'#52514b';x.fillRect(6+i*.64,44,i%4===0?.42:.21,12.8)}
+ x.restore();
+ shape(face(0,front),[p.bg,p.bg,p.edge],'#ffffff25');
+ print(P,d,0,front,H=>{
+  mark();
+  x.fillStyle=p.ink;x.font='bold 6.8px Georgia';x.textAlign='center';x.textBaseline='middle';x.fillText(p.line+'  '+p.number,27,15,49);
+  x.fillStyle=p.ink+'bb';x.fillRect(2,21,50,.63);
+  // Original fictional warning-panel typography, no brand logo reproduction.
+  x.fillStyle=p.ink;x.font='4.25px system-ui';x.textAlign='left';
+  ['喫煙は健康を損なう','おそれがあります。','20歳未満の喫煙は','法律で禁じられています。'].forEach((v,i)=>x.fillText(v,3,27+i*5.6,48));
+  x.fillStyle=p.accent+'99';x.fillRect(3,H-5,48,.55);
  });
- if(!open)quad([[-w,cut,h+.11],[w,cut,h+.11],[w,cut+.38,h+.11],[-w,cut+.38,h+.11]],p.edge)
- else {
-  // Inner board face, scored folds and small collar reveal on underside.
-  quad([[-w+1,-z+1,.1],[w-1,-z+1,.1],[w-1,cut-1,.1],[-w+1,cut-1,.1]],['#c8c2b3','#ebe5d7','#b3ac9a'],p.edge+'66',Q);
-  quad([[-w+2,cut-2,.2],[w-2,cut-2,.2],[w-2,cut-1,.2],[-w+2,cut-1,.2]],'#8c8778',null,Q)
+ print(P,d+.025,0,front,H=>{x.strokeStyle='#ffffff22';x.lineWidth=.45;x.strokeRect(.55,.55,52.9,H-1.1)});
+ const Q=cigLidFrame(P,open);
+ if(!open){
+  shape(boxSide(1,[back,front],[h,h]),[p.bg,p.edge], '#ffffff22',Q);
+  shape(face(front,h),[p.bg,p.edge,p.bg], '#ffffff33',Q);
+  shape([[-w,-d,h],[w,-d,h],[w,d,h],[-w,d,h]],[p.bg,p.edge],'#ffffff30',Q);
+  print(Q,d,front,h,H=>{
+   mark();x.fillStyle=p.ink;x.font='bold 7.7px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText(p.word,27,H*.58,50);
+   x.fillStyle=p.accent;x.fillRect(3,H-3,48,.8)
+  })
+ }else{
+  // Hollow hinged lid: roof and angled walls surround the visible inner board.
+  shape(face(back,h,-d),[p.edge,p.bg], '#ffffff30',Q);
+  shape(boxSide(-1,[back,front],[h,h]),[p.bg,p.edge], '#ffffff27',Q);
+  shape([[-w,-d,h],[w,-d,h],[w,d,h],[-w,d,h]],['#c4c0b3','#ede7d9','#b3aa99'],'#d8d0be',Q);
+  shape(boxSide(1,[back,front],[h,h]),[p.bg,p.edge],'#ffffff35',Q);
+  shape(face(front,h,d),[p.bg,p.edge,p.bg],'#d0cab9',Q);
+  print(Q,d,front,h,H=>{x.textAlign='center';x.textBaseline='middle';x.fillStyle=p.ink;x.font='bold 6.3px Georgia';x.fillText(p.word,27,H*.55,48)});
  }
 }
 function drawDeskCigarette(P,id){
  const p=CIG_PACKS[id],r=3.35;
- const fill=(z,f,color)=>poly([P(z,-r,1),P(f,-r,1),P(f,r,1),P(z,r,1)].flat(),color);
- fill(-41,15,'#eceada');fill(15,41,p.filter);fill(15.1,16.4,p.band);
- poly([P(-40.9,-r+.9,1),P(14.9,-r+.9,1),P(14.9,-r+2,1),P(-40.9,-r+2,1)].flat(),'rgba(255,255,249,.32)');
- poly([P(-41,-r,1),P(-39,-r,1),P(-39,r,1),P(-41,r,1)].flat(),'#66503a')
+ const face=(coords,color)=>poly(coords.map(a=>P(...a)).flat(),color);
+ for(let j=0;j<16;j++){
+  const a=Math.PI*j/16,b=Math.PI*(j+1)/16;
+  const ring=(l,t)=>[l,r*Math.cos(t),r+r*Math.sin(t)];
+  const shade=Math.sin((a+b)/2);
+  const n=Math.round(199+48*shade);
+  face([ring(-41,a),ring(15,a),ring(15,b),ring(-41,b)],'rgb('+n+','+n+','+(n-5)+')');
+  face([ring(15,a),ring(41,a),ring(41,b),ring(15,b)],p.filter);
+  face([ring(15,a),ring(16.2,a),ring(16.2,b),ring(15,b)],p.band);
+  if(shade<.66)face([ring(16.2,a),ring(41,a),ring(41,b),ring(16.2,b)],'rgba(23,20,13,'+(.16*(1-shade))+')');
+ }
+ const end=(l,c,rad)=>face(Array.from({length:24},(_,j)=>[l,rad*Math.cos(j*Math.PI/12),r+rad*Math.sin(j*Math.PI/12)]),c);
+ end(-41,'#e8e1cf',r);end(-41,'#82735b',r-.48);
+ end(41,'#eee9dd',r);end(41,p.filter,r-.35);
 }
 // FICTIONAL_CIGARETTE_CATALOG_END
 function picks(x){return Object.fromEntries(Object.entries(catalogs).map(([k,list])=>[k,Number.isInteger(x[k])&&list[x[k]]?x[k]:0]))}
@@ -868,7 +892,9 @@ function rollPhoto(ctx,item,L,R,burn=0,projection=1){
   ctx.fillStyle=body;ctx.fillRect(0,-r,L,2*r);
   const f=ctx.createLinearGradient(0,-r,0,r);f.addColorStop(0,'#a9a28f');f.addColorStop(.38,p.filter);f.addColorStop(.68,p.filter);f.addColorStop(1,'#858171');
   ctx.fillStyle=f;ctx.fillRect(0,-r,filter,2*r);
-  ctx.fillStyle=p.band;ctx.fillRect(Math.max(0,filter-1.8),-r,1.6,2*r);
+  ctx.fillStyle=p.band;ctx.fillRect(Math.max(0,filter-r*.36),-r,r*.29,2*r);
+  ctx.fillStyle='#ffffff66';ctx.fillRect(Math.max(0,filter-r*.07),-r,r*.075,2*r);
+  ctx.fillStyle='#49483b12';for(let f=filter+r;f<L-r;f+=Math.max(2.5,r*.9))ctx.fillRect(f,-r,.26,2*r);
   ctx.fillStyle='#d4d1c4';ctx.beginPath();ctx.ellipse(0,0,r*.25,r,0,0,TAU);ctx.fill();
   ctx.fillStyle='#70624e';ctx.beginPath();ctx.ellipse(L,0,r*.21,r*.91,0,0,TAU);ctx.fill();ctx.restore();return r
  }
@@ -4651,7 +4677,7 @@ function showCigaretteTray(reset){
   const btn=document.createElement('button'),cv=document.createElement('canvas'),small=document.createElement('small');
   const offer=cigarettePackOffer(reserve,p.id);btn.dataset.cigPack=String(p.id);btn.disabled=locked||s.coins<offer.price;btn.setAttribute('aria-pressed',String(pack?.cigId===p.id));
   cv.width=156;cv.height=112;cv.setAttribute('aria-hidden','true');
-  cigPackProjection(cv.getContext('2d'),(x,y,z)=>[77+1.23*x+.24*y,58+.99*y-.77*z],p);
+  cigPackProjection(cv.getContext('2d'),(x,y,z)=>[77+1.15*x-.35*y,88+.80*y-.83*z],p);
   small.textContent=offer.restock?(offer.price?offer.price+' CR ・ 20本入り':'初回用 ・ 20本入り'):'所持 '+offer.count+' / 20本';
   btn.append(cv,p.name,small);box.append(btn);
   btn.onclick=()=>{if(!placeDeskCigarettePack(p.id))return;$('materialsTray').close();flash('机に配置しました')};
@@ -4810,13 +4836,16 @@ function bookLidHit(t,x,y){
 }
 function cigPackLidHit(t,x,y){
  if(!t?.open||t.k!=='cigpack')return false;
- const {w,z,h,cut}=cigBox,Q=cigLidFrame(basis(0,0,u,.12,.12,0,t.pos),true);
- // Either visible face is valid, not just the narrow outer panel.
- return [0,h].some(v=>{
-  const A=Q(-w,-z,v),B=Q(w,-z,v),C=Q(-w,cut,v),ux=B[0]-A[0],uy=B[1]-A[1],vx=C[0]-A[0],vy=C[1]-A[1],dx=x-A[0],dy=y-A[1],det=ux*vy-uy*vx;
-  if(Math.abs(det)<1)return false;const q=(dx*vy-dy*vx)/det,r=(ux*dy-uy*dx)/det;
-  return q>=-.10&&q<=1.10&&r>=.24&&r<=1.20
- })
+ const {w,d,h,front}=cigBox,Q=cigLidFrame(basis(0,0,u,-.23,0,0,t.pos),true);
+ return [[Q(-w,-d,h),Q(w,-d,h),Q(w,d,h),Q(-w,d,h)],[Q(-w,d,front),Q(w,d,front),Q(w,d,h),Q(-w,d,h)]].some(pts=>packPolygonHit(pts,x,y,4))
+}
+function packPolygonHit(pts,x,y,pad=0){
+ let sign=0,inside=true;
+ for(let i=0;i<pts.length;i++){
+  const a=pts[i],b=pts[(i+1)%pts.length],cross=(b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]);
+  if(Math.abs(cross)<.001)continue;const z=Math.sign(cross);if(sign&&sign!==z)inside=false;sign=z;
+ }
+ return inside||pts.some((a,i)=>shaftDistance(x,y,a,pts[(i+1)%pts.length])<=pad)
 }
 function setBookLid(t,open){
  t.open=open;bench().hand=t.id;benchSave();
@@ -4884,9 +4913,17 @@ function shaftDistance(x,y,a,b){
 function looseHitGeometry(t,x,y){
  const [a,b]=project(...t.pos),[w,h]=dimensions(t),z=deskScale(t.pos[1]);
  if(t.k==='cigarette'){
-  const P=basis(a,b,z,.08,-.2,0,t.pos),A=P(-41,0,1),B=P(41,0,1);
+  const P=basis(a,b,z,.08,-.2,0,t.pos),A=P(-41,0,3.35),B=P(41,0,3.35);
   const d=shaftDistance(x,y,A,B),r=Math.max(3,3.35*z)+1;
   return {inside:d<=r,distance:Math.max(0,d-r),rank:d/r}
+ }
+ if(t.k==='cigpack'){
+  const {w,d,h,front}=cigBox,P=basis(a,b,z,-.23,0,0,t.pos),Q=cigLidFrame(P,t.open);
+  const pts=[P(-w,d,0),P(w,d,0),P(w,d,t.open?front:h),P(-w,d,t.open?front:h)];
+  const corners=[...pts,...[-w,w].flatMap(i=>[-d,d].flatMap(j=>[P(i,j,0),P(i,j,t.open?front:h),Q(i,j,h)]))];
+  const X=corners.map(q=>q[0]),Y=corners.map(q=>q[1]),l=Math.min(...X),r=Math.max(...X),top=Math.min(...Y),bottom=Math.max(...Y);
+  const dd=Math.hypot(Math.max(0,l-x,x-r),Math.max(0,top-y,y-bottom));
+  return {inside:dd===0,distance:dd,rank:Math.max(Math.abs(x-(l+r)/2)/Math.max(1,(r-l)/2),Math.abs(y-(top+bottom)/2)/Math.max(1,(bottom-top)/2))}
  }
  const fragment=t.k==='bud'&&t.craft.torn;
  const rx=fragment?Math.max(4,15*z*Math.cbrt(t.units)):Math.max(3,w*z),ry=fragment?rx:Math.max(3,h*z*.9);
@@ -5035,7 +5072,7 @@ function freeDraw(){
     }
    }
    if(t.k==='cigpack'){
-    cigPackProjection(g,basis(x,y,deskScale(at[1]),.12,.12,0,at),CIG_PACKS[t.cigId],t.open,t.count);
+    cigPackProjection(g,basis(x,y,deskScale(at[1]),-.23,0,0,at),CIG_PACKS[t.cigId],t.open,t.count);
    }else if(t.k==='cigarette'){
     drawDeskCigarette(basis(x,y,deskScale(at[1]),.08,-.2,0,at),t.cigId);
    }else if(t.k==='supply'){
