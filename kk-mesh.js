@@ -3,11 +3,15 @@
 const kkModelAssets=new Map([
  ['Khalifa Kush','kush'],['Khalifa Mints','mints'],['Violet Sky','violet'],['Baby Turtle','baby'],['Point Breeze','point-breeze']
 ].map(([name,slug])=>[name,{path:'./assets/kk-'+slug,frame:{"kush":[1.0037794,-0.0038721,0.0008750,0.5015162],"mints":[1.0050535,-0.0109636,0.0089153,0.5015476],"violet":[0.9452396,0.0690505,0.0236669,0.5440449],"baby":[0.9761647,-0.0036913,-0.0241018,0.5083461],"point-breeze":[0.9837757,-0.0042652,0.0022476,0.4988296]}[slug],inferredDetail:slug==='point-breeze'?1:['mints', 'violet', 'baby'].includes(slug)?2:0,mesh:null,loading:null,image:null}]));
-function parseKKMesh(buffer){
+// Optional original vertex-colored game props. No mandatory install dependency.
+const optionalSpecs=[["9 Pound Hammer","9-pound-hammer",[2.0159200808989857,2.145989835903576,0,5.236690281111464],true],["Blue Dream","blue-dream",[1.2541893516892881,2.08,0,5.080515445719329],true],["Alien Cookies","alien-cookies",[1.4933211428571431,2.08,0,5.489861990147784],true],["Blueberry Cookies","blueberry-cookies",[2.0505689125966287,1.7249823982301409,0,5.525263411882861],true],["Bubba Kush","bubba-kush",[2.0529547540584256,2.010360363246291,0,5.464479847672558],true],["Bubble Gum","bubble-gum",[1.4108246611616766,2.08,0,5.1880717188292],true],["Charlotte’s Web","charlottes-web",[1.491264367816092,2.08,0,5.089239598278336],true],["Chemdawg","chemdawg",[2.102172307736264,1.2159981223248966,0,5.320764967977346],true],["Cherry Diesel","cherry-diesel",[1.5294338182280842,2.08,0,5.02762189765248],true]];
+for(const [name,slug,frame,fitWide] of optionalSpecs)kkModelAssets.set(name,{optional:true,path:'./assets/specimens/v02/kk-'+slug,inferredDetail:-1,frame:[frame[0],frame[1],1,frame[3]||0],fitWide,mesh:null,loading:null,image:null,retryAt:0});
+function parseKKMesh(buffer,fitWide=false){
  const d=new DataView(buffer);
  if(d.byteLength<12||d.getUint32(0)!==0x52574231)throw Error('Invalid specimen asset');
  const n=d.getUint32(4,true),m=d.getUint32(8,true);
- if(n<3||n>65535||!m||m>150000||d.byteLength!==12+9*n+6*m)throw Error('Invalid specimen geometry');
+ const baseBytes=12+9*n+6*m,privateCap=fitWide&&d.byteLength===baseBytes+16384;
+ if(n<3||n>65535||!m||m>150000||(!privateCap&&d.byteLength!==baseBytes))throw Error('Invalid specimen geometry');
  const v=new Float32Array(n*10),idx=new Uint16Array(m*3);
  let minX=Infinity,minY=Infinity,minZ=Infinity,maxX=-Infinity,maxY=-Infinity,maxZ=-Infinity;
  for(let i=0;i<n;i++){
@@ -18,7 +22,7 @@ function parseKKMesh(buffer){
   for(let j=0;j<3;j++)v[b+6+j]=d.getUint8(a+6+j)/255;
   v[b+9]=3;
  }
- const h=maxY-minY,scale=2.08/h;
+ const h=maxY-minY,scale=2.08/(fitWide?Math.max(h,maxX-minX,maxZ-minZ):h);
  if(!(h>.05))throw Error('Empty specimen');
  for(let i=0;i<n*10;i+=10){
   v[i]=(v[i]-(minX+maxX)/2)*scale;
@@ -43,25 +47,42 @@ function parseKKMesh(buffer){
   const x=v[i],y=v[i+1],z=v[i+2],f=Math.hypot(x,y,z)||1;
   v[i]=x/f;v[i+1]=y/f;v[i+2]=z/f;
  }
- return {vertices:v,indices:idx};
+ return {vertices:v,indices:idx,capData:privateCap?new Uint8Array(buffer,baseBytes,16384):null};
+}
+function needsKKAsset(name){
+ const a=kkModelAssets.get(name);
+ return !!(a&&(!a.mesh||(a.optional&&!a.mesh.surface&&!(a.surfaceRetryAt>Date.now()))));
+}
+function loadKKSurface(a){
+ return new Promise(resolve=>{
+  const image=new Image();image.decoding='async';
+  image.onload=()=>resolve(image);image.onerror=()=>resolve(null);
+  image.src=a.path+(a.optional?'-detail.webp':'-surface.webp');
+ });
 }
 function requestKKMesh(name){
  const a=kkModelAssets.get(name);
  if(!a)return Promise.resolve(null);
- if(a.mesh)return Promise.resolve(a.mesh);
+ if(a.mesh){
+  if(!a.optional||a.mesh.surface||a.surfaceRetryAt>Date.now())return Promise.resolve(a.mesh);
+  // A geometry-only success remains usable while failed optional texture retries.
+  if(!a.loading)a.loading=loadKKSurface(a).then(at=>{
+   if(at){a.mesh.surface=at;a.surfaceRevision=(a.surfaceRevision||0)+1}
+   else a.surfaceRetryAt=Date.now()+15000;
+   return a.mesh
+  }).finally(()=>a.loading=null);
+  return a.loading
+ }
+ if(a.optional&&a.retryAt>Date.now())return Promise.resolve(null);
  if(!a.loading){
-  const surface=new Promise(resolve=>{
-   const image=new Image();image.decoding='async';
-   image.onload=()=>resolve(image);image.onerror=()=>resolve(null);
-   image.src=a.path+'-surface.webp';
-  });
+  const surface=loadKKSurface(a);
   const geometry=fetch(a.path+'.bin').then(r=>{
    if(!r.ok)throw Error('Model unavailable');
    return r.arrayBuffer();
-  }).then(parseKKMesh);
+  }).then(buf=>parseKKMesh(buf,a.fitWide));
   a.loading=Promise.all([geometry,surface]).then(([mesh,at])=>{
-   mesh.surface=at;mesh.frame=a.frame;mesh.inferredDetail=a.inferredDetail;return a.mesh=mesh;
-  }).catch(()=>null).finally(()=>a.loading=null);
+   mesh.surface=at;mesh.frame=a.frame;mesh.inferredDetail=a.inferredDetail;if(a.optional&&!at)a.surfaceRetryAt=Date.now()+15000;return a.mesh=mesh;
+  }).catch(()=>{if(a.optional)a.retryAt=Date.now()+15000;return null}).finally(()=>a.loading=null);
  }
  return a.loading;
 }
@@ -69,7 +90,8 @@ function tabletopKK(name,redraw){
  const a=kkModelAssets.get(name);
  if(!a)return null;
  if(!a.image){
-  a.image=new Image();a.image.onload=redraw;a.image.src=a.path+'.webp';
+  if(a.optional&&a.imageRetryAt>Date.now())return null;
+  a.image=new Image();a.image.onload=redraw;if(a.optional)a.image.onerror=()=>{a.imageRetryAt=Date.now()+15000;a.image=null};a.image.src=a.path+'.webp';
  }
  return a.image.complete&&a.image.naturalWidth?a.image:null;
 }
