@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v112proportions"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v113inputsmoke"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -1066,14 +1066,14 @@ function customerExchange(t,ms){
   g.restore();
   if(glowing&&ty>top+9)tipVapor(g,tx,ty,Math.max(1.5,2.5*k),limited?940:ms);
   if(dt>=1320&&dt<2900&&!limited){
-   g.save();g.beginPath();g.rect(0,top,W,H-top);g.clip();
-   for(let i=0;i<7;i++){
-    const j=cl((dt-1320-i*58)/1210,0,1);if(!j||j===1)continue;
-    const sx=mx-(7+27*j)*k+i*1.5,sy=my-(4+33*j)*k,rad=(4+10*j)*k;
-    const fill=g.createRadialGradient(sx,sy,0,sx,sy,rad);fill.addColorStop(0,'#e8edf5');fill.addColorStop(1,'#dae5f600');
-    g.globalAlpha=sn(j*PI)*.26;oval(sx,sy,rad,rad,fill)
-   }
-   g.restore()
+   paintSoftSmoke(g,top,H,smoke=>{
+    for(let i=0;i<7;i++){
+     const j=cl((dt-1320-i*58)/1210,0,1);if(!j||j===1)continue;
+     const sx=mx-(7+27*j)*k+i*1.5,sy=my-(4+33*j)*k,rad=(4+10*j)*k;
+     const fill=smoke.createRadialGradient(sx,sy,0,sx,sy,rad);fill.addColorStop(0,'#e8edf5');fill.addColorStop(1,'#dae5f600');
+     smoke.globalAlpha=sn(j*PI)*.26;smoke.fillStyle=fill;smoke.beginPath();smoke.ellipse(sx,sy,rad,rad,0,0,TAU);smoke.fill()
+    }
+   })
   }
  }
  if(ready){
@@ -1215,7 +1215,34 @@ function hazeTexture(){
   z.addColorStop(0,'#e6e3df4c');z.addColorStop(.47,'#dddce02e');z.addColorStop(1,'#d8dce000');
   ctx.fillStyle=z;ctx.fillRect(Math.max(0,x-r),Math.max(0,y-r),r*2,r*2)
  }
+ // The source wisps can overlap the texture's short vertical edges.
+ // Fade those edges too so no rectangular sprite seam is exposed.
+ const mask=ctx.createLinearGradient(0,0,0,c.height);
+ mask.addColorStop(0,'#0000');mask.addColorStop(.12,'#000');
+ mask.addColorStop(.88,'#000');mask.addColorStop(1,'#0000');
+ ctx.globalCompositeOperation='destination-in';ctx.fillStyle=mask;ctx.fillRect(0,0,c.width,c.height);
+ ctx.globalCompositeOperation='source-over';
  return hazeSprite=c
+}
+let smokeFadeCanvas;
+function paintSoftSmoke(target,top,bottom,painter,fadeBottom=false){
+ top=cl(top,0,H);bottom=cl(bottom,0,H);
+ const span=bottom-top;if(span<2||!W||!H)return;
+ const w=Math.ceil(W),h=Math.ceil(H),layer=smokeFadeCanvas||(smokeFadeCanvas=document.createElement('canvas'));
+ if(layer.width!==w||layer.height!==h){layer.width=w;layer.height=h}
+ const ctx=layer.getContext('2d');
+ ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+ ctx.clearRect(0,0,w,h);painter(ctx);
+ // Feather in screen pixels, not particle-center coordinates. The whole
+ // sprite fades continuously before the HUD and, for haze, before the desk.
+ const feather=Math.min(cl(W*.18,34,82),span*(fadeBottom?.40:1));
+ const mask=ctx.createLinearGradient(0,0,0,H);
+ for(let j=0;j<=8;j++){const t=j/8,a=t*t*(3-2*t);mask.addColorStop((top+feather*t)/H,'rgba(0,0,0,'+a+')')}
+ if(fadeBottom)for(let j=0;j<=8;j++){const t=j/8,a=1-t*t*(3-2*t);mask.addColorStop((bottom-feather+feather*t)/H,'rgba(0,0,0,'+a+')')}
+ // Color stops extend the first/last alpha to the screen edges.
+ ctx.globalAlpha=1;ctx.globalCompositeOperation='destination-in';ctx.fillStyle=mask;ctx.fillRect(0,0,w,h);ctx.restore();
+ target.save();target.globalAlpha=1;target.globalCompositeOperation='source-over';
+ target.drawImage(layer,0,0,W,H);target.restore()
 }
 function paintRoomHaze(edge){
  clearTimeout(hazeTimer);
@@ -1229,15 +1256,15 @@ function paintRoomHaze(edge){
  const span=edge-clearY;
  if(span<18)return;
  const a=hazeLevel*(hazeReduced.matches?.65:1),t=hazeReduced.matches?0:now/1000;
- g.save();g.beginPath();g.rect(0,clearY,W,span);g.clip();
- const tile=hazeTexture();
- // Separate drifting wisps at the room edges, not a horizontal fog strip.
- for(let i=0;i<4;i++){
-  const side=i%2,phase=i*1.87+t*.19,w=W*(.32+.11*seed(850+i)),h=span*(.48+.19*seed(911+i));
-  const cx=W*(side?.90:.10)+W*.065*sn(phase),y=clearY+span*(.04+.17*(i>1)+.04*cs(phase*.73));
-  g.globalAlpha=a*(.27+.10*seed(966+i));g.drawImage(tile,cx-w*.5,y,w,h)
- }
- g.restore()
+ paintSoftSmoke(g,clearY,edge,smoke=>{
+  const tile=hazeTexture();
+  // Separate drifting wisps at the room edges, not a horizontal fog strip.
+  for(let i=0;i<4;i++){
+   const side=i%2,phase=i*1.87+t*.19,w=W*(.32+.11*seed(850+i)),h=span*(.48+.19*seed(911+i));
+   const cx=W*(side?.90:.10)+W*.065*sn(phase),y=clearY+span*(.04+.17*(i>1)+.04*cs(phase*.73));
+   smoke.globalAlpha=a*(.27+.10*seed(966+i));smoke.drawImage(tile,cx-w*.5,y,w,h)
+  }
+ },true)
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(hazeTimer)});
 // Pan translates each texture: only intentional zoom changes the wood's scale.
@@ -3375,7 +3402,7 @@ function ui(){
  const label=commitLabel();$('commit').hidden=!label||!!s.bench?.focus;$('commit').textContent=label;
  $('guide').textContent=showGuide?'ヒント：ON':'ヒント：OFF';$('guide').setAttribute('aria-pressed',String(showGuide));
  const status=needsTrim()&&held()?(showGuide?'':'余り紙を横に払う'):tipWork()?('折り目 '+f().folds):held()?({3:'粒：'+(grain()<.28?'粗め':grain()<.62?'中粒':'細かめ'),8:'量 '+Math.round(f().fill*100)+'%',11:f().slip>.2?'ゆるい':f().roll>1.55?'張りすぎ':f().bias!==undefined&&Math.abs(f().bias)>.15?shapeLabel(f().bias):TIPS[s.tipId].flare>1?'ラッパ型':'均一',14:'トントン '+f().taps})[s.step]||'':'';
- const help=s.held&&!held()&&!tipWork()?(swipeOnly(s.held)?'ドラッグして指を離すと置ける':'空き場所をタップして置く'):recipeHint()||(held()?active()?.[2]:active()?.[1]);
+ const help=s.held&&!held()&&!tipWork()?'ドラッグして指を離すと置ける':recipeHint()||(held()?active()?.[2]:active()?.[1]);
  const failure=held()&&s.step===11?rollRepair(f().tearWhy):'';
  $('hint').textContent=s.step===count?'納品完了':failure?'紙が破れた：'+failure:showGuide?[help,status].filter(Boolean).join(' / '):status;
  
@@ -3426,44 +3453,93 @@ function flatCard(pos,heldPos=null){
 }
 const fadeTip=(v,a,b)=>ease(cl((v-a)/(b-a),0,1));
 function swipeOnly(k){return k==='paper'||k==='tip'||k==='book'||k==='supply'||k==='cigarette'||k==='cigpack'}
+const tipHoldMs=160,tipMovePX=17,tipHoldDrift=7;
 function beginTipBend(d,q,card,selected){
  const ca=cs(q.angle),sa=sn(q.angle),px=d.sx-q.x,py=d.sy-q.y,w=q.w*u;
- if(Math.abs(px*ca+py*sa)>w+10||Math.abs(py*ca-px*sa)>Math.max(12,u*11))return;
- d.tipBend={ca,sa,w,selected,old:card.folds,side:card.tipSide||0,locked:false,bad:false,crease:0,proposed:0,curl:0,pivot:0,extreme:0,dir:0,round:false}
+ // Apply the same forgiving contact halo to an already-selected strip.
+ if(Math.abs(px*ca+py*sa)>w+18||Math.abs(py*ca-px*sa)>Math.max(18,u*15))return;
+ d.tipBend={ca,sa,w,selected,curlOnly:!!d.free,intent:d.free?'pending':'work',started:d.tipClock??performance.now(),early:false,old:card.folds,side:card.tipSide||0,locked:false,bad:false,crease:0,proposed:0,curl:0,pivot:0,extreme:0,dir:0,round:false}
 }
-const isBending=d=>!!(d?.tipBend?.locked||d?.tipBend?.proposed);
-// A deliberate short stroke along the flat strip folds once on release;
-// separate left/right strokes work as well as reversals during one touch.
-// Across-strip dragging moves it, while a long aligned swipe curls once
-// it was selected or has a crease. Proposed folds do not persist on cancel.
-function trackTipBend(d){
+const isBending=d=>!!(d?.tipBend?.locked||d?.tipBend?.proposed||d?.tipBend?.curl);
+// Short along-axis swipes still add one fold; deliberate across-axis swipes
+// move the selected prop. Allow natural finger drift and shorter curls;
+// once a curl is visibly complete, small release recoil cannot undo it.
+function trackTipBend(d,time=performance.now()){
  const b=d.tipBend;if(!b||b.bad)return false;
  const x=d.x-d.sx,y=d.y-d.sy,along=x*b.ca+y*b.sa,across=Math.abs(y*b.ca-x*b.sa);
- const min=Math.max(5,Math.min(9,b.w*.18)),turn=min*.65,small=Math.max(25,b.w*.82),long=Math.max(34,b.w*1.16);
- if(across>Math.max(6.8,Math.min(13,Math.abs(along)*.55),b.w*.22)){
-  b.bad=true;b.proposed=0;b.round=false;b.curl=0;b.locked=b.crease>0;
-  return b.locked
+ if(b.intent==='pending'){
+  const travel=Math.hypot(x,y);
+  if(time-b.started<tipHoldMs){
+   if(travel>=tipHoldDrift)b.early=true;
+  }else if(!b.early){b.intent='work'}
+  if(b.intent==='pending'){
+   if(travel>=tipMovePX){b.intent='move';b.bad=true}
+   return false
+  }
+ }
+ const min=b.foldOnly?Math.max(4.5,Math.min(6,b.w*.13)):Math.max(5,Math.min(9,b.w*.17)),turn=Math.max(3.5,min*.65),
+  baseLong=b.foldOnly?34:Math.max(23,Math.min(41,b.w*.85));
+ if(b.round)return true;
+ if(!b.locked&&across>Math.max(12,Math.abs(along)*.85+2)){
+  b.intent=b.curlOnly?'cancel':'move';b.bad=true;b.proposed=0;b.curl=0;return false
+ }
+ // Selected single-finger WORK only curls. Short back/forth motion is
+ // exclusively the two-contact fold gesture, so the two cannot interfere.
+ if(b.curlOnly){
+  const n=Math.abs(along),long=baseLong,small=long-Math.max(3,min*.65);
+  b.round=n>=long;b.curl=fadeTip(n,small,long);b.proposed=0;
+  if(b.curl>0){b.side=b.side||-Math.sign(along);if(b.round){b.locked=true;b.curl=1}}
+  if(isBending(d)&&showGuide)$('hint').textContent=b.round?'離すと丸まる':'長く払って丸める';
+  return isBending(d)
  }
  if(!b.dir&&Math.abs(along)>=min){b.dir=Math.sign(along);b.extreme=along}
  else if(b.dir){
   if((along-b.extreme)*b.dir>0)b.extreme=along;
   else if((b.extreme-along)*b.dir>=turn){
    const n=Math.abs(b.extreme-b.pivot);
-   if(n>=min&&n<=small){
+   if(n>=min&&n<(b.locked?Math.max(34,baseLong):baseLong)){
     b.crease=Math.min(tipFoldMax-b.old,b.crease+1);b.locked=true;
     if(!b.side)b.side=-b.dir
    }
    b.pivot=b.extreme;b.extreme=along;b.dir=-b.dir
   }
  }
+ const long=b.locked?Math.max(34,baseLong):baseLong,small=long-Math.max(3,min*.65);
  const n=Math.abs(b.extreme-b.pivot),returning=(b.extreme-along)*b.dir,steady=returning<turn;
- const curlable=b.selected||b.locked||b.old>0;
+ const curlable=!b.foldOnly&&(b.selected||b.locked||b.old>0);
  b.round=curlable&&n>=long&&steady;
  b.curl=curlable&&steady?fadeTip(n,small,long):0;
- if(b.curl>0){b.locked=true;if(!b.side)b.side=-b.dir}
- b.proposed=Number(b.dir!==0&&n>=min&&n<=small&&steady);
- if(isBending(d)&&showGuide)$('hint').textContent=b.round?'離すと丸まる':'折り目 '+Math.min(tipFoldMax,b.old+b.crease+b.proposed)+' ・ 長く払うと丸まる';
+ if(b.round){b.locked=true;b.curl=1}
+ if(b.curl>0&&!b.side)b.side=-b.dir;
+ b.proposed=Number(b.dir!==0&&n>=min&&n<long&&steady);
+ if(isBending(d)&&showGuide)$('hint').textContent=b.round?'離すと丸まる':'折り目 '+Math.min(tipFoldMax,b.old+b.crease+(b.round?0:b.proposed))+' ・ 長く払うと丸まる';
  return isBending(d)
+}
+// A second contact on the same selected strip is a dedicated fold-only
+// gesture. One pointer stays anchored, the other drives short reversals.
+function trackTipPair(d,e){
+ const pair=d.tipPair,p=pair.points.find(q=>q.id===e.pointerId);if(!p||pair.invalid)return;
+ p.x=e.clientX;p.y=e.clientY;
+ const b=d.tipBend,travel=q=>Math.hypot(q.x-q.sx,q.y-q.sy);
+ if(!pair.active){
+  const [a,z]=pair.points.slice().sort((l,r)=>travel(r)-travel(l));
+  if(travel(a)<5)return;
+  if(travel(z)>8){pair.invalid=true;return}
+  pair.active=a;pair.anchor=z
+ }
+ const a=pair.active,z=pair.anchor;
+ if(travel(z)>11){pair.invalid=true;b.proposed=0;b.crease=0;b.locked=false;b.curl=0;d.x=d.sx;d.y=d.sy;d.moved=false;draw();return}
+ d.x=d.sx+(a.x-a.sx)-(z.x-z.sx);d.y=d.sy+(a.y-a.sy)-(z.y-z.sy);
+ if(trackTipBend(d,e.timeStamp))d.moved=true;
+ if(b.bad){pair.invalid=true;b.proposed=0;b.crease=0;b.locked=false;b.curl=0;d.x=d.sx;d.y=d.sy;d.moved=false}
+ draw()
+}
+// Some devices deliver the end coordinate before the last move event.
+// Keep the release sample, without applying cancelled gestures.
+function finishTipSample(d,x,y,threshold,time){
+ if(!d.tipBend||(x===d.x&&y===d.y))return;
+ d.x=x;d.y=y;
+ if(trackTipBend(d,time)||(!d.free||d.tipBend.intent==='move')&&Math.hypot(x-d.sx,y-d.sy)>=threshold)d.moved=true
 }
 function saveTipBend(d,card){
  const b=d.tipBend;if(!isBending(d))return '';
@@ -3580,7 +3656,7 @@ function smoothGesture(d){
 c.onpointerdown=e=>{
  if((s.step===10||s.step===11)&&drag?.action&&e.pointerType==='touch'&&drag.ptr!==e.pointerId){
   const [x,y]=grip();
-  if(drag.pair||Math.abs(e.clientX-x)>120*u||Math.abs(e.clientY-y)>57*u)return cancel();
+  if(drag.pair||drag.moved||Math.abs(e.clientX-x)>120*u||Math.abs(e.clientY-y)>57*u)return;
   e.preventDefault();c.setPointerCapture(e.pointerId);
   drag.pair=[{id:drag.ptr,x:drag.sx,y:drag.sy,dx:drag.x-drag.sx,dy:drag.y-drag.sy},{id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0}];
   rollPair(drag,e);return
@@ -3650,6 +3726,7 @@ c.onpointerup=e=>{
   e={pointerId:drag.ptr,clientX:drag.x,clientY:drag.y}
  }
  let d=drag;if(!d||e.pointerId!==d.ptr)return;drag=null;let x=e.clientX,y=e.clientY,dx=(x-d.sx)/u,dy=(y-d.sy)/u,m=mode();
+ finishTipSample(d,x,y,6,e.timeStamp);
  if(arranging){
   if(d.moved&&d.id&&surfaceAt(x,y))s.pos[d.id]=dragSpot(d,x,y);
   save();ui();return
@@ -3660,10 +3737,7 @@ c.onpointerup=e=>{
   return finish(null,true)
  }
  if(!d.moved){
-  if(!d.onGrip&&!d.id&&s.held&&surfaceAt(x,y)){
-   if(swipeOnly(s.held))return ui();
-   s.pos[s.held]=dropAt(x,y);return clear()
-  }
+  if(!d.onGrip&&!d.id&&s.held&&surfaceAt(x,y))return ui();
   if(d.onGrip&&!d.action){return clear()}
   tap(d.id,d.action);return
  }
@@ -3741,7 +3815,7 @@ c.onpointerup=e=>{
  }
  save();ui()
 };
-c.onpointercancel=c.onlostpointercapture=e=>{if(drag?.ptr===e.pointerId||drag?.pair?.some(t=>t.id===e.pointerId))cancel()};
+c.onpointercancel=c.onlostpointercapture=e=>{if(drag?.ptr===e.pointerId||drag?.pair?.some(t=>t.id===e.pointerId)||drag?.tipPair?.points.some(t=>t.id===e.pointerId))cancel()};
 $('arrange').onclick=()=>{if(drag)return;motion=lidTween=null;arranging=!arranging;selected='';fine=false;ui()};
 $('fine').onclick=()=>{if(!drag){fine=!fine;ui()}};
 $('center').onclick=()=>{if(drag)return;s.pan=[0,0];s.pos=fresh().pos;save();ui()};
@@ -4217,18 +4291,18 @@ const personalView=(()=>{
   if(!smokeClouds.length)return false;
   const clearY=$('deskZoom').getBoundingClientRect().bottom+6,z=Math.min(W/390,H/690);
   const layers=cl(Math.floor(81/smokeClouds.length),3,27);
-  g.save();g.beginPath();g.rect(0,clearY,W,Math.max(0,H-clearY));g.clip();
-  for(const cloud of smokeClouds){
-   const elapsed=(now-cloud.at)/1000;
-   if(elapsed<0)continue;
-   paintCloud(cloud,elapsed,z,clearY,layers)
-  }
-  g.restore();return true
+  paintSoftSmoke(g,clearY,H,smoke=>{
+   for(const cloud of smokeClouds){
+    const elapsed=(now-cloud.at)/1000;
+    if(elapsed<0)continue;
+    paintCloud(smoke,cloud,elapsed,z,layers)
+   }
+  });return true
  }
- function paintCloud({x:ox,y:oy,gain,seed:offset,duration},elapsed,z,clearY,layers){
+ function paintCloud(smoke,{x:ox,y:oy,gain,seed:offset,duration},elapsed,z,layers){
   if(duration===.5){
-   const a=.55*(1-fade(elapsed/duration)),r=76*z*gain;g.save();g.globalAlpha=a;
-   g.drawImage(smokeTile(0),ox-r/2,oy-r*.64,r,r);g.restore();return
+   const a=.55*(1-fade(elapsed/duration)),r=76*z*gain;smoke.save();smoke.globalAlpha=a;
+   smoke.drawImage(smokeTile(0),ox-r/2,oy-r*.64,r,r);smoke.restore();return
   }
   const endFade=1-fade((elapsed-1.65)/1.55);
   // Draw newest, denser source lobes over the older, lofting cloud.
@@ -4237,10 +4311,10 @@ const personalView=(()=>{
    const v=seed(i+133)-.5,w=seed(i+281)-.5,jet=1-Math.exp(-t*3.2),spread=31*jet+44*t,wave=Math.sin(t*3.1+i*1.31);
    const x=ox+z*(-47*jet*gain+v*spread*2.4+22*wave*t),y=oy-z*(71*jet+(86+22*v)*t+5*t*t+w*spread*1.34);
    const rad=z*gain*(16+seed(i+437)*24+(41+seed(i+263)*25)*Math.pow(t,.72));
-   const a=(j<9?.54:.35)*gain*fade(t/.115)*endFade*(1-.55*fade(t/2.7))*fade((y-clearY)/Math.max(18,rad*.64));
+   const a=(j<9?.54:.35)*gain*fade(t/.115)*endFade*(1-.55*fade(t/2.7));
    if(a<.014)continue;
-   g.save();g.globalAlpha=cl(a*Math.min(1.45,Math.sqrt(27/layers)),0,.85);g.translate(x,y);g.rotate((seed(i+132)-.5)*1.7+(seed(i+45)-.5)*1.25*t);
-   g.drawImage(smokeTile(j%4),-rad,-rad*.80,2*rad,rad*1.6);g.restore()
+   smoke.save();smoke.globalAlpha=cl(a*Math.min(1.45,Math.sqrt(27/layers)),0,.85);smoke.translate(x,y);smoke.rotate((seed(i+132)-.5)*1.7+(seed(i+45)-.5)*1.25*t);
+   smoke.drawImage(smokeTile(j%4),-rad,-rad*.80,2*rad,rad*1.6);smoke.restore()
   }
  }
  let freeX=.5,freeY=.48;
@@ -4362,8 +4436,11 @@ const personalView=(()=>{
   const inDish=((x-ax)/rx)**2+((y-ay)/ry)**2<=1;
   // A visible prop under the padded region still responds on the tabletop.
   if(!physical&&!inDish&&freeDesk()){
-   const desk=bench().items.find(t=>looseHitGeometry(t,x,y).inside);
-   if(desk){c.onpointerdown(e);return}
+   const desk=looseHit(x,y,0,true),q=desk&&looseHitGeometry(desk,x,y);
+   // Actual visible shaft (or its immediate touch tolerance) gets the
+   // same routing as a direct canvas touch. Never steal a physical tray
+   // item or its centre from the personal controls.
+   if(q&&(q.inside||desk.k==='cigarette'&&q.distance<=10&&(!scores.length||scores[0].d-scores[0].r>q.distance))){c.onpointerdown(e);return}
   }
   const nearest=physical||scores.find(q=>q.d<=(inDish?Math.max(12,q.r+4):Math.max(22,q.r+5)));
   if(nearest){
@@ -4619,21 +4696,50 @@ $('backup').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(s)
 $('restore').onclick=()=>$('file').click();$('file').onchange=async e=>{let file=e.target.files[0];e.target.value='';if(!file)return;let obj;try{if(file.size>2000000)throw Error();obj=JSON.parse(await file.text());if(!valid(obj)&&!legacy(obj))throw Error()}catch{$('status').textContent='読込失敗。今のデータは変えていません。';return}
  if(confirm(legacy(obj)?'旧版の売上と納品数だけを移します。作りかけはリセットされます。よろしいですか？':'現在のセーブを選択したデータで置き換えますか？')){s=legacy(obj)?fresh(obj.coins,obj.no):normalize(obj);save();window.syncPersonal?.();ui();$('settings').close()}};
 for(let t of ['gesturestart','gesturechange','gestureend','dblclick','contextmenu'])$('room').addEventListener(t,e=>e.preventDefault(),{passive:false});
-// The desk uses pointer events only. Keep native button clicks and dialog scrolling.
+// Pointer events own desk gestures. The native touch layer must never
+// cancel an admitted pair or a drag merely because another finger lands.
 for(const type of ['touchstart','touchmove','touchend'])c.addEventListener(type,e=>{
- if(e.cancelable)e.preventDefault();
- if(e.targetTouches.length>1&&!((s.step===10||s.step===11)&&drag?.action&&e.targetTouches.length===2))cancel()
+ if(e.cancelable)e.preventDefault()
 },{passive:false});
-$('room').addEventListener('pointerdown',e=>{
- if(e.target.closest('button')&&drag)cancel()
-},true);
-// Browsers may omit click for a second finger while the first is still on the desk.
-// Handle just that touch; primary, keyboard and mouse activation remain native.
+// Keep track of actual canvas contacts, including after a gesture has
+// committed or transitioned internally. Block extra fingers on HUD buttons
+// until their own release. Personal-view and lighter inputs live outside
+// #room and retain their specialized simultaneous interaction.
+const room=$('room'),deskContacts=new Set(),blockedHud=new Map(),blockedHudClick=new WeakMap();
+const deskOwnsInput=()=>!!drag||deskContacts.size>0;
 let secondary=null;
-const room=$('room');
+room.addEventListener('pointerdown',e=>{
+ if(e.target===c&&e.pointerType==='touch'){deskContacts.add(e.pointerId);return}
+ const button=e.target.closest('button');if(!button)return;
+ if(e.pointerType==='touch'&&!e.isPrimary&&deskOwnsInput()){
+  blockedHud.set(e.pointerId,button);blockedHudClick.set(button,performance.now()+800);
+  secondary=null;e.preventDefault();e.stopImmediatePropagation();return
+ }
+ blockedHudClick.delete(button);
+ if(drag)cancel()
+},true);
+const endDeskContact=e=>{
+ deskContacts.delete(e.pointerId);
+ const button=blockedHud.get(e.pointerId);if(!button)return;
+ blockedHud.delete(e.pointerId);blockedHudClick.set(button,performance.now()+800);
+ if(e.cancelable)e.preventDefault();e.stopImmediatePropagation()
+};
+for(const evt of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(evt,endDeskContact,true);
+room.addEventListener('click',e=>{
+ const button=e.target.closest('button');
+ if(button&&e.detail!==0&&performance.now()<(blockedHudClick.get(button)||0)){
+  e.preventDefault();e.stopImmediatePropagation()
+ }
+},true);
+// Retain fallback for native secondary touch clicks only when there is
+// no ongoing desk contact to steal. Never synthesize a blocked HUD click.
 room.addEventListener('touchstart',e=>{
  const button=e.target.closest('button');
- if(!button||e.touches.length!==2||button.disabled)return;
+ if(deskOwnsInput()){
+  if(button&&e.touches.length>1){secondary=null;if(e.cancelable)e.preventDefault()}
+  return
+ }
+ if(!button||e.touches.length!==2||button.disabled||performance.now()<(blockedHudClick.get(button)||0))return;
  const t=e.changedTouches[0];
  secondary={button,id:t.identifier,x:t.clientX,y:t.clientY};
  e.preventDefault()
@@ -4644,8 +4750,11 @@ room.addEventListener('touchend',e=>{
  const {button,id,x,y}=secondary,t=Array.from(e.changedTouches).find(p=>p.identifier===id);
  if(!t)return;
  secondary=null;e.preventDefault();
- if(len(x-t.clientX,y-t.clientY)<14&&document.elementFromPoint(t.clientX,t.clientY)===button)button.click()
+ if(!deskOwnsInput()&&performance.now()>=(blockedHudClick.get(button)||0)&&len(x-t.clientX,y-t.clientY)<14&&document.elementFromPoint(t.clientX,t.clientY)===button)button.click()
 },{passive:false});
+// A browser blur interrupts any outstanding pointer ownership; an allowed
+// new contact must not inherit a stale pointer ID.
+document.addEventListener('visibilitychange',()=>{if(document.hidden){deskContacts.clear();blockedHud.clear();secondary=null}});
 addEventListener('resize',resize);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden){cancel();save()}else draw()});
 // FREE_BENCH_BEGIN
 // Each loose prop owns its position, material selection and manipulation progress.
@@ -4879,9 +4988,13 @@ function fillHit(x,y,except){
  })
 }
 function amountLabel(n){return n>=4?'極太':n>=1.5?'太め':n>=.75?'標準':'細め'}
+const portionHoldMs=220;
+function inputHeldMs(d,e){
+ return Number.isFinite(e?.timeStamp)&&Number.isFinite(d.inputClock)?Math.max(0,e.timeStamp-d.inputClock):Math.max(0,performance.now()-d.started)
+}
 function portion(d){
  if(!d.pick)return d.obj?.units;
- const ms=Math.max(0,(d.movedAt??performance.now())-d.started-220);
+ const ms=Math.max(0,(d.pickHoldMs??((d.movedAt??performance.now())-d.started))-portionHoldMs);
  return Math.min(d.obj.units,Math.max(1,Math.round(d.obj.units*8*cl(ms/1750,0,1)))/8)
 }
 function removeTip(t,index=t.craft.extras?.length||0){
@@ -4981,19 +5094,47 @@ function shaftDistance(x,y,a,b){
  const dx=b[0]-a[0],dy=b[1]-a[1],t=cl(((x-a[0])*dx+(y-a[1])*dy)/Math.max(.001,dx*dx+dy*dy),0,1);
  return Math.hypot(x-a[0]-dx*t,y-a[1]-dy*t)
 }
+// The standing carton and tabletop cylinder use their actual projected silhouettes.
+// Keep transparent corners of the carton from claiming a nearby narrow prop.
+function deskCigaretteShaft(pos){
+ const [x,y]=project(...pos),z=deskScale(pos[1]),P=basis(x,y,z,.08,-.2,0,pos);
+ const A=P(-41,0,3.35),B=P(41,0,3.35);
+ // Measure the projected ring at both ends: perspective changes with depth.
+ let r=0;
+ for(const [l,V] of [[-41,A],[41,B]])for(let i=0;i<8;i++){
+  const a=i*TAU/8,p=P(l,3.35*cs(a),3.35+3.35*sn(a));
+  r=Math.max(r,Math.hypot(p[0]-V[0],p[1]-V[1]))
+ }
+ return {A,B,r:Math.max(3,r)+1}
+}
+function screenHull(points){
+ const p=points.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+ const half=q=>{const a=[];for(const v of q){while(a.length>1&&cross(a.at(-2),a.at(-1),v)<=0)a.pop();a.push(v)}return a.slice(0,-1)};
+ return half(p).concat(half(p.slice().reverse()))
+}
+function cigPackScreenHulls(t){
+ const {w,d,h,front,back}=cigBox,[x,y]=project(...t.pos),P=basis(x,y,deskScale(t.pos[1]),-.23,0,0,t.pos),Q=cigLidFrame(P,t.open);
+ if(!t.open)return [screenHull([-w,w].flatMap(i=>[-d,d].flatMap(j=>[P(i,j,0),P(i,j,h)])))];
+ // Closed front / raised back and physical inner collar. Lid is a
+ // distinct rotated solid, not a rectangle across the gap above the pack.
+ const body=screenHull([-w,w].flatMap(i=>[-d,d].flatMap(j=>[P(i,j,0),P(i,j,79)])));
+ const lid=screenHull([-w,w].flatMap(i=>[-d,d].flatMap(j=>[Q(i,j,j===d?front:back),Q(i,j,h)])));
+ return [body,lid]
+}
+function screenHullDistance(points,x,y){
+ if(packPolygonHit(points,x,y))return 0;
+ return Math.min(...points.map((p,i)=>shaftDistance(x,y,p,points[(i+1)%points.length])))
+}
 function looseHitGeometry(t,x,y){
  const [a,b]=project(...t.pos),[w,h]=dimensions(t),z=deskScale(t.pos[1]);
  if(t.k==='cigarette'){
-  const P=basis(a,b,z,.08,-.2,0,t.pos),A=P(-41,0,3.35),B=P(41,0,3.35);
-  const d=shaftDistance(x,y,A,B),r=Math.max(3,3.35*z)+1;
+  const {A,B,r}=deskCigaretteShaft(t.pos),d=shaftDistance(x,y,A,B);
   return {inside:d<=r,distance:Math.max(0,d-r),rank:d/r}
  }
  if(t.k==='cigpack'){
-  const {w,d,h,front}=cigBox,P=basis(a,b,z,-.23,0,0,t.pos),Q=cigLidFrame(P,t.open);
-  const pts=[P(-w,d,0),P(w,d,0),P(w,d,t.open?front:h),P(-w,d,t.open?front:h)];
-  const corners=[...pts,...[-w,w].flatMap(i=>[-d,d].flatMap(j=>[P(i,j,0),P(i,j,t.open?front:h),Q(i,j,h)]))];
-  const X=corners.map(q=>q[0]),Y=corners.map(q=>q[1]),l=Math.min(...X),r=Math.max(...X),top=Math.min(...Y),bottom=Math.max(...Y);
-  const dd=Math.hypot(Math.max(0,l-x,x-r),Math.max(0,top-y,y-bottom));
+  const hulls=cigPackScreenHulls(t),dd=Math.min(...hulls.map(p=>screenHullDistance(p,x,y)));
+  const corners=hulls.flat(),xs=corners.map(q=>q[0]),ys=corners.map(q=>q[1]),l=Math.min(...xs),r=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
   return {inside:dd===0,distance:dd,rank:Math.max(Math.abs(x-(l+r)/2)/Math.max(1,(r-l)/2),Math.abs(y-(top+bottom)/2)/Math.max(1,(bottom-top)/2))}
  }
  const fragment=t.k==='bud'&&t.craft.torn;
@@ -5003,19 +5144,22 @@ function looseHitGeometry(t,x,y){
  return {inside:rank<=1,distance:fragment||t.k==='mill'?Math.max(0,(rank-1)*Math.min(rx,ry)):Math.hypot(Math.max(0,dx-rx),Math.max(0,dy-ry)),rank}
 }
 function looseHit(x,y,except=0,forTouch=false){
- let best=null,score=Infinity,near=null,nearScore=Infinity,drop=null,dropScore=1.01;
+ let best=null,score=Infinity,near=null,nearScore=Infinity,drop=null,dropScore=1.01,shaft=null,shaftScore=Infinity;
  const hand=chosen(),items=bench().items.filter(t=>t!==hand).concat(hand?[hand]:[]);
  for(const t of items){
   if(t.id===except||t.id===bench().focus)continue;
   const q=looseHitGeometry(t,x,y);
   if(q.inside&&q.rank<=score){best=t;score=q.rank}
+  if(forTouch&&t.k==='cigarette'&&q.inside&&q.rank<=shaftScore){shaft=t;shaftScore=q.rank}
   const [a,b]=project(...t.pos),[w,h]=dimensions(t),z=deskScale(t.pos[1]);
   const oldRank=Math.max(Math.abs(x-a)/Math.max(20,w*z),Math.abs(y-b)/Math.max(18,h*z*.9));
   if(oldRank<=dropScore){drop=t;dropScore=oldRank}
   const margin=forTouch?22:0;
   if(margin&&q.distance<=margin&&q.distance<=nearScore){near=t;nearScore=q.distance}
  }
- return best||(forTouch?near:drop)
+ // A real narrow shaft must not lose to rectangle/ellipse ranking of
+ // a much larger prop. Deliberate drag drop keeps the previous target rule.
+ return shaft||best||(forTouch?near:drop)
 }
 // Keep a complete touch target below the controls when a piece settles.
 function fragmentDrop(x,y){
@@ -5071,7 +5215,9 @@ function freeSpot(t){
  const taken=bench().items.map(o=>[...project(...o.pos),...dimensions(o)]);
  // Picking up another prop must not spawn it beneath a currently held
  // or parked prop's DOM hit target. Geometry remains valid under a modal.
- const personalBlock=t.k==='cigarette'||t.k==='cigpack'?[...document.querySelectorAll('#personalView #puffHandle,#personalView #ashSpot,#personalView .ash-rest,#benchLighter')].filter(e=>!e.hidden).map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height):[];
+ const personalBlock=t.k==='cigarette'||t.k==='cigpack'?[...document.querySelectorAll('#personalView #puffHandle,#personalView #ashSpot,#personalView .ash-rest,#benchLighter,#room header button,#deskZoom button')].filter(e=>!e.hidden).map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height):[];
+ const uprightPacks=t.k==='cigarette'?bench().items.filter(o=>o!==t&&o.k==='cigpack').flatMap(cigPackScreenHulls):[];
+ const otherShafts=t.k==='cigarette'?bench().items.filter(o=>o!==t&&o.k==='cigarette').map(o=>deskCigaretteShaft(o.pos)):[];
  const [tx,ty,tk]=trashSpot();taken.push([tx,ty-16*tk,29*tk/u,22*tk/u]);
  const first=Math.max(68,project(0,deskFar)[1]+h*u);
  const footerTop=$('hint').closest('footer').getBoundingClientRect().top;
@@ -5084,7 +5230,20 @@ function freeSpot(t){
    const rx=Math.max(20,w*u*.65),ry=Math.max(16,h*u*.65);
    if(x>=q.left-rx&&x<=q.right+rx&&y>=q.top-ry&&y<=q.bottom+ry)v-=100;
   }
-  if(v>score){score=v;best=dropAt(x,y)}
+  const pos=dropAt(x,y);
+  if(t.k==='cigarette'){
+   const {A,B,r}=deskCigaretteShaft(pos);
+   // Test the full projected length, including cap and slight perspective.
+   // Large penalties keep the existing gentle centre preference when clear.
+   for(let i=0;i<=8;i++){
+    const px=mix(A[0],B[0],i/8),py=mix(A[1],B[1],i/8);
+    if(px<r+8||px>W-r-8||py<r+8||py>footerTop-r-10||trashHit(px,py))v-=1000;
+    for(const points of uprightPacks)if(screenHullDistance(points,px,py)<r+10)v-=1000;
+    for(const q of otherShafts)if(shaftDistance(px,py,q.A,q.B)<q.r+r+8)v-=1000;
+    for(const q of personalBlock)if(px>=q.left-r-8&&px<=q.right+r+8&&py>=q.top-r-8&&py<=q.bottom+r+8)v-=1000;
+   }
+  }
+  if(v>score){score=v;best=pos}
  }
  return best
 }
@@ -5115,7 +5274,7 @@ function freeDraw(){
  for(const t of items){
   if(t.id===b.focus||pour?.newPileId===t.id&&ms<510)continue;
   const index=clusterAt?d.group.indexOf(t):-1;
-  const active=t===h,at=index>=0?clusterAt[index]:d?.obj===t&&d.moved&&!d.turn&&!d.grabTip&&!isBending(d)?dragSpot(d,d.x,d.y):t.pos;
+  const active=t===h,at=index>=0?clusterAt[index]:d?.obj===t&&d.moved&&!d.turn&&!d.grabTip&&!isBending(d)&&!d.tipPair&&!['work','cancel'].includes(d.tipBend?.intent)?dragSpot(d,d.x,d.y):t.pos;
   const [x,y]=project(...at),[w,r]=dimensions(t);
   if(x<-100*u||x>W+100*u||y<-80*u||y>H+80*u)continue;
   const kind=t===pinch&&preview?preview.k:t.k,k=kind==='supply'?'tip':kind==='pile'?'tray':kind;
@@ -5302,7 +5461,7 @@ function freeUI(){
  $('kiefOpen').hidden=k!=='mill'||arranging;
  if(k==='mill')$('kiefOpen').setAttribute('aria-label','裏蓋を外す、キーフ '+kiefWeight(t.kiefG||0));
  $('flipPaper').hidden=k!=='paper'||!!t?.step||arranging;$('flipPaper').textContent=t?.reverse?'通常に戻す':'裏巻き';
- const tips={cigpack:t?.open?(t.count?'残り '+t.count+' 本 ・ 再タップで出す':'空箱'): '再タップで箱を開ける',cigarette:'タップで手に取る／ドラッグで移動',bag:(s.mix?.nick||BUDS[s.budId].name)+' ・ '+(jar?'瓶':'袋')+'を再タップ',book:t?.open?(t.units?'紙に重ねて移す／フタをタップで閉じる':'フタで閉じる／手前をタップで紙を1枚出す'):'タップでケースを開く',supply:'もう1度タップで取り出す',tip:t?.craft.tip?'紙へドラッグ':'緑の円で作業：左右に折る／長く払って巻く ・ 横切る方向にドラッグで移動',bud:'タップで手元アップ／重ねてまとめる',paper:t?.units?amountLabel(t.units)+' ・ '+(t.step?'再開':t.craft.tipPlaced?'2本指でまとめる／再タップで巻く':'クラッチも置ける'):t?.craft.tipPlaced?'クラッチはドラッグして外す':'ドラッグで移動',pile:'長押しで量を選び、そのままドラッグ',kief:'キーフ '+kiefWeight(t?.kiefG||0)+' ・ ドラッグで移動',mill:t?.flipped?'タップで落とす／2本指で元に戻す':t?.units?'縁を回す／トレーの上で2本指を上下に払うと中身を出す':'素材を重ねる'};
+ const tips={cigpack:t?.open?(t.count?'残り '+t.count+' 本 ・ 再タップで出す':'空箱'): '再タップで箱を開ける',cigarette:'タップで手に取る／ドラッグで移動',bag:(s.mix?.nick||BUDS[s.budId].name)+' ・ '+(jar?'瓶':'袋')+'を再タップ',book:t?.open?(t.units?'紙に重ねて移す／フタをタップで閉じる':'フタで閉じる／手前をタップで紙を1枚出す'):'タップでケースを開く',supply:'もう1度タップで取り出す',tip:t?.craft.tip?'紙へドラッグ':'すぐドラッグで移動／2本指で折る／少し長押しして丸める',bud:'タップで手元アップ／重ねてまとめる',paper:t?.units?amountLabel(t.units)+' ・ '+(t.step?'再開':t.craft.tipPlaced?'2本指でまとめる／再タップで巻く':'クラッチも置ける'):t?.craft.tipPlaced?'クラッチはドラッグして外す':'ドラッグで移動',pile:'長押しで量を選び、そのままドラッグ',kief:'キーフ '+kiefWeight(t?.kiefG||0)+' ・ ドラッグで移動',mill:t?.flipped?'タップで落とす／2本指で元に戻す':t?.units?'縁を少し長押しして回す／トレーの上で2本指を上下に払う':'素材を重ねる'};
  if(!arranging)$('hint').textContent=showGuide?(k==='paper'&&(setName(t.craft)||(!t.units&&!t.craft.tipPlaced&&!t.step?'紙を重ねて連結 ・ クラッチも追加OK':''))||t&&batchName(t.craft)||tips[k]||'好きな道具をタップ・ドラッグで移動'):'';
  draw()
 }
@@ -5678,6 +5837,17 @@ const origDown=c.onpointerdown,origMove=c.onpointermove,origUp=c.onpointerup;
 c.onpointerdown=e=>{
  if(!freeDesk())return origDown(e);
  const first=drag, paper=first?.obj;
+ if(!arranging&&e.pointerType==='touch'&&first?.free&&!first.moved&&first.ptr!==e.pointerId&&
+    paper?.k==='tip'&&!paper.craft.tip&&first.previous===paper&&first.tipBend&&!first.tipPair&&
+    looseHit(e.clientX,e.clientY,0,true)===paper&&Math.hypot(e.clientX-first.x,e.clientY-first.y)>=10){
+  const q=flatCard(paper.pos),dx=e.clientX-q.x,dy=e.clientY-q.y,ca=cs(q.angle),sa=sn(q.angle);
+  if(Math.abs(dx*ca+dy*sa)>q.w*u+18||Math.abs(dy*ca-dx*sa)>Math.max(18,u*15))return;
+  e.preventDefault();c.setPointerCapture(e.pointerId);
+  first.tipBend.intent='work';first.tipBend.foldOnly=true;first.tipBend.curlOnly=false;first.tipBend.bad=false;
+  first.sx=first.x;first.sy=first.y;
+  first.tipPair={points:[{id:first.ptr,sx:first.x,sy:first.y,x:first.x,y:first.y},{id:e.pointerId,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY}],active:null,anchor:null,invalid:false};
+  return
+ }
  if(!arranging&&e.pointerType==='touch'&&first?.free&&!first.moved&&first.ptr!==e.pointerId&&paper?.k==='paper'&&first.previous===paper&&(!paper.step||paper.step===10||paper.step===11)&&paper.units&&(paper.step||paper.craft.tipPlaced)&&onSheet(paper,e.clientX,e.clientY)){
   e.preventDefault();c.setPointerCapture(e.pointerId);
   startFold(paper,true);
@@ -5696,10 +5866,11 @@ c.onpointerdown=e=>{
   return
  }
  const obj=lid?lidObj:hitObj,[a,b]=obj?project(...obj.pos):[x,y];
- const turn=!arranging&&obj?.k==='mill'&&!obj.flipped&&obj.units>0&&obj===chosen()&&len(x-a,y-b)>11*u;
- drag={ptr:e.pointerId,free:true,sx:x,sy:y,x,y,obj,lid,id:obj?.id,offset:[x-a,y-b],turn,r:Math.atan2(y-b,x-a),spin:0,previous:chosen(),pan:[...s.pan],started:performance.now()};
+ const turnCandidate=!arranging&&obj?.k==='mill'&&!obj.flipped&&obj.units>0&&obj===chosen()&&len(x-a,y-b)>11*u;
+ drag={ptr:e.pointerId,free:true,sx:x,sy:y,x,y,obj,lid,id:obj?.id,offset:[x-a,y-b],turn:false,turnCandidate,turnClock:e.timeStamp,inputClock:e.timeStamp,r:Math.atan2(y-b,x-a),spin:0,previous:chosen(),pan:[...s.pan],started:performance.now()};
  if(obj&&(obj.id===millSpill?.millId||obj.id===millSpill?.newPileId))millSpill=null;
  const d=drag,gp=fragmentGroup(obj);if(gp.length===2)d.group=gp;
+ d.tipClock=e.timeStamp;
  if(obj?.k==='bud'&&obj.craft.breakTier)d.offset=[0,0];
  // A completed tap selects the tool (green ring). Starting a swipe on
  // an unselected clutch is transport, even if it follows the crease axis.
@@ -5707,8 +5878,11 @@ c.onpointerdown=e=>{
  if(working&&obj.k==='tip'&&!obj.craft.tip){
   beginTipBend(d,flatCard(obj.pos),obj.craft,true)
  }
- if(!d.group&&!arranging&&(['bud','pile'].includes(obj?.k)||obj?.k==='mill'&&!obj.flipped&&obj.units&&!turn&&len(x-a,y-b)<=11*u)){
-  setTimeout(()=>{if(d===drag&&!d.moved){d.pick=true;draw()}},220)
+ d.pickEligible=!d.group&&!arranging&&(['bud','pile'].includes(obj?.k)||obj?.k==='mill'&&!obj.flipped&&obj.units&&!turnCandidate&&len(x-a,y-b)<=11*u);
+ if(d.pickEligible){
+  // Timer only previews the stationary hold. A queued quick movement can
+  // subsequently prove this was transport, not a quantity action.
+  setTimeout(()=>{if(d===drag&&!d.moved&&!d.pickEarly){d.pick=true;draw()}},portionHoldMs)
  }
  if(working&&obj.k==='paper'&&!obj.step&&obj.craft.tipPlaced){
   const loc=onSheet(obj,x,y);
@@ -5723,12 +5897,23 @@ c.onpointerdown=e=>{
 };
 c.onpointermove=e=>{
  const d=drag;if(!d?.free)return origMove(e);
+ if(d.tipPair){trackTipPair(d,e);return}
  if(d.ptr!==e.pointerId)return;
  const dx=e.clientX-d.x,dy=e.clientY-d.y;
  d.x=e.clientX;d.y=e.clientY;
- if(d.tipBend&&trackTipBend(d)){d.moved=true;draw();return}
- if(!d.moved&&len(d.x-d.sx,d.y-d.sy)<(arranging?1:5))return;
- if(!d.moved)d.movedAt=performance.now();
+ const millElapsed=Number.isFinite(e.timeStamp)&&Number.isFinite(d.turnClock)?Math.max(0,e.timeStamp-d.turnClock):performance.now()-d.started;
+ if(d.turnCandidate&&!d.moved&&millElapsed<160&&len(d.x-d.sx,d.y-d.sy)>=3)d.turnEarly=true;
+ const pickElapsed=inputHeldMs(d,e);
+ if(d.pickEligible&&!d.moved&&len(d.x-d.sx,d.y-d.sy)>=5){
+  if(pickElapsed<portionHoldMs){d.pickEarly=true;d.pick=false}
+  else if(!d.pickEarly)d.pick=true
+ }
+ if(d.tipBend){
+  if(trackTipBend(d,e.timeStamp)){d.moved=true;draw();return}
+  if(d.tipBend.intent!=='move'){if(d.moved)draw();return}
+ }
+ if(!d.moved&&len(d.x-d.sx,d.y-d.sy)<(arranging?1:d.obj?.k==='tip'&&d.tipBend?.intent!=='move'?tipMovePX:5))return;
+ if(!d.moved){d.movedAt=performance.now();if(d.turnCandidate)d.turn=millElapsed>=160&&!d.turnEarly;if(d.pickEligible)d.pickHoldMs=pickElapsed}
  d.moved=true;
  if(d.trash){draw();return}
  if(!d.obj){
@@ -5748,9 +5933,21 @@ c.onpointermove=e=>{
 };
 c.onpointerup=e=>{
  const d=drag;if(!d?.free)return origUp(e);
+ if(d.tipPair){
+  if(!d.tipPair.points.some(q=>q.id===e.pointerId))return;
+  trackTipPair(d,e);drag=null;
+  if(!d.tipPair.invalid&&d.tipPair.active){const note=saveTipBend(d,d.obj.craft);bench().hand=d.obj.id;benchSave();if(note)flash(note)}
+  else draw();
+  return
+ }
  if(e.pointerId!==d.ptr)return;
  drag=null;
  const x=e.clientX,y=e.clientY,b=bench(),a=d.obj,prev=d.previous;
+ finishTipSample(d,x,y,tipMovePX,e.timeStamp);
+ if(d.tipBend&&['work','cancel'].includes(d.tipBend.intent)){
+  const note=d.tipBend.intent==='work'?saveTipBend(d,a.craft):'';
+  bench().hand=a.id;benchSave();if(note)flash(note);return
+ }
  if(d.trash){
   if(d.moved&&surfaceAt(x,y)&&y<$('hint').closest('footer').getBoundingClientRect().top){
    const before=b.trashPos;b.trashPos=trashDragSpot(d,x,y);
@@ -5794,9 +5991,6 @@ c.onpointerup=e=>{
     }
     return benchSave()
    }
-   if(isBending(d)){
-    const note=saveTipBend(d,a.craft);b.hand=a.id;benchSave();if(note)flash(note);return
-   }
    const [px,py]=project(...dragSpot(d,x,y));
    const t=(!arranging&&['pile','book'].includes(a.k)&&a.units&&(fillHit(x,y,a.id)||fillHit(px,py,a.id)))||(!arranging&&['tip','paper'].includes(a.k)&&sheetHit(x,y,a.id))||looseHit(x,y,a.id);
    const splitContact=a.k==='bud'&&t?.k==='bud'&&(a.craft.breakTier||t.craft.breakTier);
@@ -5808,22 +6002,24 @@ c.onpointerup=e=>{
      splitLoose(a,qty,dropAt(x,y));return benchSave()
     }
    }
-   if(!arranging&&prev===a&&['book','bag','supply'].includes(a.k)&&y<d.sy-25*u&&Math.abs(x-d.sx)<24*u)return freeTake(a);
    if(surfaceAt(x,y)){a.pos=a.k==='bud'&&a.craft.breakTier?fragmentDrop(x,y):dragSpot(d,x,y);b.hand=0}
   }
  }else if(a){
   if(!arranging&&d.lid&&a.open)return setBookLid(a,false);
   if(!arranging&&a.k==='mill'&&a.flipped&&dumpMill(a))return;
   if(!arranging&&!d.pick&&a.k==='bud'){b.hand=a.id;benchSave();return macro.open(a)}
-  if(!arranging&&!d.pick&&a.k==='cigarette')return takeDeskCigarette(a);
+  if(!arranging&&!d.pick&&a.k==='cigarette'){
+   if(takeDeskCigarette(a))return;
+   // Another contact may still own the personal view. Keep this prop
+   // selected and its existing explicit hand action available for retry.
+   b.hand=a.id;return benchSave()
+  }
   // A tap can select or perform an in-place action, never transfer a
   // loose paper/filter. Explicit dragging is required to attach or merge it.
-  if(!arranging&&!d.pick&&prev===tapCarry&&prev?.k!=='paper'&&prev?.k!=='tip'&&combineLoose(prev,a,x,y)){tapCarry=null;return benchSave()}
   if(!arranging&&!d.pick&&a===prev&&['book','supply','bag','paper','bud','cigpack','cigarette'].includes(a.k))return freeTake(a,true);
   b.hand=a.id;tapCarry=!arranging&&!d.pick?a:null;
   if(!arranging&&['book','bag'].includes(a.k))a.open=true
- }else if(prev&&prev===tapCarry&&surfaceAt(x,y)){
-  if(!swipeOnly(prev.k)){prev.pos=dropAt(x,y);b.hand=0}
+ }else if(prev&&surfaceAt(x,y)){
   tapCarry=null
  }
  benchSave()
@@ -5847,7 +6043,7 @@ c.addEventListener('pointerdown',e=>{
  if(heldZoomPointers.size){heldZoomPointers.add(id);c.setPointerCapture(id);e.preventDefault();e.stopImmediatePropagation();return}
  if(e.isPrimary){zoomFirst=!arranging&&blankDesk(x,y)?{x,y,id}:null;return}
  const one=zoomFirst;
- if(!one||!drag||drag.ptr!==one.id||drag.obj||drag.id||drag.action||drag.onGrip||arranging||!blankDesk(x,y)){
+ if(!one||!drag||drag.ptr!==one.id||drag.moved||drag.obj||drag.id||drag.action||drag.onGrip||arranging||!blankDesk(x,y)){
   zoomFirst=null;return
  }
  const dx=x-one.x,dy=y-one.y,dist=Math.hypot(dx,dy);
@@ -5930,7 +6126,10 @@ const millTouches=new Set();
 c.addEventListener('pointerdown',e=>{
  if(e.pointerType!=='touch')return;
  if(millTouches.size){millTouches.add(e.pointerId);c.setPointerCapture(e.pointerId);e.preventDefault();e.stopImmediatePropagation();return}
- const d=drag,t=d?.obj;if(e.isPrimary||arranging||!d?.free||t?.k!=='mill'||looseHit(e.clientX,e.clientY)!==t)return;
+ const d=drag,t=d?.obj;if(e.isPrimary||arranging||!d?.free||d.moved||t?.k!=='mill'||looseHit(e.clientX,e.clientY)!==t)return;
+ // A timer preview must not consume a second contact that actually
+ // arrived before the quantity-hold threshold.
+ if(!d.pickEarly&&(d.pickEligible?inputHeldMs(d,e)>=portionHoldMs:!!d.pick))return;
  const dy=e.clientY-d.y,dx=e.clientX-d.x;if(Math.hypot(dx,dy)<21)return;
  millFlip={t,ids:[d.ptr,e.pointerId],starts:[d.y,e.clientY],ys:[d.y,e.clientY],xs:[d.x,e.clientX],drift:0,done:false};
  cancel();for(const id of millFlip.ids){millTouches.add(id);c.setPointerCapture(id)}
