@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v115plant"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v116clusterlock"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -4870,27 +4870,24 @@ function splitLoose(t,n,pos,effects=true){
  b.items.push(piece);b.hand=0;
  return piece
 }
-// Torn fragments of the same strain gather into one pile instead of
-// scattering across the desk. keepId stays separate (the half still in hand).
+// Repair the old pair-only rows using nearby, compatible pieces. Never
+// merge inventories or reconstruct a different mesh; explicitly detached
+// pieces and unrelated positions are left alone.
 function consolidateBuds(keepId=0){
- const b=bench(),groups=new Map();
- for(const t of b.items){
-  if(t.k!=='bud'||!t.craft.torn||t.cluster||t.craft.breakTier||t.id===keepId||!t.units)continue;
-  const key=t.budId+'|'+JSON.stringify(t.mix||null);
-  if(!groups.has(key))groups.set(key,[]);
-  groups.get(key).push(t)
+ const b=bench(),parts=b.items.filter(t=>t.k==='bud'&&t.craft.torn&&t.units&&!t.clusterSolo&&t.id!==keepId);
+ const visited=new Set();let changed=0;
+ for(const t of parts){
+  if(visited.has(t.id))continue;
+  const group=[t];visited.add(t.id);
+  for(let i=0;i<group.length;i++)for(const q of parts){
+   if(!visited.has(q.id)&&legacyFragmentRelated(group[i],q)){group.push(q);visited.add(q.id)}
+  }
+  if(group.length<2||group.every(q=>q.cluster===t.cluster)&&t.cluster)continue;
+  const center=fragmentGroupBounds(group);
+  placeFragmentGroup(group,center.x,center.y);
+  changed++
  }
- let merged=0;
- for(const g of groups.values()){
-  if(g.length<2)continue;
-  g.sort((a,b2)=>b2.units-a.units);
-  const target=g[0],stems=g.reduce((sum,t)=>sum+(t.craft.stemLeft||0),0),hadStems=g.some(t=>t.craft.stemLeft!==undefined);
-  for(const t of g.slice(1)){shiftLots(t,target,t.units);b.items=b.items.filter(x=>x!==t);merged++}
-  if(hadStems)target.craft.stemLeft=Math.min(3,stems);
-  if(!keepId){delete target.craft.torn;delete target.craft.breakSide;delete target.craft.breakTier}
-  if(b.hand&&!b.items.some(x=>x.id===b.hand))b.hand=target.id
- }
- return merged
+ return changed
 }
 // Shared with the in-game garden weight display. The ratio is a game balance parameter.
 const gameGrams=units=>units*5;
@@ -4983,6 +4980,7 @@ function validBench(b){
  for(const t of b.items){
   if(!t||!['bag','book','supply','mill','paper','bud','tip','pile','kief','cigpack','cigarette'].includes(t.k)||!Number.isSafeInteger(t.id)||t.id<=0||t.id>b.seq||ids.has(t.id))return false;
   if(t.cluster!==undefined&&(t.k!=='bud'||!t.craft?.torn||!Number.isSafeInteger(t.cluster)||t.cluster<1||t.cluster>b.seq))return false;
+  if(t.clusterSolo!==undefined&&(t.k!=='bud'||!t.craft?.torn||t.clusterSolo!==true))return false;
   if(!Array.isArray(t.pos)||t.pos.length!==2||!t.pos.every(Number.isFinite)||Math.abs(t.pos[0])>1800||t.pos[1]<-228||t.pos[1]>720)return false;
   if(!validCraft(t.craft)||!t.craft||!Object.keys(catalogs).every(k=>Number.isInteger(t[k])&&catalogs[k][t[k]]))return false;
   if(![t.units,t.p,t.step,t.angle].every(Number.isFinite)||!Number.isInteger(t.step)||t.step<0||t.step>16||t.p<0||t.p>3||t.units<0||t.units>1e6)return false;
@@ -5002,7 +5000,7 @@ function loose(k,id,pos){return {id,k,pos:[...pos],...picks(s),king:s.king,step:
 function bench(){
  if(!s.bench){
   const items=['book','bag','supply','mill'].map((k,i)=>loose(k,i+1,s.pos[k==='supply'?'tip':k]));
-  s.bench={items,hand:0,pan:[...s.pan],seq:4};
+  s.bench={items,hand:0,pan:[...s.pan],seq:4,fragmentLayout:2,fragmentAccess:1};
  }
  return s.bench
 }
@@ -5112,7 +5110,8 @@ function trashDragSpot(d,x,y){
  return dropAt(cl(vx,23,W-23),cl(vy,project(0,deskFar)[1]+13*u,Math.min(H-10,footer-10)))
 }
 const discardable=t=>!!t&&['paper','tip','bud','pile','kief','cigpack','cigarette'].includes(t.k);
-const canTrash=d=>d?.obj&&!d.turn&&(d.grabTip||discardable(d.obj)||d.pick&&d.obj.k==='mill');
+const selectedPartial=d=>!!(d?.pick&&d.obj?.units&&(['bud','pile'].includes(d.obj.k)&&portion(d)<d.obj.units||d.obj.k==='mill'));
+const canTrash=d=>d?.obj&&!d.turn&&(d.positionLocked?(d.grabTip||selectedPartial(d)):(d.grabTip||discardable(d.obj)||d.pick&&d.obj.k==='mill'));
 function drawTrash(d){
  const at=d?.trash&&d.moved?trashDragSpot(d,d.x,d.y):undefined;
  const [x,y,k]=trashSpot(at),active=!arranging&&d?.moved&&canTrash(d)&&trashHit(d.x,d.y,true);
@@ -5200,7 +5199,7 @@ function looseHitGeometry(t,x,y){
   return {inside:dd===0,distance:dd,rank:Math.max(Math.abs(x-(l+r)/2)/Math.max(1,(r-l)/2),Math.abs(y-(top+bottom)/2)/Math.max(1,(bottom-top)/2))}
  }
  const fragment=t.k==='bud'&&t.craft.torn;
- const rx=fragment?Math.max(4,15*z*Math.cbrt(t.units)):Math.max(3,w*z),ry=fragment?rx:Math.max(3,h*z*.9);
+ const rx=fragment?Math.max(4,fragmentWorldRadius(t)*z*.86):Math.max(3,w*z),ry=fragment?Math.max(4,rx*.88):Math.max(3,h*z*.9);
  const dx=Math.abs(x-a),dy=Math.abs(y-b);
  const rank=fragment||t.k==='mill'?Math.hypot(dx/rx,dy/ry):Math.max(dx/rx,dy/ry);
  return {inside:rank<=1,distance:fragment||t.k==='mill'?Math.max(0,(rank-1)*Math.min(rx,ry)):Math.hypot(Math.max(0,dx-rx),Math.max(0,dy-ry)),rank}
@@ -5209,12 +5208,14 @@ function looseHit(x,y,except=0,forTouch=false){
  let best=null,score=Infinity,near=null,nearScore=Infinity,drop=null,dropScore=1.01,shaft=null,shaftScore=Infinity;
  const hand=chosen(),items=bench().items.filter(t=>t!==hand).concat(hand?[hand]:[]);
  for(const t of items){
-  if(t.id===except||t.id===bench().focus)continue;
+  if((except instanceof Set?except.has(t.id):t.id===except)||t.id===bench().focus)continue;
   const q=looseHitGeometry(t,x,y);
   if(q.inside&&q.rank<=score){best=t;score=q.rank}
   if(forTouch&&t.k==='cigarette'&&q.inside&&q.rank<=shaftScore){shaft=t;shaftScore=q.rank}
   const [a,b]=project(...t.pos),[w,h]=dimensions(t),z=deskScale(t.pos[1]);
-  const oldRank=Math.max(Math.abs(x-a)/Math.max(20,w*z),Math.abs(y-b)/Math.max(18,h*z*.9));
+  // Torn pieces use actual scaled visual footprint; the old unsized box
+  // produced huge invisible drag-drop targets after repeated splitting.
+  const oldRank=t.k==='bud'&&t.craft.torn?q.rank:Math.max(Math.abs(x-a)/Math.max(20,w*z),Math.abs(y-b)/Math.max(18,h*z*.9));
   if(oldRank<=dropScore){drop=t;dropScore=oldRank}
   const margin=forTouch?22:0;
   if(margin&&q.distance<=margin&&q.distance<=nearScore){near=t;nearScore=q.distance}
@@ -5223,35 +5224,135 @@ function looseHit(x,y,except=0,forTouch=false){
  // a much larger prop. Deliberate drag drop keeps the previous target rule.
  return shaft||best||(forTouch?near:drop)
 }
-// Keep a complete touch target below the controls when a piece settles.
-function fragmentDrop(x,y){
- const zoom=$('deskZoom').getBoundingClientRect();
- const header=$('room').querySelector('header').getBoundingClientRect();
- const footer=$('hint').closest('footer').getBoundingClientRect();
+// Keep the whole handling group on the playable screen when it settles.
+function fragmentScreenBounds(){
+ const zoom=$('deskZoom').getBoundingClientRect(),header=$('room').querySelector('header').getBoundingClientRect(),footer=$('hint').closest('footer').getBoundingClientRect();
  const top=Math.max(project(0,deskFar)[1],header.bottom,zoom.bottom)+22;
- const bottom=Math.max(top,footer.top-22);
- return dropAt(cl(x,22,Math.max(22,W-22)),cl(y,top,bottom))
+ return {left:22,right:Math.max(22,W-22),top,bottom:Math.max(top,footer.top-22)}
 }
-// A tabletop cluster is a handling group, not a material or mesh merge.
+function fragmentDrop(x,y){
+ const r=fragmentScreenBounds();
+ return dropAt(cl(x,r.left,r.right),cl(y,r.top,r.bottom))
+}
+// Handling metadata does not affect cultivar, reference break path, or
+// quantity. A cluster may contain any number of actual pieces.
 function fragmentGroup(t){
  return t?.k==='bud'&&t.cluster?bench().items.filter(o=>o.k==='bud'&&o.cluster===t.cluster):[];
 }
-function groupFragmentPositions(x,y){
- const half=cl(10*u,7,11),[cx,cy]=project(...fragmentDrop(cl(x,22+half,Math.max(22+half,W-22-half)),y));
- return [dropAt(cx-half,cy),dropAt(cx+half,cy)];
+function fragmentMaterialKey(t){
+ const v=lots(t),total=v.reduce((n,l)=>n+l.n,0)||1;
+ return v.map(l=>JSON.stringify([l.id,l.mix||null,Math.round(l.n/total*8192)])).sort().join('|')
 }
-function separateFragment(t){for(const q of fragmentGroup(t))delete q.cluster}
-function placeFragmentGroup(parts,x,y){
- const pos=groupFragmentPositions(x,y),key=Math.min(...parts.map(q=>q.id));
- parts.forEach((q,i)=>{q.cluster=key;q.pos=pos[i]})
+function fragmentWorldRadius(t){
+ return t.craft.breakSide&&t.units<=1?cl(15*Math.cbrt(t.units),3.4,15):cl(8+2*t.units,8,16)+(t.units>.5?3:0)
 }
-// Older saves can contain pieces that were scattered beneath a control.
+function legacyFragmentRelated(t,q){
+ if(t.cluster&&t.cluster===q.cluster)return true;
+ if(fragmentMaterialKey(t)!==fragmentMaterialKey(q)||t.clusterSolo||q.clusterSolo)return false;
+ if(t.craft.refBreak&&q.craft.refBreak&&(t.craft.refBreak.startsWith(q.craft.refBreak)||q.craft.refBreak.startsWith(t.craft.refBreak)))return false;
+ const gap=Math.max(11,.85*(fragmentWorldRadius(t)+fragmentWorldRadius(q))+6);
+ return Math.hypot(t.pos[0]-q.pos[0],(t.pos[1]-q.pos[1])*.85)<=gap
+}
+// Stable, densely packed irregular layout: largest pieces first; small
+// pieces fill adjacent gaps using a deterministic golden-angle search.
+// World-space footprint means the clump does not spread as zoom changes.
+function fragmentLayout(parts){
+ const sorted=parts.slice().sort((a,b)=>b.units-a.units||a.id-b.id),placed=[],cells=new Map(),cursors=new Map(),cell=18,turn=2.399963229728653;
+ const phase=(sorted[0]?.id||1)*.793,at=(x,y)=>Math.floor(x/cell)+','+Math.floor(y/cell);
+ for(const t of sorted){
+  const r=Math.max(1.9,fragmentWorldRadius(t)*.68),bucket=Math.round(r*2);
+  let k=cursors.get(bucket)||0,x=0,y=0,ok=false;
+  for(let tries=0;tries<2200+sorted.length*140;tries++,k++){
+   const d=1.5*Math.sqrt(k),a=phase+k*turn;x=Math.cos(a)*d;y=Math.sin(a)*d;
+   const ix=Math.floor(x/cell),iy=Math.floor(y/cell);ok=true;
+   for(let i=ix-2;i<=ix+2&&ok;i++)for(let j=iy-2;j<=iy+2&&ok;j++)for(const q of cells.get(i+','+j)||[]){
+    if(Math.hypot(x-q.x,y-q.y)<.83*(r+q.r)){ok=false;break}
+   }
+   if(ok)break
+  }
+  cursors.set(bucket,k+1);
+  if(!ok){const q=placed.at(-1);x=(q?.x||0)+r*2;y=q?.y||0}
+  const q={id:t.id,x,y,r};placed.push(q);
+  const key=at(x,y);if(!cells.has(key))cells.set(key,[]);cells.get(key).push(q)
+ }
+ const minX=Math.min(...placed.map(q=>q.x-q.r)),maxX=Math.max(...placed.map(q=>q.x+q.r)),minY=Math.min(...placed.map(q=>q.y-q.r)),maxY=Math.max(...placed.map(q=>q.y+q.r));
+ const centerX=(minX+maxX)*.5,centerY=(minY+maxY)*.5,byId=new Map(placed.map(q=>[q.id,[(q.x-centerX)*.74,(q.y-centerY)*1.17*.72]]));
+ return parts.map(t=>byId.get(t.id))
+}
+function fragmentGroupBounds(parts,positions=null){
+ let l=Infinity,r=-Infinity,top=Infinity,bottom=-Infinity;
+ for(let i=0;i<parts.length;i++){
+  const pos=positions?.[i]||parts[i].pos,[x,y]=project(...pos),v=Math.max(3,fragmentWorldRadius(parts[i])*deskScale(pos[1])*.84);
+  l=Math.min(l,x-v);r=Math.max(r,x+v);top=Math.min(top,y-v*.87);bottom=Math.max(bottom,y+v*.87)
+ }
+ return {l,r,top,bottom,x:(l+r)/2,y:(top+bottom)/2}
+}
+function groupFragmentPositions(parts,x,y,layout=fragmentLayout(parts)){
+ if(parts.length===1)return [fragmentDrop(x,y)];
+ const bounds=fragmentScreenBounds(),offsetX=layout.map(q=>q[0]),offsetZ=layout.map(q=>q[1]);
+ const clampCenter=([a,b])=>[cl(a,-deskSide-Math.min(...offsetX),deskSide-Math.max(...offsetX)),cl(b,deskFar-Math.min(...offsetZ),deskNear-Math.max(...offsetZ))];
+ let center=clampCenter(fragmentDrop(x,y)),positions;
+ // Clamp the aggregate, not each piece independently. Relative arrangement
+ // stays intact even when dragged near a screen edge.
+ for(let i=0;i<3;i++){
+  positions=layout.map(([a,b])=>[center[0]+a,center[1]+b]);
+  const q=fragmentGroupBounds(parts,positions),[cx,cy]=project(...center);
+  let dx=q.l<bounds.left?bounds.left-q.l:q.r>bounds.right?bounds.right-q.r:0;
+  let dy=q.top<bounds.top?bounds.top-q.top:q.bottom>bounds.bottom?bounds.bottom-q.bottom:0;
+  if(q.r-q.l>bounds.right-bounds.left)dx=(bounds.left+bounds.right)*.5-q.x;
+  if(q.bottom-q.top>bounds.bottom-bounds.top)dy=(bounds.top+bounds.bottom)*.5-q.y;
+  if(Math.abs(dx)+Math.abs(dy)<.5)break;
+  center=clampCenter(fragmentDrop(cx+dx,cy+dy))
+ }
+ return layout.map(([a,b])=>[center[0]+a,center[1]+b])
+}
+function separateFragment(t){
+ const group=fragmentGroup(t).filter(q=>q!==t);
+ delete t.cluster;t.clusterSolo=true;
+ if(group.length){
+  const q=fragmentGroupBounds(group);placeFragmentGroup(group,q.x,q.y,group.every(v=>v.clusterSolo))
+ }
+}
+function placeFragmentGroup(parts,x,y,keepSolo=false){
+ parts=[...new Set(parts)].filter(q=>q?.k==='bud'&&q.units>0);
+ if(!parts.length)return;
+ const pos=groupFragmentPositions(parts,x,y),key=Math.min(...parts.map(q=>q.id));
+ // A newly created group must not be mistaken for the legacy row on reload.
+ const b=bench();if(b.fragmentLayout!==2&&b.items.filter(q=>q.k==='bud'&&q.craft.torn).every(q=>parts.includes(q)||q.clusterSolo))b.fragmentLayout=2;
+ parts.forEach((q,i)=>{
+  if(parts.length>1)q.cluster=key;else delete q.cluster;
+  if(keepSolo)q.clusterSolo=true;else delete q.clusterSolo;
+  q.pos=pos[i]
+ })
+}
+function fragmentDragCenter(d,x,y){
+ return [x-(d.groupOffset?.[0]||0),y-(d.groupOffset?.[1]||0)]
+}
+function drawFragmentRing(parts,positions=null){
+ const q=fragmentGroupBounds(parts,positions);
+ g.beginPath();g.ellipse(q.x,q.y,Math.max(9,(q.r-q.l)/2+5),Math.max(8,(q.bottom-q.top)/2+5),0,0,TAU);
+ g.strokeStyle='#defaa8';g.lineWidth=1.6;g.setLineDash([5,4]);g.stroke();g.setLineDash([])
+}
+// Repair only nearby compatible old scattered rows; compact saved clusters
+// atomically without changing the material records or deliberately detached
+// pieces. New saves keep the layout and the explicit separation marker.
 function recoverFragmentAccess(){
  const b=s.bench;
- if(!b||!b.items.some(t=>t.k==='bud'&&t.craft.torn)||b.fragmentAccess===1||!freeDesk()||zoomFactor!==1||document.querySelector('dialog[open]'))return;
- const moved=[];
- for(const t of b.items){
-  if(t.k!=='bud'||!t.craft.torn)continue;
+ if(!b||(b.fragmentAccess===1&&b.fragmentLayout===2)||!freeDesk()||zoomFactor!==1||document.querySelector('dialog[open]'))return;
+ const prior=JSON.parse(JSON.stringify(b));let changed=0;
+ if(b.fragmentLayout!==2){
+  changed+=consolidateBuds();
+  const visited=new Set();
+  for(const t of b.items){
+   if(t.k!=='bud'||!t.craft.torn||!t.cluster||visited.has(t.cluster))continue;
+   const group=fragmentGroup(t);visited.add(t.cluster);
+   if(group.length>1){const q=fragmentGroupBounds(group);placeFragmentGroup(group,q.x,q.y,group.every(v=>v.clusterSolo));changed++}
+  }
+ }
+ // Preserve the old access recovery for ungrouped hidden fragments only;
+ // groups already clamp all members together, never peel off one member.
+ if(b.fragmentAccess!==1)for(const t of b.items){
+  if(t.k!=='bud'||!t.craft.torn||fragmentGroup(t).length>1)continue;
   const [x,y]=project(...t.pos),at=document.elementFromPoint(x,y);
   if(at===c||at&&!at.closest('#room header,#deskZoom button,#room footer,#personalView button,#benchLighter'))continue;
   let pos=fragmentDrop(x,y);const [px,py]=project(...pos);
@@ -5264,11 +5365,11 @@ function recoverFragmentAccess(){
    }
    if(!found)continue
   }
-  moved.push([t,t.pos]);t.pos=pos
+  t.pos=pos;changed++
  }
- b.fragmentAccess=1;
- if(!valid(s)||!save()){delete b.fragmentAccess;for(const [t,pos] of moved)t.pos=pos;return}
- if(moved.length)ui()
+ b.fragmentAccess=1;b.fragmentLayout=2;
+ if(!valid(s)||!save()){s.bench=prior;return}
+ if(changed)ui()
 }
 requestAnimationFrame(()=>requestAnimationFrame(recoverFragmentAccess));
 function freeSpot(t){
@@ -5323,20 +5424,30 @@ function freeDraw(){
    if(showGuide)label('口元',mx,my-ry+14,11,'#e0f5c3');g.restore()
   }
  }
- const items=b.items.filter(x=>x!==h&&x!==d?.obj).concat(h&&h!==d?.obj?[h]:[],d?.obj?[d.obj]:[]);
+ const draggingGroup=d?.group?.length>1?d.group:null,selectedGroup=fragmentGroup(h);
+ const foreground=draggingGroup||selectedGroup.length>1&&selectedGroup||[];
+ const items=b.items.filter(x=>!foreground.includes(x)&&x!==h&&x!==d?.obj).concat(h&&h!==d?.obj&&!foreground.includes(h)?[h]:[],d?.obj&&!foreground.includes(d.obj)?[d.obj]:[],foreground.slice().sort((a,b)=>a.pos[1]-b.pos[1]||a.id-b.id));
  const pour=millSpill?.tilt?millSpill:null, ms=pour?lastDraw-pour.at:0;
  const pourAngle=pour?-PI*ease(cl(ms/540,0,1)):0;
- const clusterAt=d?.moved&&d.group?.length===2?groupFragmentPositions(d.x,d.y):null;
- let preview;
+ const clusterAt=d?.moved&&!d.positionLocked&&d.group?.length>1?groupFragmentPositions(d.group,...fragmentDragCenter(d,d.x,d.y),d.groupLayout):null;
+ if(h?.k==='bud'&&h.craft.torn){
+  const parts=selectedGroup.length>1?selectedGroup:[h],positions=parts.map(t=>{
+   const i=clusterAt?d.group.indexOf(t):-1;return i>=0?clusterAt[i]:t.pos
+  });
+  drawFragmentRing(parts,positions)
+ }
+ const cloudShadows=new Map();for(const t of b.items)if(t.k==='bud'&&t.cluster){if(!cloudShadows.has(t.cluster))cloudShadows.set(t.cluster,[]);cloudShadows.get(t.cluster).push(t)}
+ const drawnClusterShadows=new Set();
+ let preview,lockedRest=null;
  if(pinch&&(part<pinch.units||pinch.k==='mill')){
   const rest={...pinch,craft:{...pinch.craft}};
   preview={...pinch,k:pinch.k==='mill'?(pinch.craft.grind||pinch.craft.ground?'pile':'bud'):pinch.k,units:0,craft:{...pinch.craft,torn:true}};delete preview.craft.lots;
-  shiftLots(rest,preview,part);items.unshift(rest)
+  shiftLots(rest,preview,part);items.unshift(rest);if(d.positionLocked&&h===pinch)lockedRest=rest
  }
  for(const t of items){
   if(t.id===b.focus||pour?.newPileId===t.id&&ms<510)continue;
   const index=clusterAt?d.group.indexOf(t):-1;
-  const active=t===h,at=index>=0?clusterAt[index]:d?.obj===t&&d.moved&&!d.turn&&!d.grabTip&&!isBending(d)&&!d.tipPair&&!['work','cancel'].includes(d.tipBend?.intent)?dragSpot(d,d.x,d.y):t.pos;
+  const active=t===lockedRest||t===h&&!lockedRest,at=index>=0?clusterAt[index]:d?.obj===t&&d.moved&&(!d.positionLocked||t===pinch&&preview)&&!d.turn&&!d.grabTip&&!isBending(d)&&!d.tipPair&&!['work','cancel'].includes(d.tipBend?.intent)?dragSpot(d,d.x,d.y):t.pos;
   const [x,y]=project(...at),[w,r]=dimensions(t);
   if(x<-100*u||x>W+100*u||y<-80*u||y>H+80*u)continue;
   const kind=t===pinch&&preview?preview.k:t.k,k=kind==='supply'?'tip':kind==='pile'?'tray':kind;
@@ -5352,8 +5463,20 @@ function freeDraw(){
     const parts=[{...t.craft,tipId:t.tipId},...(t.craft.extras||[])];parts.splice(d.grabTip-1,1);
     s.craft={...t.craft,...parts[0],tipPlaced:!!parts.length,extras:parts.slice(1)};if(parts.length)s.tipId=parts[0].tipId
    }
-   g.save();if(pour?.newPileId===t.id&&ms<790)g.globalAlpha*=cl((ms-510)/280,0,1);const shadow=t.k==='bud'&&t.craft.torn?cl(Math.cbrt(t.units),.26,1):1;if(kind==='pile')crumbShadow(x,y+2*u,w*u,.78*r*u);else oval(x+u*2,y+6*u*shadow,w*u*shadow,.62*r*u*shadow,'#130b0655');
-   if(active){
+   g.save();if(pour?.newPileId===t.id&&ms<790)g.globalAlpha*=cl((ms-510)/280,0,1);
+   const groupCloud=cloudShadows.get(t.cluster);
+   if(t.k==='bud'&&t.craft.torn){
+    if(groupCloud?.length>1){
+     if(!drawnClusterShadows.has(t.cluster)){
+      drawnClusterShadows.add(t.cluster);
+      const positions=groupCloud.map(q=>{const i=clusterAt?d.group.indexOf(q):-1;return i>=0?clusterAt[i]:q.pos}),z=fragmentGroupBounds(groupCloud,positions);
+      crumbShadow(z.x+1,z.y+(z.bottom-z.top)*.14,(z.r-z.l)*.60,(z.bottom-z.top)*.49,.26)
+     }
+    }else{
+     const v=fragmentWorldRadius(t)*deskScale(at[1]);crumbShadow(x+1,y+v*.28,v*.89,v*.60,.22)
+    }
+   }else if(kind==='pile')crumbShadow(x,y+2*u,w*u,.78*r*u);else oval(x+u*2,y+6*u,w*u,.62*r*u,'#130b0655');
+   if(active&&!(t.k==='bud'&&t.craft.torn)){
     g.beginPath();g.ellipse(x,y,u*(w+6),u*(r+6),0,0,TAU);g.strokeStyle='#defaa8';g.lineWidth=1.6;g.setLineDash([5,4]);g.stroke();g.setLineDash([]);
     if(t.k==='tip'&&!t.craft.tip&&!d?.moved&&!arranging){
      const q=flatCard(at);
@@ -5523,8 +5646,8 @@ function freeUI(){
  $('kiefOpen').hidden=k!=='mill'||arranging;
  if(k==='mill')$('kiefOpen').setAttribute('aria-label','裏蓋を外す、キーフ '+kiefWeight(t.kiefG||0));
  $('flipPaper').hidden=k!=='paper'||!!t?.step||arranging;$('flipPaper').textContent=t?.reverse?'通常に戻す':'裏巻き';
- const tips={cigpack:t?.open?(t.count?'残り '+t.count+' 本 ・ 再タップで出す':'空箱'): '再タップで箱を開ける',cigarette:'タップで手に取る／ドラッグで移動',bag:(s.mix?.nick||BUDS[s.budId].name)+' ・ '+(jar?'瓶':'袋')+'を再タップ',book:t?.open?(t.units?'紙に重ねて移す／フタをタップで閉じる':'フタで閉じる／手前をタップで紙を1枚出す'):'タップでケースを開く',supply:'もう1度タップで取り出す',tip:t?.craft.tip?'紙へドラッグ':'すぐドラッグで移動／2本指で折る／少し長押しして丸める',bud:'タップで手元アップ／重ねてまとめる',paper:t?.units?amountLabel(t.units)+' ・ '+(t.step?'再開':t.craft.tipPlaced?'2本指でまとめる／再タップで巻く':'クラッチも置ける'):t?.craft.tipPlaced?'クラッチはドラッグして外す':'ドラッグで移動',pile:'長押しで量を選び、そのままドラッグ',kief:'キーフ '+kiefWeight(t?.kiefG||0)+' ・ ドラッグで移動',mill:t?.flipped?'タップで落とす／2本指で元に戻す':t?.units?'縁を少し長押しして回す／トレーの上で2本指を上下に払う':'素材を重ねる'};
- if(!arranging)$('hint').textContent=showGuide?(k==='paper'&&(setName(t.craft)||(!t.units&&!t.craft.tipPlaced&&!t.step?'紙を重ねて連結 ・ クラッチも追加OK':''))||t&&batchName(t.craft)||tips[k]||'好きな道具をタップ・ドラッグで移動'):'';
+ const tips={cigpack:t?.open?(t.count?'残り '+t.count+' 本 ・ 再タップで出す':'空箱'): '再タップで箱を開ける',cigarette:'タップで手に取る',bag:(s.mix?.nick||BUDS[s.budId].name)+' ・ '+(jar?'瓶':'袋')+'を再タップ',book:t?.open?(t.units?'選択解除して紙へ移す／フタをタップで閉じる':'フタで閉じる／手前をタップで紙を1枚出す'):'タップでケースを開く',supply:'もう1度タップで取り出す',tip:t?.craft.tip?'選択解除して紙へドラッグ':'2本指で折る／少し長押しして丸める',bud:'タップで手元アップ／選択解除して移動',paper:t?.units?amountLabel(t.units)+' ・ '+(t.step?'再開':t.craft.tipPlaced?'2本指でまとめる／再タップで巻く':'クラッチも置ける'):t?.craft.tipPlaced?'クラッチはドラッグして外す':'選択解除してドラッグ',pile:'長押しで量を選び、そのままドラッグ',kief:'キーフ '+kiefWeight(t?.kiefG||0),mill:t?.flipped?'タップで落とす／2本指で元に戻す':t?.units?'縁を回す／トレーの上で2本指を上下に払う':'素材を重ねる'};
+ if(!arranging)$('hint').textContent=showGuide?((k==='paper'&&(setName(t.craft)||(!t.units&&!t.craft.tipPlaced&&!t.step?'紙を重ねて連結 ・ クラッチも追加OK':''))||t&&batchName(t.craft)||tips[k]||'好きな道具をタップ・ドラッグで移動')+(t?' ・ 選択中は固定／空所をタップで解除':'')):'';
  draw()
 }
 function freeTake(t,carry=false){
@@ -5709,7 +5832,8 @@ const macro=(()=>{
   el.querySelector('strong').textContent=name;
   choices.hidden=!b;
   if(b){leftChoice.setAttribute('aria-pressed',String(explicit===a.id));rightChoice.setAttribute('aria-pressed',String(explicit===b.id))}
-  hint.textContent=stemMsg||(b?(explicit?'選んだ片だけ下へ置く ・ 2本指で再分割':'下へドラッグでまとめて置く ・ 左右を選ぶと片方だけ'):a.craft.torn?'下へドラッグで置く ・ 2本指で開くと再分割':'1本指で回す ・ 2本指を左右に開いて分ける');
+  const groupCount=fragmentGroup(a).length;
+  hint.textContent=stemMsg||(b?(explicit?'選んだ片だけ下へ置く ・ 2本指で再分割':'下へドラッグで'+(groupCount>2?'全'+groupCount+'片':'2片')+'をまとめて置く ・ 左右を選ぶと片方だけ'):a.craft.torn?'下へドラッグで置く ・ 2本指で開くと再分割':'1本指で回す ・ 2本指を左右に開いて分ける');
   const stemBtn=el.querySelector('#macroStem'),stemRow=el.querySelector('#macroStemRow');
   const stemsNow=a.craft.stemLeft===undefined?3:a.craft.stemLeft;
   stemRow.hidden=!!b;stemBtn.disabled=stemsNow<=0;
@@ -5759,7 +5883,6 @@ const macro=(()=>{
  function close(){
   if(el.hidden)return;el.hidden=true;drop.hidden=true;panel.style.opacity='';pointers.clear();pair=placing=null;held=other=selected=explicit=0;
   if(raf)cancelAnimationFrame(raf);raf=0;lift=0;
-  try{if(consolidateBuds()){save();ui()}}catch{}
  }
  function open(t){
   if(!t||t.k!=='bud'||!freeDesk())return;
@@ -5807,14 +5930,13 @@ const macro=(()=>{
  function tear(id){
   const t=live(id);if(!t||t.units<=1/8192){stemMsg='これ以上は細かく分けられません';return false}
   const prior=JSON.parse(JSON.stringify(s.bench)),before=t.units,qty=cl(Math.floor(before*4096),1,before*8192-1)/8192;
-  const [x,y]=project(...t.pos),pos=fragmentDrop(x,y);
-  separateFragment(t);
+  const priorGroup=fragmentGroup(t),group=priorGroup.length?priorGroup:[t],q=fragmentGroupBounds(group),x=q.x,y=q.y,pos=fragmentDrop(x,y),solo=group.every(v=>v.clusterSolo);
   // splitLoose intentionally clears the selected hand. Use the returned piece.
   const cut=splitLoose(t,qty,pos,false),depth=Math.min(40,(t.craft.breakTier||0)+1);
   t.craft.breakSide=-1;cut.craft.breakSide=1;t.craft.breakTier=cut.craft.breakTier=depth;
   const stemsAll=t.craft.stemLeft===undefined?3:t.craft.stemLeft;
   t.craft.stemLeft=Math.ceil(stemsAll/2);cut.craft.stemLeft=Math.floor(stemsAll/2);
-  placeFragmentGroup([t,cut],x,y);bench().hand=t.id;
+  placeFragmentGroup([...group,cut],x,y,solo);bench().hand=t.id;
   if(!valid(s)||!save()){s.bench=prior;ui();stemMsg='保存できなかったので分けていません';return false}
   held=selected=t.id;other=cut.id;explicit=0;stemMsg='';yaw=0;pitch=-.10;rwFx.snap();ui();queue();return true
  }
@@ -5850,8 +5972,19 @@ const macro=(()=>{
   }
   if(p.paired)return;
   if(!placing&&(other||live(held)?.craft.torn)&&p.y>stage.getBoundingClientRect().bottom-10&&p.y-p.start.y>26){
-   placing=explicit||(!other?held:-1);const t=live(placing===-1?held:placing);
-   if(t){const parts=placing===-1?[t,live(other)].filter(Boolean):[t];drop.style.backgroundImage=parts.map(q=>'url('+(referenceFragmentSprite(q)||loupe(q.budId,q.mix)).toDataURL()+')').join(',');drop.hidden=false;drop.dataset.group=String(placing===-1);panel.style.opacity='.14'}
+   placing=explicit||(fragmentGroup(live(held)).length>1||other?-1:held);const t=live(placing===-1?held:placing);
+   if(t){
+    const group=placing===-1?fragmentGroup(t):[t],parts=(group.length?group:[t]).slice().sort((a,b)=>b.units-a.units||a.id-b.id).slice(0,6);
+    drop.style.backgroundImage=parts.map(q=>'url('+(referenceFragmentSprite(q)||loupe(q.budId,q.mix)).toDataURL()+')').join(',');
+    if(placing===-1){
+     const layout=fragmentLayout(parts),radius=Math.max(9,...layout.map(([a,b],i)=>Math.hypot(a,b)+fragmentWorldRadius(parts[i]))),scale=27/radius;
+     drop.style.backgroundSize=parts.map(q=>Math.max(5,fragmentWorldRadius(q)*2*scale)+'px '+Math.max(5,fragmentWorldRadius(q)*2*scale)+'px').join(',');
+     drop.style.backgroundPosition=layout.map(([a,b],i)=>{
+      const r=fragmentWorldRadius(parts[i])*scale;return (34+a*scale-r)+'px '+(27+b*.85*scale-r)+'px'
+     }).join(',')
+    }else{drop.style.backgroundSize='';drop.style.backgroundPosition=''}
+    drop.hidden=false;drop.dataset.group=String(placing===-1);panel.style.opacity='.14'
+   }
   }
   if(placing){drop.style.left=p.x+'px';drop.style.top=p.y+'px';return}
   yaw+=dx*.022;pitch=cl(pitch+dy*.018,-1.44,1.44);queue()
@@ -5877,11 +6010,15 @@ const macro=(()=>{
    const t=live(placing===-1?held:placing),partner=live(other);
    if(commit&&t&&surfaceAt(e.clientX,e.clientY)){
     const prior=JSON.parse(JSON.stringify(s.bench));
-    const together=placing===-1&&partner, next=together?0:placing===held?other:held;
-    if(together)placeFragmentGroup([t,partner],e.clientX,e.clientY);
+    const together=placing===-1&&(partner||fragmentGroup(t).length>1), next=together?0:placing===held?other:held;
+    if(together){
+     const group=fragmentGroup(t);
+     const parts=group.length?group:[t,partner].filter(Boolean);
+     placeFragmentGroup(parts,e.clientX,e.clientY,parts.every(q=>q.clusterSolo))
+    }
     else{separateFragment(t);t.pos=fragmentDrop(e.clientX,e.clientY)}
     bench().hand=next;
-    if(valid(s)&&save()){held=selected=next;other=explicit=0;ui();if(!held)close()}
+    if(valid(s)&&save()){held=selected=next;other=fragmentGroup(live(next)).find(q=>q.id!==next)?.id||0;explicit=0;ui();if(!held)close()}
     else{s.bench=prior;ui()}
    }
    placing=null;drop.hidden=true;panel.style.opacity='';queue()
@@ -5931,8 +6068,10 @@ c.onpointerdown=e=>{
  const turnCandidate=!arranging&&obj?.k==='mill'&&!obj.flipped&&obj.units>0&&obj===chosen()&&len(x-a,y-b)>11*u;
  drag={ptr:e.pointerId,free:true,sx:x,sy:y,x,y,obj,lid,id:obj?.id,offset:[x-a,y-b],turn:false,turnCandidate,turnClock:e.timeStamp,inputClock:e.timeStamp,r:Math.atan2(y-b,x-a),spin:0,previous:chosen(),pan:[...s.pan],started:performance.now()};
  if(obj&&(obj.id===millSpill?.millId||obj.id===millSpill?.newPileId))millSpill=null;
- const d=drag,gp=fragmentGroup(obj);if(gp.length===2)d.group=gp;
+ const d=drag,gp=fragmentGroup(obj);
+ if(gp.length>1){const q=fragmentGroupBounds(gp);d.group=gp;d.groupLayout=fragmentLayout(gp);d.groupOffset=[x-q.x,y-q.y]}
  d.tipClock=e.timeStamp;
+ d.positionLocked=!!obj&&(obj===d.previous||!!d.group?.includes(d.previous));
  if(obj?.k==='bud'&&obj.craft.breakTier)d.offset=[0,0];
  // A completed tap selects the tool (green ring). Starting a swipe on
  // an unselected clutch is transport, even if it follows the crease axis.
@@ -5940,7 +6079,7 @@ c.onpointerdown=e=>{
  if(working&&obj.k==='tip'&&!obj.craft.tip){
   beginTipBend(d,flatCard(obj.pos),obj.craft,true)
  }
- d.pickEligible=!d.group&&!arranging&&(['bud','pile'].includes(obj?.k)||obj?.k==='mill'&&!obj.flipped&&obj.units&&!turnCandidate&&len(x-a,y-b)<=11*u);
+ d.pickEligible=working&&!d.group&&!arranging&&(obj?.k==='bud'&&!obj.craft.torn||obj?.k==='pile'||obj?.k==='mill'&&!obj.flipped&&obj.units&&!turnCandidate&&len(x-a,y-b)<=11*u);
  if(d.pickEligible){
   // Timer only previews the stationary hold. A queued quick movement can
   // subsequently prove this was transport, not a quantity action.
@@ -5963,8 +6102,6 @@ c.onpointermove=e=>{
  if(d.ptr!==e.pointerId)return;
  const dx=e.clientX-d.x,dy=e.clientY-d.y;
  d.x=e.clientX;d.y=e.clientY;
- const millElapsed=Number.isFinite(e.timeStamp)&&Number.isFinite(d.turnClock)?Math.max(0,e.timeStamp-d.turnClock):performance.now()-d.started;
- if(d.turnCandidate&&!d.moved&&millElapsed<160&&len(d.x-d.sx,d.y-d.sy)>=3)d.turnEarly=true;
  const pickElapsed=inputHeldMs(d,e);
  if(d.pickEligible&&!d.moved&&len(d.x-d.sx,d.y-d.sy)>=5){
   if(pickElapsed<portionHoldMs){d.pickEarly=true;d.pick=false}
@@ -5975,7 +6112,7 @@ c.onpointermove=e=>{
   if(d.tipBend.intent!=='move'){if(d.moved)draw();return}
  }
  if(!d.moved&&len(d.x-d.sx,d.y-d.sy)<(arranging?1:d.obj?.k==='tip'&&d.tipBend?.intent!=='move'?tipMovePX:5))return;
- if(!d.moved){d.movedAt=performance.now();if(d.turnCandidate)d.turn=millElapsed>=160&&!d.turnEarly;if(d.pickEligible)d.pickHoldMs=pickElapsed}
+ if(!d.moved){d.movedAt=performance.now();if(d.turnCandidate)d.turn=true;if(d.pickEligible)d.pickHoldMs=pickElapsed}
  d.moved=true;
  if(d.trash){draw();return}
  if(!d.obj){
@@ -6019,12 +6156,35 @@ c.onpointerup=e=>{
  }
  if(d.moved){
   if(a&&!d.turn)tapCarry=null;
-  if(d.group?.length===2&&surfaceAt(x,y)){
-   const prior=JSON.parse(JSON.stringify(b)),dest=looseHit(x,y,a.id);
+  if(d.positionLocked&&!d.turn){
+   if(!arranging&&a.k==='cigarette'&&window.rwDeskMouthDrop?.(x,y,...project(...dragSpot(d,x,y))))return takeDeskCigarette(a,'mouthWork');
+   // Only work gestures that act on a separate part may use the usual
+   // component / quantity drop logic. Never relocate the selected source.
+   const partial=!arranging&&(d.grabTip||selectedPartial(d));
+   if(!partial){
+    if(!arranging&&!d.group?.length&&(d.pick&&['bud','pile'].includes(a.k)&&a.units)){
+     const [px,py]=project(...dragSpot(d,x,y));
+     const t=(['pile','book'].includes(a.k)&&(fillHit(x,y,a.id)||fillHit(px,py,a.id)))||looseHit(x,y,a.id);
+     const splitContact=a.k==='bud'&&t?.k==='bud'&&(a.craft.breakTier||t.craft.breakTier);
+     const intentionalMerge=splitContact&&d.pick&&Math.hypot(x-project(...t.pos)[0],y-project(...t.pos)[1])<=8;
+     if(t&&(!splitContact||intentionalMerge)&&combineLoose(a,t,x,y,portion(d)))return benchSave();
+    }
+    return benchSave()
+   }
+  }
+  if(d.group?.length>1&&surfaceAt(x,y)){
+   const prior=JSON.parse(JSON.stringify(b)),omit=new Set(d.group.map(t=>t.id)),[cx,cy]=fragmentDragCenter(d,x,y);
+   const direct=looseHit(x,y,omit),center=looseHit(cx,cy,omit);
+   const dest=direct?.k==='mill'?direct:center?.k==='mill'&&looseHitGeometry(center,cx,cy).inside?center:direct||center;
    if(!arranging&&trashHit(x,y,true)){b.items=b.items.filter(t=>!d.group.includes(t));b.hand=0}
    else if(!arranging&&dest?.k==='mill'&&!dest.flipped&&dest.units+d.group.reduce((q,t)=>q+t.units,0)<=1e6){
+    // Transfer each real lot exactly once inside one save transaction.
     if(!d.group.every(t=>combineLoose(t,dest,x,y))){s.bench=prior;ui();return}
-   }else{placeFragmentGroup(d.group,x,y);b.hand=0}
+   }else if(!arranging&&dest?.k==='bud'&&dest.craft.torn&&d.group.every(t=>fragmentMaterialKey(t)===fragmentMaterialKey(dest))){
+    const group=fragmentGroup(dest),parts=[...d.group,...(group.length?group:[dest])];
+    if(parts.every(t=>fragmentMaterialKey(t)===fragmentMaterialKey(dest))){placeFragmentGroup(parts,cx,cy);b.hand=0}
+    else{placeFragmentGroup(d.group,cx,cy,d.group.every(t=>t.clusterSolo));b.hand=0}
+   }else{placeFragmentGroup(d.group,cx,cy,d.group.every(t=>t.clusterSolo));b.hand=0}
    if(!valid(s)||!save())s.bench=prior;
    ui();return
   }
@@ -6055,6 +6215,12 @@ c.onpointerup=e=>{
    }
    const [px,py]=project(...dragSpot(d,x,y));
    const t=(!arranging&&['pile','book'].includes(a.k)&&a.units&&(fillHit(x,y,a.id)||fillHit(px,py,a.id)))||(!arranging&&['tip','paper'].includes(a.k)&&sheetHit(x,y,a.id))||looseHit(x,y,a.id);
+   if(!arranging&&a.k==='bud'&&a.craft.torn&&t?.k==='bud'&&t.craft.torn&&fragmentMaterialKey(a)===fragmentMaterialKey(t)){
+    const prior=JSON.parse(JSON.stringify(b)),group=fragmentGroup(t),parts=[a,...(group.length?group:[t])];
+    if(parts.every(q=>fragmentMaterialKey(q)===fragmentMaterialKey(a))){
+     placeFragmentGroup(parts,x,y);b.hand=0;if(!valid(s)||!save())s.bench=prior;ui();return
+    }
+   }
    const splitContact=a.k==='bud'&&t?.k==='bud'&&(a.craft.breakTier||t.craft.breakTier);
    const intentionalMerge=splitContact&&d.pick&&Math.hypot(x-project(...t.pos)[0],y-project(...t.pos)[1])<=8;
    if(!arranging&&(!splitContact||intentionalMerge)&&combineLoose(a,t,x,y,portion(d)))return benchSave();
@@ -6082,7 +6248,7 @@ c.onpointerup=e=>{
   b.hand=a.id;tapCarry=!arranging&&!d.pick?a:null;
   if(!arranging&&['book','bag'].includes(a.k))a.open=true
  }else if(prev&&surfaceAt(x,y)){
-  tapCarry=null
+  b.hand=0;tapCarry=null
  }
  benchSave()
 };
@@ -6188,7 +6354,7 @@ const millTouches=new Set();
 c.addEventListener('pointerdown',e=>{
  if(e.pointerType!=='touch')return;
  if(millTouches.size){millTouches.add(e.pointerId);c.setPointerCapture(e.pointerId);e.preventDefault();e.stopImmediatePropagation();return}
- const d=drag,t=d?.obj;if(e.isPrimary||arranging||!d?.free||d.moved||t?.k!=='mill'||looseHit(e.clientX,e.clientY)!==t)return;
+ const d=drag,t=d?.obj;if(e.isPrimary||arranging||!d?.free||!d.positionLocked||d.moved||t?.k!=='mill'||looseHit(e.clientX,e.clientY)!==t)return;
  // A timer preview must not consume a second contact that actually
  // arrived before the quantity-hold threshold.
  if(!d.pickEarly&&(d.pickEligible?inputHeldMs(d,e)>=portionHoldMs:!!d.pick))return;
