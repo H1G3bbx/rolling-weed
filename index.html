@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v118directsale"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v119smokelift"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -54,6 +54,7 @@ if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&m
 #receipt #detail{font-size:13px}
 #personalView{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden;color:#fdf6e6}
 #personalView canvas{position:absolute;inset:0;pointer-events:none}
+#room>.roomSmoke{position:absolute;inset:0;pointer-events:none;cursor:default}
 #personalView #puffHandle,#personalView #ashSpot{position:absolute;margin:0;border:0;background:none;padding:0;min-width:0;touch-action:none;user-select:none;-webkit-touch-callout:none;border-radius:99px;transform-origin:center}
 #personalView #ashSpot{pointer-events:auto;cursor:grab;width:52px;height:44px;transform:translate(-50%,-50%)}
 #personalView[data-state="ash"] #puffHandle{z-index:1}
@@ -1068,9 +1069,9 @@ function customerExchange(t,ms){
    line([10,4,13,5.4,14,5],'#58332788',.55)
   }
   g.restore();
-  if(glowing)tipVapor(g,tx,ty,Math.max(1.5,2.5*k),limited?940:ms,0,1,top);
+  if(glowing)tipVapor(g,tx,ty,Math.max(1.5,2.5*k),limited?940:ms,0,1,0);
   if(dt>=1320&&dt<2900&&!limited){
-   paintSoftSmoke(g,top,H,smoke=>{
+   paintSoftSmoke(g,0,H,smoke=>{
     for(let i=0;i<7;i++){
      const j=cl((dt-1320-i*58)/1210,0,1);if(!j||j===1)continue;
      const sx=mx-(7+27*j)*k+i*1.5,sy=my-(4+33*j)*k,rad=(4+10*j)*k;
@@ -1270,8 +1271,8 @@ function paintRoomHaze(edge){
  if(hazeLevel+hazeFeed<.014){hazeLevel=hazeFeed=0;hazeAnchors=null;return}
  // Stops animating once the air clears; the slow layer doesn't need full-frame updates.
  hazeTimer=setTimeout(draw,hazeReduced.matches?260:125);
- // Keep cumulative drifting smoke below the controls. No screen-wide mist wash.
- const clearY=Math.max($('room').querySelector('header').getBoundingClientRect().bottom,$('deskZoom').getBoundingClientRect().bottom)+12;
+ // Room haze lives behind the opaque HUD, not below a screen-wide cutoff.
+ const clearY=0;
  const span=edge-clearY;
  if(span<18)return;
  const a=hazeLevel*(hazeReduced.matches?.65:1),t=hazeReduced.matches?0:now/1000;
@@ -4008,7 +4009,9 @@ const personalView=(()=>{
  // CSS-resolution smoke-only surface: no re-rasterizing props or moving hit targets.
  const smokeCanvas=document.createElement('canvas');smokeCanvas.setAttribute('aria-hidden','true');
  smokeCanvas.style.width='100%';smokeCanvas.style.height='100%';smokeCanvas.style.pointerEvents='none';
- cv.after(smokeCanvas);const smokeCtx=smokeCanvas.getContext('2d');
+ // Inside the room stacking context: smoke can pass behind the opaque HUD
+ // and the interactive personal-view props rather than hitting a horizontal wall.
+ smokeCanvas.className='roomSmoke';$('desk').after(smokeCanvas);const smokeCtx=smokeCanvas.getContext('2d');
  const restButtons=Array.from({length:3},(_,i)=>{
   const b=document.createElement('button'); b.className='ash-rest';b.hidden=true;
   b.setAttribute('aria-label','灰皿の'+(i+1)+'本目を手に取る');b.onpointerdown=e=>routePersonalDown(e,i);b.onclick=e=>{if(e.detail===0)pickParked(i,true)};d.append(b);return b
@@ -4183,7 +4186,7 @@ const personalView=(()=>{
   g.restore();
   personalTargets=[];syncAshSlots();
   const extras=(s.ashRest||[]).slice(0,3);
-  smokeTips.length=0;smokeCeiling=$('deskZoom').getBoundingClientRect().bottom+6;
+  smokeTips.length=0;
   let parkedSmoke=false,parkedSources=0;
   for(let i=0;i<restButtons.length;i++){
    const b=restButtons[i],extra=extras[i];b.hidden=!extra;if(!extra)continue;
@@ -4318,7 +4321,7 @@ const personalView=(()=>{
  }
  // 4 small procedural density maps, reused with fixed-budget Canvas composites.
  const smokeArt=[],smokeClouds=[],smokeEmitters=new WeakMap(),smokeTips=[];
- let smokeSerial=0,parkedHazeAt=-Infinity,smokeFrame=0,smokeTimer=0,smokeLast=-Infinity,smokeMask=null,smokeMaskKey='',smokeCeiling=0;
+ let smokeSerial=0,parkedHazeAt=-Infinity,smokeFrame=0,smokeTimer=0,smokeLast=-Infinity;
  const smokeBudget=81,exhaleDuration=8.4,tipDuration=6.2;
  function emitTipSmoke(source,x,y,r,now,parked){
   if(low||!source||typeof source!=='object')return;
@@ -4380,14 +4383,13 @@ const personalView=(()=>{
   for(let i=smokeClouds.length-1;i>=0;i--)
    if(now-smokeClouds[i].at>=1000*smokeClouds[i].duration)smokeClouds.splice(i,1);
   const w=Math.ceil(W),h=Math.ceil(H);if(!w||!h)return false;
-  if(smokeCanvas.width!==w||smokeCanvas.height!==h){smokeCanvas.width=w;smokeCanvas.height=h;smokeMask=null}
+  if(smokeCanvas.width!==w||smokeCanvas.height!==h){smokeCanvas.width=w;smokeCanvas.height=h}
   const smoke=smokeCtx;
   smoke.setTransform(1,0,0,1,0,0);smoke.globalAlpha=1;smoke.globalCompositeOperation='source-over';
   smoke.clearRect(0,0,w,h);
   if(!smokeClouds.length&&!smokeTips.length)return false;
-  const clearY=cl(smokeCeiling||$('deskZoom').getBoundingClientRect().bottom+6,0,H),z=Math.min(W/390,H/690);
-  if(H-clearY<2)return true;
-  for(const q of smokeTips)tipVapor(smoke,q.x,q.y,q.r,low?q.still:now,q.offset,q.strength,clearY);
+  const z=Math.min(W/390,H/690);
+  for(const q of smokeTips)tipVapor(smoke,q.x,q.y,q.r,low?q.still:now,q.offset,q.strength,0);
   const puffs=smokeClouds.filter(c=>c.kind!=='tip'),trails=smokeClouds.filter(c=>c.kind==='tip');
   const trailBudget=Math.min(trails.length*5,puffs.length?42:smokeBudget);
   const puffBudget=smokeBudget-trailBudget;
@@ -4408,15 +4410,7 @@ const personalView=(()=>{
    const pose=smokeWorldPose(q.cloud,z),cloud={...q.cloud,x:pose.x,y:pose.y};
    (q.trail?paintTrail:paintCloud)(smoke,cloud,q.elapsed,pose.z,q.layers,q.quality)
   }
-  // Already on a transparent smoke-only surface: mask it directly, no
-  // scratch-canvas composite + entire prop scene redraw per animation frame.
-  const key=w+':'+h+':'+clearY;
-  if(!smokeMask||smokeMaskKey!==key){
-   const feather=Math.min(cl(W*.18,34,82),H-clearY),mask=smoke.createLinearGradient(0,0,0,H);
-   for(let j=0;j<=8;j++){const t=j/8;mask.addColorStop((clearY+feather*t)/H,'rgba(0,0,0,'+(t*t*(3-2*t))+')')}
-   smokeMask=mask;smokeMaskKey=key
-  }
-  smoke.globalAlpha=1;smoke.globalCompositeOperation='destination-in';smoke.fillStyle=smokeMask;smoke.fillRect(0,0,w,h);smoke.globalCompositeOperation='source-over';
+  // The HUD is painted above this layer; no viewport-space opacity mask.
   return puffs.length?2:1
  }
  function requestSmokeFrame(){
@@ -4439,7 +4433,7 @@ const personalView=(()=>{
    const j=trailOrder[k],i=offset+j,t=elapsed-j*.10,weight=cl(quality-k,0,1);if(t<=0||weight<=0)continue;
    const v=seed(i+31)-.5,w=seed(i+98)-.5,spread=5+7*t;
    const x=ox+z*(v*spread*2+Math.sin(t*1.5+i*.91)*spread*.54),
-    y=oy-z*((17+5*w)*t+4.4*t*t/(1+.26*t));
+    y=oy-z*((17+5*w)*t+4.4*t*t/(1+.26*t)+9*t*t/(1+.15*t));
    const rad=z*gain*(5+seed(i+83)*5+(9+seed(i+171)*8)*Math.pow(t,.83));
    const a=.34*gain*fade(t/.19)*endFade*(1-.47*fade(t/duration));
    if(a<.008)continue;
@@ -4459,7 +4453,7 @@ const personalView=(()=>{
   for(let k=0;k<layers;k++){
    const j=puffOrder[k],i=j+offset,t=elapsed*.42+.63*(1-Math.exp(-elapsed*2.5))-j*.023,weight=cl(quality-k,0,1);if(t<=0||weight<=0)continue;
    const v=seed(i+133)-.5,w=seed(i+281)-.5,jet=1-Math.exp(-t*3.2),spread=31*jet+44*t,wave=Math.sin(t*3.1+i*1.31);
-   const x=ox+z*(-47*jet*gain+v*spread*2.4+22*wave*t),y=oy-z*(71*jet+(86+22*v)*t+5*t*t+w*spread*1.34);
+   const x=ox+z*(-47*jet*gain+v*spread*2.4+22*wave*t),y=oy-z*(71*jet+(86+22*v)*t+5*t*t+10*t*t/(1+.22*t)+w*spread*1.34);
    const rad=z*gain*(16+seed(i+437)*24+(41+seed(i+263)*25)*Math.pow(t,.72));
    const a=(j<9?.58:.40)*gain*fade(t/.115)*endFade*(1-.43*fade(t/2.7));
    if(a<.008)continue;
