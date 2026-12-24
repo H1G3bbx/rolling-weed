@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v120pouchmouth"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v121millinteriors"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -1492,6 +1492,96 @@ function lathe(P,r,h,R,H,shine,angle=0,n=40,finish=null){
  }
  return t
 }
+// Decorative interior meshes for the six fictional catalogue props.
+// Visual-only: no change to inventory, processing, gestures or object size.
+function millInterior(P,skin,h,lid=false,spin=0,ctx=g){
+ const id=skin[8],style=[
+  ['#1d2824','#54635b','#a7b2a8','#e6eadb','#46504a'],
+  ['#5e260c','#ac4816','#eb7729','#ffd09a','#96380c'],
+  ['#523420','#88603d','#be8755','#e5b87b','#5d3e27'],
+  ['#252c1a','#656f43','#9eaa63','#d5dca0','#444f2e'],
+  ['#2b1723','#6d3657','#af7199','#f7c6de','#4e2845'],
+  ['#363c43','#8c9aa1','#c5d2d9','#f0f8f8','#5b666d']
+ ][id], [dark,mid,light,shine,shade]=style;
+ const n=48,unit=Math.max(.23,Math.hypot(...P(1,0,h).map((q,i)=>q-P(0,0,h)[i])));
+ function fill(v,col,edge=null,lw=.48){
+  ctx.beginPath();v.forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q));ctx.closePath();ctx.fillStyle=col;ctx.fill();
+  if(edge){ctx.strokeStyle=edge;ctx.lineWidth=Math.max(.25,lw*unit);ctx.stroke()}
+ }
+ function path(v,col,w=.5){ctx.beginPath();v.forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q));ctx.strokeStyle=col;ctx.lineWidth=Math.max(.25,w*unit);ctx.stroke()}
+ function disk(x,z,r,hh,col,edge=null,count=28){
+  fill(Array.from({length:count},(_,i)=>P(x+r*cs(i*TAU/count),z+r*sn(i*TAU/count),hh)),col,edge,.45)
+ }
+ function grd(a,b,colors){let q=ctx.createLinearGradient(...a,...b);colors.forEach((c,i)=>q.addColorStop(i/(colors.length-1),c));return q}
+ let turn=lid?spin+.19:0;
+ const polar=(rad,a,hh)=>P(rad*cs(a+turn),rad*sn(a+turn),hh);
+ // Inner wall and contrasting raised lip, dark recess on the bottom.
+ disk(0,0,34,h+.3,grd(P(-30,-22,h),P(30,26,h),[shine,shade,light,dark]),dark);
+ disk(0,0,31.4,h+.45,mid,shade);
+ disk(0,0,29.8,h+.5,grd(P(-27,-20,h),P(24,23,h),[shade,mid,light,mid]),dark);
+ if(id===2){
+  // Subtle wood grain follows the curved recess.
+  ctx.save();ctx.beginPath();ring(P,29.4,h+.55,48).forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q));ctx.closePath();ctx.clip();
+  for(let j=-26;j<=26;j+=4)path(Array.from({length:13},(_,i)=>P(-31+i*5,j+sn(i*.6+j*.15)*1.7,h+.58)),j%8?'#633d288c':'#e0a66d66',.65);
+  ctx.restore()
+ }
+ if((id===3||id===5)&&!lid){
+  // Dark decorative circular recesses on the patterned lower plate.
+  for(let row=0;row<3;row++){
+   const r=[11,19,26][row],count=[7,11,15][row];
+   for(let j=0;j<count;j++){const a=j*TAU/count+row*.18,x=r*cs(a),z=r*sn(a);
+    disk(x,z,id===5?2.25:2.05,h+.72,dark,shade,14);
+    const q=Array.from({length:8},(_,i)=>P(x+2.2*cs(PI*i/7),z+2.2*sn(PI*i/7),h+.75));path(q,shine+'a0',.45)
+   }
+  }
+  // Olive recessed radial face; steel instead uses concentric brushed grain.
+  if(id===5){
+   for(const r of [8,15,22,29])path(Array.from({length:49},(_,j)=>polar(r,j*TAU/48,h+.91)),shine+'60',.35);
+  }else for(let j=0;j<12;j++){
+   const a=j*TAU/12;
+   fill([polar(6,a-.05,h+.9),polar(28,a-.055,h+1),polar(29,a+.045,h+2),polar(6,a+.05,h+2.1)],j%2?shade:light);
+   path([polar(8,a,h+2.1),polar(27,a,h+2)],shine+'b5',.45)
+  }
+ }else if((id===3||id===5)&&lid){
+  // Sculptural sunburst underside with raised facets instead of round pegs.
+  const fins=id===5?19:15,step=TAU/fins;
+  for(let j=0;j<fins;j++){
+   const a=j*step,lo=a-step*.40,hi=a+step*.40;
+   const inner=polar(5.2,a,h+2.1),outer=polar(27.8,a,h+6.7),outerL=polar(29,lo,h+.8),outerR=polar(29,hi,h+.8);
+   fill([polar(5.4,lo,h+.8),inner,outer,outerL],j%3===0?shine:light,shade);
+   fill([inner,polar(5.4,hi,h+.8),outerR,outer],mid,dark);
+   path([inner,outer],shine,.65)
+  }
+ }else{
+  // Four fundamentally different decorative profiles: knobs, swept tabs,
+  // wood blocks and anodized diamonds. View-order is screen depth, not a
+  // working mechanical tooth layout.
+  const forms=[];
+  const counts=id===0?[6,10]:id===1?[5,9]:id===2?[4,8]:[6,12];
+  for(let row=0;row<2;row++)for(let j=0;j<counts[row];j++){
+   const a=j*TAU/counts[row]+row*.24+(lid?.27:0),rad=row?23:12.5;
+   forms.push({x:rad*cs(a),z:rad*sn(a),a,j,row,depth:P(rad*cs(a),rad*sn(a),h)[1]})
+  }
+  forms.sort((a,b)=>a.depth-b.depth);
+  for(const q of forms){
+   let {x,z,a}=q;
+   if(id===0){
+    disk(x,z,2.5,h+.75,shade,dark,12);const y=h+5.7+(q.j%2)*.6;
+    const A=Array.from({length:8},(_,i)=>P(x+2.2*cs(i*TAU/8),z+2.2*sn(i*TAU/8),h+.8)),B=Array.from({length:8},(_,i)=>P(x+1.5*cs(i*TAU/8),z+1.5*sn(i*TAU/8),y));
+    for(let i=0;i<8;i++)fill([A[i],A[(i+1)%8],B[(i+1)%8],B[i]],i%3===0?light:mid);
+    fill(B,shine,shade);continue
+   }
+   const poly=id===1?[[-3.7,-2.4],[3.0,-3.0],[2.5,1.0],[-.7,3.7]]:id===2?[[-3.2,-2.5],[3.2,-2.5],[3.2,2.5],[-3.2,2.5]]:[[-4.3,0],[0,-2.9],[4.3,0],[0,2.9]];
+   function V(p,hh,k=1,dx=0){const u=p[0]*k+dx,v=p[1]*k;return P(x+u*cs(a)-v*sn(a),z+u*sn(a)+v*cs(a),hh)}
+   const A=poly.map(p=>V(p,h+.8)),B=poly.map(p=>V(p,h+(id===2?6.2:7.1),id===1?.73:id===2?.88:.64,id===1?1.25:0));
+   for(let i=0;i<A.length;i++)fill([A[i],A[(i+1)%A.length],B[(i+1)%B.length],B[i]],[light,shade,mid,dark][i],dark);
+   fill(B,grd(B[0],B[2],[shine,light,mid]),shade,.42)
+  }
+ }
+ // A small central medallion gives each half its own finish.
+ disk(0,0,lid?4.3:4.8,h+1.1,shade,dark,20);
+ disk(0,0,lid?3.4:3.8,h+2.3,grd(P(-3,-3,h+2),P(3,3,h+2),[shine,light,shade]),mid,20);
+}
 // The fill ridge is made of leaf fragments, not a solid colored shell.
 function fluff(P,fill,press=0,level=0,core=0){
  const map=P;
@@ -1794,11 +1884,8 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  shell(P,33,-16,37,-12,6);shell(P,37,-12,37,-2,0);
  shell(P,37,-2,37.4,0,2);shell(P,37,0,37,10,5);
  if(open){
- face(ring(P,37,10),alt?skin[4]:'#a2a696');face(ring(P,34,10),'#18201c',alt?skin[3]:'#657164');face(ring(P,29,7),'#27312a');
- for(let i=0;i<14;i++){
-  let a=TAU*i/14,t=(i%2?23:14);let Q=(x,z,h)=>P(t*cs(a)+x,t*sn(a)+z,h);
-  face(lathe(Q,2,8,1.8,14,13,0,6),'#bebeb1')
- }
+ face(ring(P,37,10),alt?skin[4]:'#a2a696');face(ring(P,34,10),'#18201c',alt?skin[3]:'#657164');
+ millInterior(P,skin,8,false,0);
  if(cutaway){
   if(!s.millPourEmpty)millContents(P,spin,true);
  }else if(st===2)for(let i=0;i<s.p;i++){let [a,b]=P(15*i-15,1,13);g.save();g.translate(a,b);g.scale(m,m);bud(0,0,6);g.restore()}
@@ -1806,7 +1893,7 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  }
  if(lift<1||isHeld||st===2){
  if(lift>0){
-   const local=P;P=(a,b,h)=>local(a,b*(1-.84*lift)-lift*35,h+lift*14+sn(lift*PI)*28);
+   const local=P;P=(a,b,h)=>local(a,b*(1-.45*lift)-lift*44,h+lift*14+sn(lift*PI)*28-b*.48*lift);
  }
  if(cutaway){g.globalAlpha=.10}
  shell(P,37,10,37,12,2);shell(P,37,12,37,22,9,spin,alt===4?28:64);face(shell(P,37,22,34,25,16,spin,alt===4?28:40),alt?skin[3]:'#394941',alt?skin[4]:'#e1d6b4');
@@ -1816,6 +1903,9 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  const Q=(x,z)=>P(x*cs(spin)-z*sn(spin),z*cs(spin)+x*sn(spin),25);
  if(alt){const [a0,b0]=Q(0,3);label(['','S+B','◈','SC','COG','FORGE'][alt],a0,b0+3*m,8*m,skin[4]);if(alt===2)for(let j=-17;j<18;j+=4)line([...Q(-22,j),...Q(18,j+2)],'#663e27a0',.7*m)}
  else{face([Q(-12,-9),Q(9,-9),Q(-1,14),Q(-7,14),Q(2,-4),Q(-12,-4)],'#c4a671');line([...Q(0,-15),...Q(0,-22)],'#eee2bd',1.8*m)}
+ // When raised, the detached lid presents its decorative interior instead
+ // of displaying the closed exterior logo at all times.
+ if(lift>.25&&!cutaway){g.save();g.globalAlpha*=ease(cl((lift-.25)/.45,0,1));millInterior(P,skin,25,true,spin);g.restore()}
  g.globalAlpha=1;
  if(cutaway){
   const ringEdge=ring(P,35,24,40);g.setLineDash([2.5*m,3*m]);line([...ringEdge,ringEdge[0]].flat(),'#dbe9c4ab',.85*m);g.setLineDash([]);
@@ -7862,7 +7952,8 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
   x.fillStyle=sh;x.fillRect(-r,-9,2*r,deep+9);ell(x,0,deep,r,9,one[3]);ell(x,0,-9,r,11,one[4]);ell(x,0,-9,r-2,9,one[3]);
   for(let j=0;j<k;j++){const a=PI*j/k;stroke(x,`M${r*cs(a)} ${-6+8*sn(a)}v${6+2*sn(a)}`,'#191c1950',.65)}
   if(one[8]>=3)for(const j of [7,14,19])stroke(x,`M${-r+1} ${j}q${r-1} 9 ${2*r-2} 0`,'#0d1916ac',1.15);
-  x.font='900 8px Arial';x.textAlign='center';x.fillStyle=one[4];x.fillText(['PALM','S+B','CEDAR','SC','COG','FORGE'][one[8]],0,-6);x.restore()
+  // A tiny view of the open interior distinguishes the store cards too.
+  x.save();const side=(a,b,z=0)=>[a*.76,-9+b*.34-z*.48];millInterior(side,one,0,false,0,x);x.restore();x.restore()
  }
  function owns(g,kind,i){return kind==='mill'&&i===0||Array.isArray(g[kind+'Owned'])&&g[kind+'Owned'].includes(i)}
  function showGear(){
