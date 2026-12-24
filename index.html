@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v123pineapple"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v124loupe"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -3517,7 +3517,10 @@ const loupe=(()=>{
  });
  c3.addEventListener('webglcontextrestored',()=>{if(d.open){ensure();update()}});
  function ensure(fallback=false){
-  const profile=!s.mix&&(kkVariants.get(BUDS[s.budId].name)||(kkModelAssets.get(BUDS[s.budId].name)?.optional?{colors:BUDS[s.budId].colors,stems:3}:null));
+  const id=s.budId,n=BUDS[id].name;
+  // Optional assets can be cold or unavailable. The renderer may use the
+  // procedural mesh until they arrive, so supply its full specimen shape.
+  const profile=!s.mix&&(kkVariants.get(n)||(kkModelAssets.get(n)?.optional?{colors:BUDS[id].colors,stems:3,shape:[.50+.15*seed(id+71),.87+.18*seed(id+28),.50+.46*seed(id+3),.27*seed(id+9),.32+.50*seed(id+91)]}:null));
   if(profile&&!fallback&&!inspect3)try{inspect3=createSpecimen3D(c3)}catch{}
   use3=!!(profile&&inspect3&&!fallback);
   if(use3){
