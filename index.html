@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v129menusmoke"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v130deskphys"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -5915,7 +5915,7 @@ function looseHitGeometry(t,x,y){
 }
 function benchPaintOrder(){
  const b=bench(),h=chosen(),group=fragmentGroup(h),fg=group.length>1?group:[];
- return b.items.filter(t=>t!==h&&!fg.includes(t)).concat(h&&!fg.includes(h)?[h]:[],fg.slice().sort((a,b)=>a.pos[1]-b.pos[1]||a.id-b.id))
+ return deskDepthOrder(b.items.filter(t=>t!==h&&!fg.includes(t))).concat(h&&!fg.includes(h)?[h]:[],fg.slice().sort((a,b)=>a.pos[1]-b.pos[1]||a.id-b.id))
 }
 function looseHit(x,y,except=0,forTouch=false,margin=22){
  let best=null,bestRank=Infinity,near=null,nearScore=Infinity,nearCentre=Infinity,drop=null,dropScore=1.01;
@@ -6120,6 +6120,145 @@ function freeSpot(t){
  }
  return best
 }
+// DESK_PHYSICS_BEGIN
+// Solid props own a footprint on the desk. A drop never leaves two rigid
+// bodies interpenetrating: the prop keeps the flick velocity, glides with
+// wood friction, knocks a prop it runs into, and settles with a small bounce.
+// Only positions change, so saves stay compatible.
+var deskSolidKinds=new Set(['book','bag','supply','mill','cigpack']),deskSettles=new Map(),deskSettleFrame=0;
+function deskFlat(t){return ['paper','kief','pile','cigarette'].includes(t.k)||t.k==='tip'&&!t.craft?.tip}
+// Painter's order: flat things lie under props, then far to near.
+function deskDepthOrder(list){
+ return list.map((t,i)=>[t,i]).sort((a,b)=>(deskFlat(b[0])-deskFlat(a[0]))||(a[0].pos[1]-b[0].pos[1])||a[1]-b[1]).map(q=>q[0])
+}
+function deskFootprint(t,pos=t.pos){
+ const [x,z]=pos;
+ switch(t.k){
+ case 'mill':{
+  const q=millChoice()[7]/74.8,r=37*q;
+  if(t.units||t.flipped)return [{x,z,hx:r,hz:r,r}];
+  return [{x,z,hx:r,hz:r,r},{x,z:z-52*q,hx:r,hz:r,r}]
+ }
+ case 'book':{const w=propMM.book[+(s.king??0)]/2;return [{x,z:z+3,hx:w,hz:18,r:5}]}
+ case 'bag':return bagIsJar()?[{x,z,hx:30,hz:30,r:30}]:[{x,z,hx:44,hz:50,r:10}];
+ case 'supply':return [{x,z,hx:33,hz:11,r:4}];
+ case 'cigpack':return [{x,z,hx:cigBox.w+1,hz:cigBox.d+4,r:4}];
+ }
+ return []
+}
+function deskObstacles(skip){
+ const list=[];
+ for(const t of bench().items)if(!skip.has(t.id)&&deskSolidKinds.has(t.k))for(const f of deskFootprint(t))list.push({...f,item:t});
+ const ash=s.ashPos||[68,158];list.push({x:ash[0],z:ash[1]-5,hx:41,hz:39,r:39,item:null});
+ return list
+}
+// Push direction for B away from A (rounded boxes in world units).
+function deskSeparation(A,B){
+ const ax=A.hx-A.r,az=A.hz-A.r,bx=B.hx-B.r,bz=B.hz-B.r,dx=B.x-A.x,dz=B.z-A.z,R=A.r+B.r+1.5;
+ const ox=Math.abs(dx)-(ax+bx),oz=Math.abs(dz)-(az+bz),sx=Math.sign(dx)||1,sz=Math.sign(dz)||1;
+ if(ox>0&&oz>0){const d=Math.hypot(ox,oz);return d>=R?null:{nx:sx*ox/d,nz:sz*oz/d,depth:R-d}}
+ if(ox>oz)return ox>=R?null:{nx:sx,nz:0,depth:R-ox};
+ return oz>=R?null:{nx:0,nz:sz,depth:R-oz}
+}
+function deskOverlap(t,pos,obstacles){
+ let nx=0,nz=0,hit=null,depth=0;
+ for(const f of deskFootprint(t,pos))for(const o of obstacles){
+  const q=deskSeparation(o,f);if(!q)continue;
+  nx+=q.nx*q.depth;nz+=q.nz*q.depth;depth=Math.max(depth,q.depth);hit||=o
+ }
+ return depth?{nx,nz,depth,hit}:null
+}
+function deskInBounds(t,pos){
+ const r=fragmentScreenBounds(),[x,y]=project(...pos),m=deskScale(pos[1]),f=deskFootprint(t,pos),hx=Math.max(...f.map(q=>Math.abs(q.x-pos[0])+q.hx),12)*m;
+ return x-hx*.7>=r.left-22&&x+hx*.7<=r.right+22&&y>=r.top-10&&y<=r.bottom+6
+}
+// Nearest free spot: relax along the push vectors, then a spiral search.
+function deskFreeSpot(t,pos,obstacles){
+ let p=pos.slice();
+ for(let i=0;i<20;i++){const q=deskOverlap(t,p,obstacles);if(!q)break;p=[p[0]+q.nx*1.05,p[1]+q.nz*1.05]}
+ if(!deskOverlap(t,p,obstacles)&&deskInBounds(t,p))return p;
+ for(let k=1;k<900;k++){
+  const d=2.2*Math.sqrt(k)*3,a=k*2.399963;
+  const c=[pos[0]+cs(a)*d,pos[1]+sn(a)*d];
+  if(!deskOverlap(t,c,obstacles)&&deskInBounds(t,c))return c
+ }
+ return pos
+}
+function deskReleaseVelocity(d){
+ const q=d?.samples;if(!q||q.length<2)return [0,0];
+ const last=q.at(-1);let first=q[0];
+ for(const v of q)if(last[0]-v[0]<=90){first=v;break}
+ const dt=last[0]-first[0];if(dt<12||performance.now()-last[3]>70)return [0,0];
+ return [(last[1]-first[1])/dt,(last[2]-first[2])/dt]
+}
+function deskAnimate(t,from,{lift=0,dur=260}={}){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ deskSettles.set(t.id,{from:from.slice(),at:performance.now(),dur,lift});
+ if(!deskSettleFrame)deskSettleFrame=requestAnimationFrame(deskSettleTick)
+}
+function deskSettleTick(now){
+ deskSettleFrame=0;
+ for(const [id,q] of deskSettles)if(now-q.at>=q.dur)deskSettles.delete(id);
+ draw();if(deskSettles.size)deskSettleFrame=requestAnimationFrame(deskSettleTick)
+}
+// Render-only pose: [world x, world z, height above desk].
+function deskPose(t,at){
+ const q=deskSettles.get(t.id);if(!q)return [at[0],at[1],0];
+ const p=cl((performance.now()-q.at)/q.dur,0,1),e=1-(1-p)**3;
+ const h=p<.58?q.lift*(1-(p/.58)**2):q.lift*.16*sn(PI*(p-.58)/.42);
+ return [mix(q.from[0],at[0],e),mix(q.from[1],at[1],e),Math.max(0,h)]
+}
+// Drop a solid prop at pos: glide with the flick, knock what it hits, settle.
+function deskDrop(t,pos,d){
+ if(!deskSolidKinds.has(t.k))return pos;
+ const skip=new Set([t.id]),obstacles=deskObstacles(skip),[vx,vy]=deskReleaseVelocity(d);
+ const speed=Math.hypot(vx,vy);let end=pos.slice(),hit=null,rest=0;
+ if(speed>.55&&!arranging){
+  // px/ms -> world units, wood friction: a firm flick travels a few cm.
+  const k=Math.min(70,(speed-.45)*58)/speed,gx=vx*k/u,gz=vy*k/u/.835,steps=Math.ceil(Math.hypot(gx,gz)/3);
+  for(let i=1;i<=steps;i++){
+   const c=[pos[0]+gx*i/steps,pos[1]+gz*i/steps];
+   const o=deskOverlap(t,c,obstacles);
+   if(o&&!deskOverlap(t,end,obstacles)){hit=o.hit;rest=1-i/steps;break}
+   end=c
+  }
+  if(hit?.item&&rest>.05){
+   // Hand the remaining momentum to the struck prop.
+   const o=hit.item,from=o.pos.slice(),push=[gx*rest*.55,gz*rest*.55];
+   const others=deskObstacles(new Set([o.id]));
+   for(const f of deskFootprint(t,end))others.push({...f,item:t});
+   o.pos=deskFreeSpot(o,[from[0]+push[0],from[1]+push[1]],others);
+   if(Math.hypot(o.pos[0]-from[0],o.pos[1]-from[1])>1)deskAnimate(o,from,{lift:2,dur:300})
+  }
+ }
+ const final=deskFreeSpot(t,end,deskObstacles(skip));
+ const dist=Math.hypot(final[0]-pos[0],final[1]-pos[1]);
+ deskAnimate(t,pos,{lift:deskLiftHeight(t),dur:cl(210+dist*3.2,210,460)});
+ return final
+}
+function deskLiftHeight(t){return deskSolidKinds.has(t.k)?11:6}
+// Carried props rise off the desk and lean a little into the motion.
+function deskCarry(d,t){
+ if(!d?.moved||d.obj!==t)return null;
+ const rise=cl((performance.now()-(d.movedAt??d.started??0))/140,0,1),[vx]=deskReleaseVelocity(d);
+ d.sway=mix(d.sway||0,cl(vx*.035,-.07,.07),.25);
+ if(rise<1||Math.abs(d.sway)>.002)draw();
+ return {h:deskLiftHeight(t)*(1-(1-rise)**2),sway:d.sway}
+}
+// Selected props can still be picked up and moved when the drag is not
+// one of their own work gestures.
+function deskCanLiftSelected(d){
+ const t=d.obj;
+ if(!t||arranging||d.group||d.lid||d.bagAction||d.turn||d.turnCandidate||d.grabTip||d.pick||d.tipBend)return false;
+ if(['bud','pile'].includes(t.k))return !!d.pickEarly&&!t.craft?.breakTier;
+ return ['book','bag','supply','cigpack','mill'].includes(t.k)
+}
+c.addEventListener('pointermove',e=>{
+ const d=drag;if(!d?.free||d.ptr!==e.pointerId)return;
+ (d.samples||=[]).push([e.timeStamp,e.clientX,e.clientY,performance.now()]);if(d.samples.length>8)d.samples.shift()
+},true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)deskSettles.clear()});
+// DESK_PHYSICS_END
 function benchSave(){motion=lidTween=null;drag=null;save();ui()}
 function freeDraw(){
  const b=bench(),h=chosen(),d=drag?.free?drag:null;
@@ -6136,7 +6275,7 @@ function freeDraw(){
  }
  const draggingGroup=d?.group?.length>1?d.group:null,selectedGroup=fragmentGroup(h);
  const foreground=draggingGroup||selectedGroup.length>1&&selectedGroup||[];
- const items=b.items.filter(x=>!foreground.includes(x)&&x!==h&&x!==d?.obj).concat(h&&h!==d?.obj&&!foreground.includes(h)?[h]:[],d?.obj&&!foreground.includes(d.obj)?[d.obj]:[],foreground.slice().sort((a,b)=>a.pos[1]-b.pos[1]||a.id-b.id));
+ const items=deskDepthOrder(b.items.filter(x=>!foreground.includes(x)&&x!==h&&x!==d?.obj)).concat(h&&h!==d?.obj&&!foreground.includes(h)?[h]:[],d?.obj&&!foreground.includes(d.obj)?[d.obj]:[],foreground.slice().sort((a,b)=>a.pos[1]-b.pos[1]||a.id-b.id));
  const pour=millSpill?.tilt?millSpill:null, ms=pour?lastDraw-pour.at:0;
  const pourAngle=pour?-PI*ease(cl(ms/540,0,1)):0;
  const clusterAt=d?.moved&&!d.positionLocked&&d.group?.length>1?groupFragmentPositions(d.group,...fragmentDragCenter(d,d.x,d.y),d.groupLayout):null;
@@ -6157,7 +6296,9 @@ function freeDraw(){
  for(const t of items){
   if(t.id===b.focus||pour?.newPileId===t.id&&ms<510)continue;
   const index=clusterAt?d.group.indexOf(t):-1;
-  const active=t===lockedRest||t===h&&!lockedRest,at=index>=0?clusterAt[index]:d?.obj===t&&d.moved&&(!d.positionLocked||t===pinch&&preview)&&!d.turn&&!d.grabTip&&!isBending(d)&&!d.tipPair&&!['work','cancel'].includes(d.tipBend?.intent)?dragSpot(d,d.x,d.y):t.pos;
+  let active=t===lockedRest||t===h&&!lockedRest,at=index>=0?clusterAt[index]:d?.obj===t&&d.moved&&(!d.positionLocked||t===pinch&&preview)&&!d.turn&&!d.grabTip&&!isBending(d)&&!d.tipPair&&!['work','cancel'].includes(d.tipBend?.intent)?dragSpot(d,d.x,d.y):t.pos;
+  const settle=deskPose(t,at),carry=at!==t.pos?deskCarry(d,t):null,liftH=carry?carry.h:settle[2];
+  at=[settle[0],settle[1]];
   const [x,y]=project(...at),[w,r]=dimensions(t);
   if(x<-100*u||x>W+100*u||y<-80*u||y>H+80*u)continue;
   const kind=t===pinch&&preview?preview.k:t.k,k=kind==='supply'?'tip':kind==='pile'?'tray':kind;
@@ -6185,7 +6326,15 @@ function freeDraw(){
     }else{
      const v=fragmentWorldRadius(t)*deskScale(at[1]);crumbShadow(x+1,y+v*.28,v*.89,v*.60,.22)
     }
-   }else if(kind==='pile')crumbShadow(x,y+2*u,w*u,.78*r*u);else oval(x+u*2,y+6*u,w*u,.62*r*u,'#130b0655');
+   }else if(kind==='pile')crumbShadow(x,y+2*u,w*u,.78*r*u);else{
+    // Contact shadow thins out and a soft cast shadow spreads while lifted.
+    const lf=liftH/11,m=deskScale(at[1]);
+    if(lf>.02){const sx=x+u*2+liftH*m*.35,sy=y+6*u+liftH*m*.22,rx=w*u*(1+.16*lf),ry=.62*r*u*(1+.2*lf),z=g.createRadialGradient(sx,sy,0,sx,sy,rx);
+     z.addColorStop(0,'rgba(19,11,6,'+(.30*cl(lf,0,1))+')');z.addColorStop(1,'rgba(19,11,6,0)');
+     g.save();g.translate(sx,sy);g.scale(1,ry/rx);g.translate(-sx,-sy);g.fillStyle=z;g.beginPath();g.arc(sx,sy,rx,0,TAU);g.fill();g.restore()}
+    g.save();g.globalAlpha*=1-.55*cl(lf,0,1);oval(x+u*2,y+6*u,w*u,.62*r*u,'#130b0655');g.restore()
+   }
+   if(liftH>.05||carry?.sway){const m=deskScale(at[1]);g.translate(x,y-liftH*m*.55);if(carry?.sway)g.rotate(carry.sway);g.translate(-x,-y)}
    if(active&&!(t.k==='bud'&&t.craft.torn)){
     const hulls=looseHulls({...t,pos:at}),points=hulls.flat(),xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
     const l=Math.min(...xs),rr=Math.max(...xs),top=Math.min(...ys),bot=Math.max(...ys);
@@ -6365,7 +6514,7 @@ function freeUI(){
  if(k==='mill')$('kiefOpen').setAttribute('aria-label','裏蓋を外す、キーフ '+kiefWeight(t.kiefG||0));
  $('flipPaper').hidden=k!=='paper'||!!t?.step||arranging;$('flipPaper').textContent=t?.reverse?'通常に戻す':'裏巻き';
  const tips={cigpack:t?.open?(t.count?'残り '+t.count+' 本 ・ 再タップで出す':'空箱'): '再タップで箱を開ける',cigarette:'タップで手に取る',bag:(s.mix?.nick||BUDS[s.budId].name)+' ・ '+(jar?'瓶を再タップ':t?.open?'中身をタップ／ドラッグ ・ 2本指で閉じる':t?.sealCut?'2本指でジップを開く':'上の封を横にスワイプ'),book:t?.open?(t.units?'選択解除して紙へ移す／フタをタップで閉じる':'フタで閉じる／手前をタップで紙を1枚出す'):'タップでケースを開く',supply:'もう1度タップで取り出す',tip:t?.craft.tip?'選択解除して紙へドラッグ':'2本指で折る／横に短く払って丸める',bud:'タップで手元アップ／選択解除して移動',paper:t?.units?amountLabel(t.units)+' ・ '+(t.step?'再開':t.craft.tipPlaced?'2本指でまとめる／再タップで巻く':'クラッチも置ける'):t?.craft.tipPlaced?'クラッチはドラッグして外す':'選択解除してドラッグ',pile:'長押しで量を選び、そのままドラッグ',kief:'キーフ '+kiefWeight(t?.kiefG||0),mill:t?.flipped?'タップで落とす／2本指で元に戻す':t?.units?'縁を回す／トレーの上で2本指を上下に払う':'素材を重ねる'};
- if(!arranging)$('hint').textContent=showGuide?((k==='paper'&&(setName(t.craft)||(!t.units&&!t.craft.tipPlaced&&!t.step?'紙を重ねて連結 ・ クラッチも追加OK':''))||t&&batchName(t.craft)||tips[k]||'好きな道具をタップ・ドラッグで移動')+(t?' ・ 選択中は固定／空所をタップで解除':'')):'';
+ if(!arranging)$('hint').textContent=showGuide?((k==='paper'&&(setName(t.craft)||(!t.units&&!t.craft.tipPlaced&&!t.step?'紙を重ねて連結 ・ クラッチも追加OK':''))||t&&batchName(t.craft)||tips[k]||'好きな道具をタップ・ドラッグで移動')+(t?(['book','bag','supply','cigpack'].includes(t.k)||t.k==='mill'&&!t.units?' ・ ドラッグで移動／空所をタップで解除':' ・ 選択中は固定／空所をタップで解除'):'')):'';
  draw()
 }
 function freeTake(t,carry=false,landing=null){
@@ -6858,6 +7007,7 @@ c.onpointermove=e=>{
   if(d.tipBend.intent!=='move'){if(d.moved)draw();return}
  }
  if(!d.moved&&len(d.x-d.sx,d.y-d.sy)<(arranging?1:d.obj?.k==='tip'&&d.tipBend?.intent!=='move'?tipMovePX:5))return;
+ if(!d.moved&&d.positionLocked&&deskCanLiftSelected(d)){d.positionLocked=false;d.liftedSelected=true}
  if(!d.moved){d.movedAt=performance.now();if(d.turnCandidate)d.turn=true;if(d.pickEligible)d.pickHoldMs=pickElapsed}
  d.moved=true;
  if(d.trash){draw();return}
@@ -6986,7 +7136,7 @@ c.onpointerup=e=>{
      splitLoose(a,qty,dropAt(x,y));return benchSave()
     }
    }
-   if(surfaceAt(x,y)){a.pos=a.k==='bud'&&a.craft.breakTier?fragmentDrop(x,y):dragSpot(d,x,y);b.hand=0}
+   if(surfaceAt(x,y)){a.pos=a.k==='bud'&&a.craft.breakTier?fragmentDrop(x,y):deskDrop(a,dragSpot(d,x,y),d);b.hand=d.liftedSelected?a.id:0}
   }
  }else if(a){
   if(!arranging&&d.lid&&a.open)return setBookLid(a,false);
