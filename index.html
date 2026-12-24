@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v127hitcentre"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v128touchpair"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -4378,10 +4378,15 @@ function releaseLighter(place=false){
 }
 lighter.onpointerdown=e=>{
  if(lighterDrag!==null||e.button!==0)return;
- if(e.isPrimary&&lighterVisual&&freeDesk()){
+ if(lighterVisual&&freeDesk()){
   const {x,y,k}=lighterVisual;
   const physical=Math.abs(e.clientX-x)<=10.3125*k&&e.clientY>=y-32.1875*k&&e.clientY<=y+32.5*k;
-  if(!physical&&looseHit(e.clientX,e.clientY,0,true,0)){c.onpointerdown(e);return}
+  if(!physical&&looseHit(e.clientX,e.clientY,0,true,0)){
+   if(e.isPrimary){c.onpointerdown(e);return}
+   // The canvas explicitly accepts eligible second-contact gestures.
+   // Leave the lighter available when that gesture does not accept a touch.
+   if(c.onpointerdown(e)===true)return
+  }
  }
  e.preventDefault();lighter.setPointerCapture(e.pointerId);lighterDrag=e.pointerId;lighter.dataset.active='';lighterPlacement={sx:e.clientX,sy:e.clientY,moved:false,last:null};
  const [x,y]=holdLighter(e);gameHeat={x,y,last:performance.now(),ms:0,edge:0};
@@ -6660,7 +6665,7 @@ c.onpointerdown=e=>{
  const first=drag, paper=first?.obj;
  if(!arranging&&e.pointerType==='touch'&&first?.free&&!first.moved&&first.ptr!==e.pointerId&&paper?.k==='bag'&&first.previous===paper&&!bagIsJar()&&bagStage(paper)>0&&bagInteractionHit(paper,e.clientX,e.clientY,true)&&bagInteractionHit(paper,first.x,first.y,true)&&Math.hypot(first.x-e.clientX,first.y-e.clientY)>=12){
   e.preventDefault();c.setPointerCapture(e.pointerId);
-  first.bagAction=null;first.bagPair={points:[{id:first.ptr,x:first.x,y:first.y},{id:e.pointerId,x:e.clientX,y:e.clientY}],dist:Math.hypot(first.x-e.clientX,first.y-e.clientY),closing:paper.open===true,progress:paper.open?1:0,ready:false};return
+  first.bagAction=null;first.bagPair={points:[{id:first.ptr,x:first.x,y:first.y},{id:e.pointerId,x:e.clientX,y:e.clientY}],dist:Math.hypot(first.x-e.clientX,first.y-e.clientY),closing:paper.open===true,progress:paper.open?1:0,ready:false};return true
  }
  if(!arranging&&e.pointerType==='touch'&&first?.free&&!first.moved&&first.ptr!==e.pointerId&&
     paper?.k==='tip'&&!paper.craft.tip&&first.previous===paper&&first.tipBend&&!first.tipPair&&
@@ -6671,14 +6676,14 @@ c.onpointerdown=e=>{
   first.tipBend.intent='work';first.tipBend.foldOnly=true;first.tipBend.curlOnly=false;first.tipBend.bad=false;
   first.sx=first.x;first.sy=first.y;
   first.tipPair={points:[{id:first.ptr,sx:first.x,sy:first.y,x:first.x,y:first.y},{id:e.pointerId,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY}],active:null,anchor:null,invalid:false};
-  return
+  return true
  }
  if(!arranging&&e.pointerType==='touch'&&first?.free&&!first.moved&&first.ptr!==e.pointerId&&paper?.k==='paper'&&first.previous===paper&&(!paper.step||paper.step===10||paper.step===11)&&paper.units&&(paper.step||paper.craft.tipPlaced)&&onSheet(paper,e.clientX,e.clientY)){
   e.preventDefault();c.setPointerCapture(e.pointerId);
   startFold(paper,true);
   drag={ptr:first.ptr,phase:s.step,action:true,onGrip:true,touch:true,sx:first.x,sy:first.y,x:first.x,y:first.y,moved:false,spin:0,back:0,path:0,
    pair:[{id:first.ptr,x:first.x,y:first.y,dx:0,dy:0},{id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0}]};
-  return
+  return true
  }
  if(!e.isPrimary||drag)return;
  e.preventDefault();c.setPointerCapture(e.pointerId);
