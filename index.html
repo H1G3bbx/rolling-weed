@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v128touchpair"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v129menusmoke"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -8,6 +8,14 @@ if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&m
 #settings h2{margin:0;font-size:16px;line-height:1.3}
 #settings #close{margin:0;width:auto;flex:none;white-space:nowrap;padding:9px 11px;min-height:40px}
 #settingsBody{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:4px 15px 16px}
+#menu{position:relative}
+#menuUpdateBadge{position:absolute;right:-4px;top:-6px;color:#172a22;background:#c7e890;border:1px solid #172a22;border-radius:8px;font-size:9px;font-weight:700;line-height:1;padding:3px 4px;pointer-events:none}
+#menuUpdateBadge[hidden],#updateAvailable[hidden],#updateStatus[hidden]{display:none}
+#settings .settingsUpdate{flex:0 0 auto;padding:7px 14px 9px;background:#192d25;border-bottom:1px solid #f0db9a38}
+#settings .settingsUpdate button{margin:0;width:100%;min-height:42px}
+#settings .settingsUpdate button[data-available="true"]{background:#c7e890;color:#172a22}
+#settings .settingsUpdate p{margin:5px 0 0;font-size:12px;line-height:1.4}
+#updateAvailable{color:#c7e890;font-weight:600}
 *{box-sizing:border-box}body{margin:0;background:#121c21;color:#fff9df;font:15px system-ui,-apple-system,sans-serif}#room{position:fixed;inset:0;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}canvas{width:100%;height:100%;display:block;cursor:grab}header,footer{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;pointer-events:none;padding:12px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left))}header{top:0;padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(#10181af7,transparent)}header b{font:italic 900 24px Georgia;letter-spacing:-1.2px;text-shadow:1px 2px #112}header span{margin-left:auto;font-weight:850;color:#d9fa82;white-space:nowrap}button{background:#23322e;color:#fcf4d9;border:1px solid #fce8b646;border-radius:12px;font:inherit;font-weight:700;padding:11px 13px;touch-action:manipulation;cursor:pointer;pointer-events:auto}header button{font-size:24px;line-height:1;width:45px;height:45px;padding:0}footer{bottom:0;padding-bottom:max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#101818ed 28%);padding-top:10px}footer div{flex:1}small{color:#d6f986;font:700 13px monospace;letter-spacing:1px}#hint{display:block;font-size:clamp(14px,4.1vw,19px);margin-top:4px;line-height:1.35;text-shadow:0 1px 4px #000}#drop{background:#e7fa9f;color:#193127}#toast{pointer-events:none;position:absolute;top:calc(env(safe-area-inset-top) + 65px);left:50%;transform:translateX(-50%);max-width:94%;width:max-content;background:#102523de;padding:8px 14px;border-radius:16px}#toast:empty{display:none}dialog{background:#162823;color:#f6ead3;border:1px solid #f0db9a50;width:min(90vw,410px);max-height:83dvh;border-radius:20px;padding:20px}dialog::backdrop{background:#071311ae}dialog h2{font-size:19px;margin:0 0 10px}dialog button{width:100%;margin-top:8px}p{line-height:1.55;font-size:14px}#status{color:#d4ec80}#close{background:#caf177;color:#122a20}button:disabled{opacity:.5}#receipt{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);width:min(85%,350px);background:#fff2cf;color:#332921;box-shadow:0 6px 18px #0005;padding:16px;border-radius:3px}#receipt h2{margin:0;font:900 30px Georgia}#receipt button{width:100%}#receipt p{margin:8px 0}#receipt strong{float:right;color:#25634a;font:800 24px Georgia}#err{position:absolute;top:65px;width:100%;text-align:center;background:#6d2618;font-size:14px;pointer-events:none}
 @media (max-height:480px){header,footer{padding-top:5px;padding-bottom:6px}#receipt{bottom:6%;padding:10px}#receipt p{margin:4px 0}header b{font-size:21px}#toast{top:52px}#hint{font-size:14px}}
 #flipPaper{background:#ead7a7;color:#392d1b;white-space:nowrap}footer:has(#flipPaper:not([hidden])){flex-wrap:wrap}footer:has(#flipPaper:not([hidden]))>div{flex-basis:100%}#commit{background:#b7d788;color:#1a2416;white-space:nowrap}footer:has(#commit:not([hidden])){flex-wrap:wrap}footer:has(#commit:not([hidden]))>div{flex-basis:100%}footer.editing{flex-wrap:wrap;justify-content:center}footer.editing>div{flex-basis:100%;text-align:center}#fine[aria-pressed=true],#arrange[aria-pressed=true]{background:#dcf790;color:#132718}#desk,#room button{touch-action:none}#room button{min-height:44px}#room button:active{filter:brightness(1.22)}footer{gap:7px}footer button{padding:9px 11px;white-space:nowrap}@media(max-height:480px){footer{padding-top:4px;gap:3px}#hint{font-size:12px}}header b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}header{gap:5px}header button{flex:none}#materials{width:52px;font-size:14px}
@@ -105,7 +113,7 @@ body{--os-top-inset:env(safe-area-inset-top,0px);--hud-inset:max(8px,var(--os-to
 .kiefActions{display:flex;gap:8px}.kiefActions button{margin:0;flex:1;padding:9px;min-height:44px;font-size:13px}
 #kiefTake:not(:disabled){background:#c5d58c;color:#223328}
 </style><dialog id="buyers"><h2>納品先</h2><p id="buyerStatus"></p><div id="buyerList"></div><button onclick="this.closest('dialog').close()">閉じる</button></dialog>
-<main id="room"><canvas id="desk" aria-label="作業台。空き場所をスワイプして視点を移動。道具はタップで選択、ドラッグで移動。余った材料は机のゴミ箱へドラッグ"></canvas><header><b>Rolling Weed</b><span id="cash"></span><button id="locker" aria-haspopup="dialog">保管庫<span id="stockCount">0</span></button><button id="materials">素材</button><button id="menu" aria-label="セーブ・ホーム画面">☰</button></header>
+<main id="room"><canvas id="desk" aria-label="作業台。空き場所をスワイプして視点を移動。道具はタップで選択、ドラッグで移動。余った材料は机のゴミ箱へドラッグ"></canvas><header><b>Rolling Weed</b><span id="cash"></span><button id="locker" aria-haspopup="dialog">保管庫<span id="stockCount">0</span></button><button id="materials">素材</button><button id="menu" aria-label="セーブ・ホーム画面">☰<span id="menuUpdateBadge" aria-hidden="true" hidden>NEW</span></button></header>
 <div id="deskZoom" role="group" aria-label="机の拡大表示"><button id="deskZoomOut" type="button" aria-label="机を縮小" disabled>−</button><button id="deskZoomReset" type="button" aria-label="机を等倍に戻す" disabled>1×</button><button id="deskZoomIn" type="button" aria-label="机を拡大">＋</button></div>
 <div id="toast" role="status"></div><div id="err"></div>
 <footer><div aria-live="polite"><b id="hint"></b></div><button id="kiefOpen" type="button" hidden>裏蓋を外す</button></footer>
@@ -118,9 +126,9 @@ body{--os-top-inset:env(safe-area-inset-top,0px);--hud-inset:max(8px,var(--os-to
 <h2><span id="stockTitle">保管庫</span><button id="stockClose" autofocus>閉じる</button></h2>
 <p id="stockStatus" role="status"></p><div id="stockList"></div>
 <button id="sellStock">まとめて納品</button></dialog>
-<dialog id="settings"><div class="settingsTop"><h2>セーブ・ホーム画面</h2><button id="close" type="button" autofocus>机に戻る</button></div><div id="settingsBody"><section id="deskSettings" aria-label="机の操作"><button id="phase" aria-haspopup="dialog"></button><button id="flipPaper" hidden></button><button id="commit" hidden></button><button id="bookLidControl" hidden>ケースを閉じる</button><button id="fine" hidden aria-pressed="false">微調整</button><button id="center" hidden aria-label="視点と道具を元の位置に戻す">整頓</button><button id="arrange" aria-pressed="false">配置</button></section><button id="nursery">部屋移動 ・ 栽培／トリミング／乾燥</button><button id="dabDoor">ダブ工房</button><p>机の余白をスワイプで見回す。ペーパーとクラッチ、各ケースの移動はドラッグだけ。ほかの道具は選んで空き場所をタップしても置けます。作業は選択中の物をなぞる。「配置」では作業中でも移動でき、「微調整」で動きが1/10になります。「整頓」なら進み具合を保ったまま元の配置に戻る。</p>
+<dialog id="settings"><div class="settingsTop"><h2>セーブ・ホーム画面</h2><button id="close" type="button" autofocus>机に戻る</button></div><div class="settingsUpdate"><button id="appUpdate" type="button">最新版に更新</button><p id="updateAvailable" role="status" hidden></p><p id="updateStatus" role="status" hidden></p></div><div id="settingsBody"><section id="deskSettings" aria-label="机の操作"><button id="phase" aria-haspopup="dialog"></button><button id="flipPaper" hidden></button><button id="commit" hidden></button><button id="bookLidControl" hidden>ケースを閉じる</button><button id="fine" hidden aria-pressed="false">微調整</button><button id="center" hidden aria-label="視点と道具を元の位置に戻す">整頓</button><button id="arrange" aria-pressed="false">配置</button></section><button id="nursery">部屋移動 ・ 栽培／トリミング／乾燥</button><button id="dabDoor">ダブ工房</button><p>机の余白をスワイプで見回す。ペーパーとクラッチ、各ケースの移動はドラッグだけ。ほかの道具は選んで空き場所をタップしても置けます。作業は選択中の物をなぞる。「配置」では作業中でも移動でき、「微調整」で動きが1/10になります。「整頓」なら進み具合を保ったまま元の配置に戻る。</p>
 <p>ヒントをオフにしても作業はそのまま。クラッチは最初から準備できます。選択して横スワイプで折り目を足せます。</p><p>iPhone：Safariの共有 → ホーム画面に追加 →「ウェブアプリとして開く」をオンにして追加。</p>
-<p>自動セーブはこの端末内のみ。Safariとホーム画面で続きが出ない時は、元の画面で書き出してから読み込んでね。</p><p id="status"></p><button id="backup">セーブを書き出す</button><button id="restore">セーブを読み込む</button><input hidden id="file" type="file" accept="application/json,.json"><button id="rwSound"></button><button id="rwBuzz" hidden></button><button id="guide" aria-pressed="true">ヒント：ON</button><button id="appUpdate">最新版に更新</button><p id="updateStatus" role="status" hidden></p></div></dialog>
+<p>自動セーブはこの端末内のみ。Safariとホーム画面で続きが出ない時は、元の画面で書き出してから読み込んでね。</p><p id="status"></p><button id="backup">セーブを書き出す</button><button id="restore">セーブを読み込む</button><input hidden id="file" type="file" accept="application/json,.json"><button id="rwSound"></button><button id="rwBuzz" hidden></button><button id="guide" aria-pressed="true">ヒント：ON</button></div></dialog>
 <dialog id="materialsTray" aria-labelledby="trayTitle">
 <div><h2 id="trayTitle">素材を選ぶ</h2><button id="lookBud" style="width:auto;white-space:nowrap" hidden>拡大鑑賞</button><button id="trayDone">完了</button></div>
 <div id="catTabs"><button data-kind="paperId">ペーパー</button><button data-kind="tipId">クラッチ</button><button data-kind="budId">品種</button><button data-kind="cigarettes">タバコ</button></div>
@@ -1051,6 +1059,25 @@ settingsTap(passControls.querySelector('[data-skip]'),()=>{
 });
 function passNote(item){
  return {at:Date.now(),seed:Math.floor(Math.random()*0x100000000),item,pass:'waiting',note:item.note,q:item.quality[0],reverse:item.reverse}
+}
+function tipFilament(ctx,x,y,r,ms,offset=0,strength=1){
+ // Only this very short filament follows its source. Detached wisps have
+ // their own room coordinates and are never translated with the prop.
+ const phase=ms*.0021+offset*.017, rise=Math.max(7,r*4.5);
+ ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+ for(let i=0;i<3;i++){
+  const shift=(i-1)*r*.27;
+  const bend=sn(phase+i*.72)*r*.9,drift=sn(phase*.77+i)*r*1.6;
+  const path=new Path2D();
+  path.moveTo(x+shift,y);
+  path.bezierCurveTo(x+shift,y-rise*.29,x+bend+shift,y-rise*.44,x+bend+shift,y-rise*.59);
+  path.quadraticCurveTo(x+bend+drift*.35+shift,y-rise*.82,x+drift+shift,y-rise);
+  const fill=ctx.createLinearGradient(x,y,x,y-rise);
+  fill.addColorStop(0,'#cbd7e8b3');fill.addColorStop(.30,'#c5d3e77d');
+  fill.addColorStop(.72,'#c5d3e72d');fill.addColorStop(1,'#c5d3e700');
+  ctx.strokeStyle=fill;ctx.globalAlpha=strength*.35;ctx.lineWidth=Math.max(.65,r*(.48+i*.22));ctx.stroke(path)
+ }
+ ctx.restore()
 }
 function tipVapor(ctx,x,y,r,ms,offset=0,strength=1,ceiling=56){
  ctx.save();
@@ -4774,7 +4801,7 @@ const personalView=(()=>{
  const smokeBudget=81,exhaleDuration=8.4,tipDuration=6.2;
  function emitTipSmoke(source,x,y,r,now,parked){
   if(low||!source||typeof source!=='object')return;
-  const gap=parked?650:1050,last=smokeEmitters.get(source);
+  const gap=parked?440:610,last=smokeEmitters.get(source);
   if(last!==undefined&&now-last<gap)return;
   smokeEmitters.set(source,now);
   smokeClouds.push({at:now,...smokeWorldAnchor(x,y),gain:cl(r/4,.70,1.25)*(parked?1.07:.73),seed:++smokeSerial*79,duration:parked?tipDuration:4.8,kind:'tip'})
@@ -4838,7 +4865,7 @@ const personalView=(()=>{
   smoke.clearRect(0,0,w,h);
   if(!smokeClouds.length&&!smokeTips.length)return false;
   const z=Math.min(W/390,H/690);
-  for(const q of smokeTips)tipVapor(smoke,q.x,q.y,q.r,low?q.still:now,q.offset,q.strength,0);
+  for(const q of smokeTips)tipFilament(smoke,q.x,q.y,q.r,low?q.still:now,q.offset,q.strength);
   const puffs=smokeClouds.filter(c=>c.kind!=='tip'),trails=smokeClouds.filter(c=>c.kind==='tip');
   const trailBudget=Math.min(trails.length*5,puffs.length?42:smokeBudget);
   const puffBudget=smokeBudget-trailBudget;
@@ -4876,19 +4903,38 @@ const personalView=(()=>{
   if(low)smokeTimer=setTimeout(()=>{smokeTimer=0;requestSmokeFrame()},120);
   else smokeFrame=requestAnimationFrame(animateSmoke)
  }
+ // Elongated low-opacity density maps with tapered curling strands.
+ const wispArt=[];
+ function wispTile(n){
+  if(wispArt[n])return wispArt[n];
+  const c=document.createElement('canvas');c.width=64;c.height=128;
+  const ctx=c.getContext('2d'),p=ctx.createImageData(64,128),out=p.data;
+  for(let y=0;y<128;y++)for(let x=0;x<64;x++){
+   const v=(y+.5)/128,u=(x+.5)/32-1,i=(y*64+x)*4;
+   const bend=.26*sn(v*7.2+n*1.9)+.12*sn(v*16+n*2.8);
+   const width=.17+.19*sn(v*PI)+.07*sn(v*9+n);
+   const core=Math.exp(-Math.pow((u-bend)/width,2)*2);
+   const edge=Math.exp(-Math.pow((u-bend+.19*sn(v*13+n))/Math.max(.08,width*.55),2)*2);
+   const feather=Math.pow(sn(v*PI),1.2)*fade((1-Math.abs(u))/.24);
+   out[i]=203;out[i+1]=216;out[i+2]=232;out[i+3]=235*feather*(core*.71+edge*.29)
+  }
+  ctx.putImageData(p,0,0);wispArt[n]=c;return c
+ }
  function paintTrail(smoke,{x:ox,y:oy,gain,seed:offset,duration},elapsed,z,layers,quality=layers){
   const endFade=1-fade((elapsed-duration*.38)/(duration*.62));
   for(let k=0;k<layers;k++){
-   const j=trailOrder[k],i=offset+j,t=elapsed-j*.10,weight=cl(quality-k,0,1);if(t<=0||weight<=0)continue;
-   const v=seed(i+31)-.5,w=seed(i+98)-.5,spread=5+7*t;
-   const x=ox+z*(v*spread*2+Math.sin(t*1.5+i*.91)*spread*.54),
-    y=oy-z*((17+5*w)*t+4.4*t*t/(1+.26*t)+9*t*t/(1+.15*t));
-   const rad=z*gain*(5+seed(i+83)*5+(9+seed(i+171)*8)*Math.pow(t,.83));
-   const a=.34*gain*fade(t/.19)*endFade*(1-.47*fade(t/duration));
+   const j=trailOrder[k],i=offset+j,t=elapsed-j*.09,weight=cl(quality-k,0,1);if(t<=0||weight<=0)continue;
+   const v=seed(i+31)-.5,w=seed(i+98)-.5,spread=2+4*t;
+   const x=ox+z*(v*spread*1.4+sn(t*1.7+i*.91)*spread*.76)*fade(t/.65),
+    y=oy-z*((15+5*w)*t+4.4*t*t/(1+.26*t)+9*t*t/(1+.15*t));
+   // Near the source keep narrow ribbons, broadening irregularly as they
+   // drift; older wisps fade softly before expiring rather than popping.
+   const rad=z*gain*(2.6+seed(i+83)*2+(5+seed(i+171)*5)*Math.pow(t,.83));
+   const a=.39*gain*fade(t/.105)*endFade*(1-.47*fade(t/duration));
    if(a<.008)continue;
-   smoke.save();smoke.globalAlpha=cl(a*Math.min(1.5,Math.sqrt(5/Math.max(1,quality)))*weight,0,.58);
-   smoke.translate(x,y);smoke.rotate(Math.sin(t*.9+i*.21)*.52);
-   smoke.drawImage(smokeTile(j%4),-rad*.73,-rad,rad*1.46,rad*2);smoke.restore()
+   smoke.save();smoke.globalAlpha=cl(a*Math.min(2,Math.sqrt(5/Math.max(1,quality)))*weight,0,.70);
+   smoke.translate(x,y);smoke.rotate(sn(t*1.3+i*.21)*(.16+.44*fade(t/1.6)));
+   smoke.drawImage(wispTile(j%4),-rad,-rad*2.7,rad*2,rad*3.1);smoke.restore()
   }
  }
  function paintCloud(smoke,{x:ox,y:oy,gain,seed:offset,duration,still},elapsed,z,layers,quality=layers){
@@ -5284,8 +5330,57 @@ function settingsTap(button,run){
  });
  button.onclick=e=>{if(performance.now()-lastTouch<500&&e.detail!==0)return;run()};
 }
-settingsTap($('menu'),()=>{if($('settings').open||$('budMacro')&&!$('budMacro').hidden)return;cancel();save();$('settings').showModal();$('settingsBody').scrollTop=0});
-settingsTap($('close'),()=>{if($('settings').open)$('settings').close()});
+// Menu transitions must be owned by the same visible control from down to up.
+ // A delayed compatibility click (or a stale touch fallback) can otherwise
+ // reopen settings just after closing it, or stack settings on another dialog.
+ const menuButton=$('menu'),settingsDialog=$('settings'),closeSettingsButton=$('close');
+ const canOpenSettings=()=>!document.querySelector('dialog[open]')&&
+  !($('budMacro')&&!$('budMacro').hidden)&&!deskOwnsInput();
+ function openSettings(){
+  if(!canOpenSettings())return;
+  cancel();save();settingsDialog.showModal();$('settingsBody').scrollTop=0
+ }
+ function menuTransitionTap(button,allowed,run){
+  let contact=null,lastTouch=-Infinity,sequence=0,keyActivation=-Infinity;
+  button.addEventListener('keydown',e=>{if(e.isTrusted&&(e.key==='Enter'||e.key===' '))keyActivation=performance.now()});
+  button.addEventListener('pointerdown',e=>{
+   contact=null;sequence++;
+   if(!e.isPrimary||e.button!==0||!allowed())return;
+   contact={id:e.pointerId,x:e.clientX,y:e.clientY,touch:e.pointerType==='touch',sequence}
+  });
+  button.addEventListener('pointercancel',()=>{contact=null;sequence++});
+  button.addEventListener('pointerup',e=>{
+   if(contact?.id!==e.pointerId)return;
+   const a=contact;contact=null;
+   const valid=Math.hypot(e.clientX-a.x,e.clientY-a.y)<=12&&
+    document.elementFromPoint(e.clientX,e.clientY)?.closest('button')===button;
+   if(!valid||!allowed())return;
+   if(!a.touch){contact={...a,released:true};return}
+   if(e.cancelable)e.preventDefault();
+   lastTouch=performance.now();
+   // Let the native compatibility click finish against the original surface.
+   // Retest modal/input ownership before performing a delayed transition.
+   setTimeout(()=>{if(sequence===a.sequence&&allowed())run()},70)
+  });
+  button.addEventListener('click',e=>{
+   const a=contact;contact=null;
+   e.preventDefault();e.stopImmediatePropagation();
+   if(!allowed()||!e.isTrusted)return;
+   // Closing is idempotent. A genuine click on the visible close button
+   // can recover even if WebKit omitted the corresponding pointer event.
+   if(button===closeSettingsButton){sequence++;run();return}
+   const keyboard=e.detail===0&&!e.pointerType&&!e.sourceCapabilities?.firesTouchEvents;
+   if(a?.released&&!a.touch){sequence++;run();return}
+   // Preserve genuine keyboard/assistive activation, not touch compatibility.
+   if(keyboard&&(performance.now()-keyActivation<900||performance.now()-lastTouch>=500)){
+    sequence++;keyActivation=-Infinity;run()
+   }
+  });
+ }
+ menuTransitionTap(menuButton,canOpenSettings,openSettings);
+ menuTransitionTap(closeSettingsButton,()=>settingsDialog.open,()=>settingsDialog.close());
+ // Native Escape/cancel remains a recovery route if the platform supports it.
+ settingsDialog.addEventListener('cancel',()=>{if(settingsDialog.open)settingsDialog.close()});
 $('backup').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='rolling-weed-save.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),15000)};
 $('restore').onclick=()=>$('file').click();$('file').onchange=async e=>{let file=e.target.files[0];e.target.value='';if(!file)return;let obj;try{if(file.size>2000000)throw Error();obj=JSON.parse(await file.text());if(!valid(obj)&&!legacy(obj))throw Error()}catch{$('status').textContent='読込失敗。今のデータは変えていません。';return}
  if(confirm(legacy(obj)?'旧版の売上と納品数だけを移します。作りかけはリセットされます。よろしいですか？':'現在のセーブを選択したデータで置き換えますか？')){s=legacy(obj)?fresh(obj.coins,obj.no):normalize(obj);save();window.syncPersonal?.();ui();$('settings').close()}};
@@ -5344,7 +5439,10 @@ room.addEventListener('touchend',e=>{
  const {button,id,x,y}=secondary,t=Array.from(e.changedTouches).find(p=>p.identifier===id);
  if(!t)return;
  secondary=null;e.preventDefault();
- if(!deskOwnsInput()&&performance.now()>=(blockedHudClick.get(button)||0)&&len(x-t.clientX,y-t.clientY)<14&&document.elementFromPoint(t.clientX,t.clientY)===button)button.click()
+ if(!deskOwnsInput()&&performance.now()>=(blockedHudClick.get(button)||0)&&len(x-t.clientX,y-t.clientY)<14&&document.elementFromPoint(t.clientX,t.clientY)===button){
+  // This is a verified secondary touch, not a coordinate-less synthetic menu click.
+  if(button===menuButton)openSettings();else button.click()
+ }
 },{passive:false});
 // A browser blur interrupts any outstanding pointer ownership; an allowed
 // new contact must not inherit a stale pointer ID.
@@ -7057,7 +7155,45 @@ const appMarker='meta[name="studio76-build"]',appVersion=document.querySelector(
 const swApi=/^https?:$/.test(location.protocol)?navigator.serviceWorker:null;
 const install=swApi?swApi.register('./sw.js',{updateViaCache:'none'}).catch(()=>null):Promise.resolve(null);
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-let updating=false;
+let updating=false,checkingBuild=false,lastBuildCheck=0;
+const buildNumber=marker=>{
+ const match=/^studio76-v(\d+)(?:[a-z0-9_-]*)$/i.exec(marker||'');
+ const number=match?Number(match[1]):-1;
+ return Number.isSafeInteger(number)?number:-1;
+};
+async function fetchRemoteBuild(signal){
+ const probe=new URL('./index.html',location.href);
+ probe.searchParams.set('_studio_check',Date.now());
+ const r=await fetch(probe,{cache:'no-store',signal,redirect:'error'});
+ if(!r.ok)throw Error('version check');
+ const markers=new DOMParser().parseFromString(await r.text(),'text/html').head.querySelectorAll(appMarker);
+ const fresh=markers.length===1?markers[0].content:'';
+ if(buildNumber(fresh)<0)throw Error('invalid build');
+ return fresh;
+}
+function showAvailableBuild(fresh){
+ const newer=buildNumber(fresh)>buildNumber(appVersion);
+ $('menuUpdateBadge').hidden=!newer;
+ $('menu').setAttribute('aria-label',newer?'セーブ・ホーム画面（アップデートあり）':'セーブ・ホーム画面');
+ $('appUpdate').dataset.available=String(newer);
+ $('updateAvailable').hidden=!newer;
+ $('updateAvailable').textContent=newer?'新しいバージョン v'+buildNumber(fresh)+' が利用できます。':'';
+ if(newer&&!updating&&$('updateStatus').textContent==='すでに最新版です。')$('updateStatus').hidden=true;
+}
+async function checkForBuild(force=false){
+ if(checkingBuild||updating||!/^https?:$/.test(location.protocol)||document.hidden||navigator.onLine===false)return;
+ if(!force&&Date.now()-lastBuildCheck<30000)return;
+ checkingBuild=true;lastBuildCheck=Date.now();
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),6500);
+ try{const fresh=await fetchRemoteBuild(abort.signal);if(!updating)showAvailableBuild(fresh)}catch{}
+ finally{clearTimeout(timer);checkingBuild=false}
+}
+setTimeout(()=>checkForBuild(),1000);
+setInterval(()=>checkForBuild(),180000);
+window.addEventListener('focus',()=>checkForBuild());
+window.addEventListener('online',()=>checkForBuild(true));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkForBuild()});
+
 async function activeBuild(controller){
  if(!controller)return '';
  const ch=new MessageChannel();
@@ -7072,12 +7208,10 @@ $('appUpdate').onclick=async()=>{
  updating=true;button.disabled=true;status.textContent='最新版を確認中…';
  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),6500);
  try{
-  const probe=new URL('./index.html',location.href);probe.searchParams.set('_studio_check',Date.now());
-  const r=await fetch(probe,{cache:'no-store',signal:abort.signal,redirect:'error'});
-  if(!r.ok)throw Error('version check');
-  const fresh=new DOMParser().parseFromString(await r.text(),'text/html').querySelector(appMarker)?.content;
-  if(!fresh||!/^studio76-v[\w-]+$/.test(fresh))throw Error('invalid build');
+  const fresh=await fetchRemoteBuild(abort.signal);
+  showAvailableBuild(fresh);
   clearTimeout(timer);
+  if(buildNumber(fresh)<buildNumber(appVersion)){status.textContent='配信の反映待ちです。現在のバージョンを維持します。';return}
   status.textContent='更新の準備中…';
   const reg=await Promise.race([install,pause(3000).then(()=>null)]);
   if(reg||swApi?.controller){
