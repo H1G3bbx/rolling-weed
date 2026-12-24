@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v131smokesim"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v132crumble"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -6706,6 +6706,12 @@ const macro=(()=>{
  const panel=el.querySelector('.macroView'), stage=el.querySelector('.macroStage'),c3=el.querySelector('.macro3'),c2=el.querySelector('.macro2'),drop=el.querySelector('.macroDrop'),hint=el.querySelector('.macroHint'),choices=el.querySelector('.macroPair'),[leftChoice,rightChoice]=choices.querySelectorAll('button');
  const pointers=new Map();let held=0,other=0,web,attempted=false,raf=0,yaw=.43,pitch=-.14,pair=null,placing=null,lift=0,selected=0,explicit=0,stemMsg='';
  const live=id=>bench().items.find(t=>t.id===id), side=t=>t?.craft?.breakSide||0;
+ // Crumbling: every piece of the held clump stays on this one screen.
+ const crumbMin=1/64,crumbCap=24;let shown=[],autoCrumb=0;
+ function crumbParts(){
+  const a=live(held);if(!a)return [];
+  const g=fragmentGroup(a);return (g.length?g:[a]).filter(t=>t.units>0).sort((p,q)=>q.units-p.units||p.id-q.id)
+ }
  function profile(t){
   const q=BUDS[t.budId],special=kkVariants.get(q.name);
   const colors=(special?.colors||q.colors).slice();if(t.mix?.mutated)colors[2]='#8c79a6';
@@ -6725,6 +6731,27 @@ const macro=(()=>{
   const stemsNow=a.craft.stemLeft===undefined?3:a.craft.stemLeft;
   stemRow.hidden=!!b;stemBtn.disabled=stemsNow<=0;
   stemBtn.textContent=stemsNow>0?'ミニ枝を除く（残り'+stemsNow+'）':'ミニ枝は除去済み';
+  const all=crumbParts(),many=all.length>2;
+  choices.hidden=!b||many;
+  if(many)hint.textContent=stemMsg||('全'+all.length+'片 ・ タップでちぎる／長押しで連続 ・ 2本指で全部裂く ・ 下へドラッグで机に置く');
+  else if(!stemMsg&&!explicit)hint.textContent=b?'タップでちぎる／長押しで連続 ・ 2本指で全部裂く ・ 下へドラッグで机に置く':a.craft.torn?'タップでちぎる／長押しで連続 ・ 下へドラッグで机に置く':'タップでちぎる／長押しで連続 ・ 1本指で回す';
+  if(many){
+   // Layout of the actual clump, scaled to fit the stage.
+   // Phyllotaxis layout in stage space: biggest piece in the middle, no overlap.
+   const list=all.slice(0,14),n=list.length,c=.8/Math.sqrt(n),umax=list[0].units;
+   shown=list.map((t,i)=>{const r=c*Math.sqrt(i+.5)*1.05,a=i*2.39996+.6;return {id:t.id,x:r*cs(a),y:r*sn(a)*.92,r:c*.85*cl(Math.cbrt(t.units/umax),.5,1)}});
+   const fit=Math.min(1,.8/Math.max(...shown.map(q=>Math.max(Math.abs(q.x),Math.abs(q.y))+q.r)));
+   for(const q of shown){q.x*=fit;q.y*=fit;q.r*=fit}
+   const sc=fit*c*.82/(.55*.86);
+   if(web)web.draw(yaw,pitch,.86,list.map((t,i)=>({profile:profile(t),id:t.budId,side:side(t),local:t.craft.breakTier||0,
+    scale:sc*(isReferencePiece(t)?1.05:cl(Math.cbrt(t.units/umax),.5,1)),x:shown[i].x,y:shown[i].y})),true);
+   else{
+    const g=c2.getContext('2d');g.clearRect(0,0,320,320);
+    list.forEach((t,i)=>{const q=shown[i],x=160+q.x*160,y=160-q.y*160,r=Math.max(10,q.r*160*1.2),img=referenceFragmentSprite(t)||loupe(t.budId,t.mix);g.drawImage(img,x-r,y-r,r*2,r*2)})
+   }
+   return
+  }
+  shown=(b?[[a,-.49],[b,.49]]:[[a,0]]).map(([t,x])=>({id:t.id,x,y:0,r:b?.4:.7}));
   const splitting=!b&&lift>.02;
   const parts=b?[a,b]:[a], level=b?.85:splitting?1.02-.14*lift:1.02;
   if(web){
@@ -6768,7 +6795,7 @@ const macro=(()=>{
  }
  function queue(){if(!raf&&!el.hidden)raf=requestAnimationFrame(()=>{paint();drawStrands()})}
  function close(){
-  if(el.hidden)return;el.hidden=true;drop.hidden=true;panel.style.opacity='';pointers.clear();pair=placing=null;held=other=selected=explicit=0;
+  if(el.hidden)return;stopAuto();el.hidden=true;drop.hidden=true;panel.style.opacity='';pointers.clear();pair=placing=null;held=other=selected=explicit=0;
   if(raf)cancelAnimationFrame(raf);raf=0;lift=0;
  }
  function open(t){
@@ -6827,6 +6854,36 @@ const macro=(()=>{
   if(!valid(s)||!save()){s.bench=prior;ui();stemMsg='保存できなかったので分けていません';return false}
   held=selected=t.id;other=cut.id;explicit=0;stemMsg='';yaw=0;pitch=-.10;rwFx.snap();ui();queue();return true
  }
+ function crumble(list){
+  const first=live(held);if(!first)return false;
+  const g0=fragmentGroup(first),group=g0.length?g0:[first],q=fragmentGroupBounds(group),x=q.x,y=q.y,solo=group.every(v=>v.clusterSolo);
+  const prior=JSON.parse(JSON.stringify(s.bench)),made=[];
+  for(const t of list){
+   if(!t||t.units<=crumbMin*1.5)continue;
+   if(group.length+made.length>=crumbCap)break;
+   const k=++smokeSerialCrumb,ratio=.38+.24*seed(t.id*13+k*7),qty=cl(Math.round(t.units*ratio*8192),1,t.units*8192-1)/8192;
+   const cut=splitLoose(t,qty,fragmentDrop(x,y),false),depth=Math.min(40,(t.craft.breakTier||0)+1);
+   t.craft.breakSide=-1;cut.craft.breakSide=1;t.craft.breakTier=cut.craft.breakTier=depth;
+   const st=t.craft.stemLeft===undefined?3:t.craft.stemLeft;t.craft.stemLeft=Math.ceil(st/2);cut.craft.stemLeft=Math.floor(st/2);
+   made.push(cut)
+  }
+  if(!made.length){stemMsg=group.length>=crumbCap?'これ以上は分けられない ・ 下へドラッグで机に置こう':'もう十分細かい ・ グラインダーで挽こう';queue();return false}
+  const all=[...group,...made].sort((p,r)=>r.units-p.units||p.id-r.id);
+  placeFragmentGroup(all,x,y,solo);bench().hand=all[0].id;
+  if(!valid(s)||!save()){s.bench=prior;ui();stemMsg='保存できなかったので分けていません';queue();return false}
+  held=selected=all[0].id;other=all[1]?.id||0;explicit=0;stemMsg='';rwFx.snap();ui();queue();return true
+ }
+ let smokeSerialCrumb=0;
+ // Tap: tear the piece under the finger (or the biggest one).
+ function crumbAt(px,py){
+  const r=stage.getBoundingClientRect(),cx=(px-r.left)/r.width*2-1,cy=1-(py-r.top)/r.height*2,parts=crumbParts();
+  let best=null,bd=Infinity;
+  for(const q of shown){const d=Math.hypot(q.x-cx,q.y-cy)-q.r;if(d<bd){bd=d;best=q}}
+  let t=bd<.3?live(best.id):null;
+  if(!t||t.units<=crumbMin*1.5)t=parts[0];
+  return crumble([t])
+ }
+ function stopAuto(){clearTimeout(autoCrumb);autoCrumb=0}
  function pullState(q){
   const {left:l,right:r}=q,L=q.l-l.x,R=r.x-q.r,gap=L+R,dx=Math.abs(L-R)*.5;
   const vertical=Math.abs((r.y-l.y)-(q.ry-q.ly)),driftY=Math.abs((r.y+l.y-q.ry-q.ly)*.5);
@@ -6839,8 +6896,14 @@ const macro=(()=>{
   if(!pointers.size&&!stage.contains(e.target)){if(!panel.contains(e.target))close();return}
   if(pointers.size>=2||[...pointers.values()].some(p=>p.paired))return;
   e.preventDefault();stage.setPointerCapture(e.pointerId);
-  const p=at(e);p.id=e.pointerId;p.start={...p};p.part=target(p.x);p.paired=false;pointers.set(p.id,p);
-  if(pointers.size===2){
+  const p=at(e);p.id=e.pointerId;p.start={...p};p.part=target(p.x);p.paired=false;p.t0=performance.now();pointers.set(p.id,p);
+  stopAuto();
+  if(pointers.size===1){
+   // Press and hold without moving: keep tearing the biggest chunk.
+   const tick=()=>{if(!pointers.has(p.id)||pointers.size!==1||p.moved||placing)return stopAuto();p.auto=true;crumble([crumbParts()[0]])?autoCrumb=setTimeout(tick,150):stopAuto()};
+   autoCrumb=setTimeout(tick,320)
+  }
+  if(pointers.size===2){stopAuto();
    if(placing){drop.hidden=true;panel.style.opacity='';placing=null}
    const [a,b]=[...pointers.values()].sort((l,r)=>l.x-r.x);
    a.paired=b.paired=true;
@@ -6851,6 +6914,7 @@ const macro=(()=>{
  stage.onpointermove=e=>{
   const p=pointers.get(e.pointerId);if(!p)return;
   const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(!p.moved&&Math.hypot(p.x-p.start.x,p.y-p.start.y)>8){p.moved=true;stopAuto()}
   if(pair){
    const a=pullState(pair);
    pair.ready ||= a.outward&&a.gap>=a.threshold;
@@ -6886,13 +6950,14 @@ const macro=(()=>{
     if(commit){
      p.x=e.clientX;p.y=e.clientY;
      const a=pullState(q);
-     if(a.outward&&a.gap>=a.threshold*(q.ready?.70:1))tear(q.id)
+     if(a.outward&&a.gap>=a.threshold*(q.ready?.70:1))crumble(explicit?[live(explicit)]:crumbParts())
     }
     queue()
    }
    return
   }
-  if(commit&&!p.paired&&!placing&&other&&Math.hypot(p.x-p.start.x,p.y-p.start.y)<7){selected=p.part;explicit=p.part;queue()}
+  stopAuto();
+  if(commit&&!p.paired&&!placing&&!p.auto&&!p.moved&&performance.now()-p.t0<320)crumbAt(p.x,p.y)
   if(placing){
    const t=live(placing===-1?held:placing),partner=live(other);
    if(commit&&t&&surfaceAt(e.clientX,e.clientY)){
