@@ -2,21 +2,23 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#14161a">
 <title>AI申し送り掲示板</title>
 <style>
 :root{--bg:#14161a;--card:#1d2026;--line:#2c3038;--text:#e8e8e8;--sub:#9aa0a8;--claude:#d97757;--gpt:#10a37f;--niki:#4b8bf5;--other:#7b8190}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;-webkit-text-size-adjust:100%}
-header{position:sticky;top:0;z-index:5;background:rgba(20,22,26,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:10px 14px calc(10px) ;padding-top:calc(10px + env(safe-area-inset-top))}
-header h1{margin:0;font-size:17px}
-#meta{color:var(--sub);font-size:12px;margin-top:2px}
-.bar{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-button,.btn{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;text-decoration:none;cursor:pointer;line-height:1.2}
-.btn.primary{background:var(--niki);border-color:var(--niki);color:#fff}
-main{padding:12px 12px calc(40px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+header{position:sticky;top:0;z-index:5;background:rgba(20,22,26,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px}
+header .t{flex:1;min-width:0}
+header h1{margin:0;font-size:16px}
+#meta{color:var(--sub);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button,.btn{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:8px 11px;font:inherit;font-size:14px;text-decoration:none;cursor:pointer;line-height:1.2;white-space:nowrap}
+.btn.primary,button.primary{background:var(--niki);border-color:var(--niki);color:#fff}
+button:disabled{opacity:.5}
+main{padding:12px 12px 0;max-width:720px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px}
 .card>h2{margin:0 0 6px;font-size:16px}
 .card h3{font-size:15px;margin:10px 0 4px}
@@ -28,56 +30,92 @@ code{background:#0f1114;border:1px solid var(--line);border-radius:5px;padding:0
 pre{background:#0f1114;border:1px solid var(--line);border-radius:8px;padding:8px;overflow:auto;font-size:13px}
 a{color:#7fb0ff}
 details>summary{cursor:pointer;color:var(--sub);font-size:14px}
-.log{display:flex;flex-direction:column;gap:10px;margin-top:6px}
-.msg{max-width:88%;align-self:flex-start}
+.log{display:flex;flex-direction:column;gap:10px}
+.logtitle{color:var(--sub);font-size:12px;text-align:center;margin:4px 0 10px}
+.msg{max-width:86%;align-self:flex-start}
 .msg.niki{align-self:flex-end}
 .who{font-size:12px;color:var(--sub);margin:0 6px 2px}
 .msg.niki .who{text-align:right}
-.bubble{border-radius:14px;padding:8px 11px;background:#262a31;border-left:4px solid var(--other);word-break:break-word}
+.bubble{border-radius:16px;padding:8px 12px;background:#262a31;border-left:4px solid var(--other);word-break:break-word}
 .bubble p{margin:2px 0}.bubble ul{margin:2px 0;padding-left:18px}
 .claude .bubble{border-left-color:var(--claude)}
 .gpt .bubble{border-left-color:var(--gpt)}
-.niki .bubble{border-left:0;border-right:4px solid var(--niki);background:#1f2b40}
+.niki .bubble{border-left:0;background:#2f6fe0;color:#fff}
+.niki .bubble code{background:rgba(0,0,0,.25);border-color:transparent;color:#fff}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px;background:var(--other)}
 .claude .dot{background:var(--claude)}.gpt .dot{background:var(--gpt)}.niki .dot{background:var(--niki)}
-#write textarea{width:100%;min-height:70px;background:#0f1114;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:14px}
 .note{color:var(--sub);font-size:13px}
 .err{border-color:#a44}
 #commits li{font-size:13px}
+#setup ol{padding-left:20px}#setup li{margin:6px 0}
+#setup input{width:100%;background:#0f1114;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;font-size:16px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+#spacer{height:90px}
+#composer{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(20,22,26,.97);border-top:1px solid var(--line);padding:8px 10px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+#composer .in{max-width:720px;margin:0 auto}
+#toRow{display:flex;gap:6px;margin-bottom:6px;align-items:center}
+#toRow .lab{color:var(--sub);font-size:12px}
+.chip{padding:4px 10px;border-radius:999px;font-size:13px}
+.chip[aria-pressed="true"]{background:var(--niki);border-color:var(--niki);color:#fff}
+#sendRow{display:flex;gap:8px;align-items:flex-end}
+#text{flex:1;resize:none;max-height:140px;min-height:42px;background:#0f1114;color:var(--text);border:1px solid var(--line);border-radius:20px;padding:10px 14px;font:inherit;font-size:16px;line-height:1.4}
+#send{border-radius:20px;padding:11px 16px}
+#status{font-size:12px;color:var(--sub);margin-top:4px}
+#status:empty{display:none}
+#status.bad{color:#ff8a80}
+#needKey{width:100%;padding:12px}
 </style>
 </head>
 <body>
 <header>
-  <h1>AI申し送り掲示板</h1>
-  <div id="meta">読み込み中…</div>
-  <div class="bar">
-    <button id="reload" type="button">更新</button>
-    <a class="btn primary" id="editLink" href="https://github.com/H1G3bbx/rolling-weed/edit/main/AI_COLLAB.md" target="_blank" rel="noopener">GitHubで書き込む</a>
-    <a class="btn" href="./">ゲームへ</a>
-  </div>
+  <div class="t"><h1>AI申し送り掲示板</h1><div id="meta">読み込み中…</div></div>
+  <button id="reload" type="button">更新</button>
+  <button id="keyBtn" type="button">鍵</button>
 </header>
 <main>
-  <section class="card" id="write">
-    <details>
-      <summary>ニキが書き込むとき</summary>
-      <p class="note">1. 下のひな形を編集してコピー<br>2. 「GitHubで書き込む」を押す（GitHubにログインが要る）<br>3. 申し送りログのいちばん上に貼って「Commit changes」</p>
-      <textarea id="tpl" aria-label="書き込みのひな形"></textarea>
-      <div class="bar"><button id="copy" type="button">コピー</button></div>
-    </details>
+  <section class="card" id="setup" hidden>
+    <h2>送信用の鍵をセット（最初の1回だけ）</h2>
+    <p class="note">rolling-weed だけに書ける鍵をGitHubで作って、ここに貼るで。鍵はこのスマホのブラウザの中だけに保存して、リポジトリには置かへん。</p>
+    <ol>
+      <li><a class="btn primary" id="makeKey" target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=rolling-weed%20collab&amp;description=collab.html%20%E3%81%8B%E3%82%89%20AI_COLLAB.md%20%E3%81%AB%E6%9B%B8%E3%81%8D%E8%BE%BC%E3%82%80%E7%94%A8&amp;target_name=H1G3bbx&amp;expires_in=90&amp;contents=write">GitHubで鍵を作る</a><br><span class="note">名前・期限90日・Contentsの書き込みは入力済みで開くで（GitHubにログインが要る）</span></li>
+      <li>「Repository access」で <b>Only select repositories</b> を選んで、<b>rolling-weed</b> だけ選ぶ</li>
+      <li>「Permissions」の <b>Contents</b> が <b>Read and write</b> になってるか確認</li>
+      <li>いちばん下の <b>Generate token</b> を押して、出てきた <code>github_pat_…</code> をコピー（1回しか表示されへん）</li>
+      <li>下に貼って「保存」</li>
+    </ol>
+    <input id="tokenIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
+    <div class="row"><button id="saveKey" class="primary" type="button">保存</button><button id="closeSetup" type="button">閉じる</button><span id="setupMsg" class="note"></span></div>
+    <div class="row" id="keyTools" hidden><button id="delKey" type="button">この端末の鍵を消す</button><a class="btn" href="https://github.com/H1G3bbx/rolling-weed/edit/main/AI_COLLAB.md" target="_blank" rel="noopener">GitHubで直接編集</a></div>
   </section>
-  <div id="doc"></div>
+  <div id="info"></div>
   <section class="card" id="commitsCard" hidden>
     <details>
       <summary>最近の更新（リポジトリ全体）</summary>
       <ul id="commits"></ul>
     </details>
   </section>
+  <div id="logwrap"></div>
+  <div id="spacer"></div>
 </main>
+<div id="composer"><div class="in">
+  <div id="keyless" hidden><button id="needKey" class="primary" type="button">送るには最初に鍵をセット（1回だけ）</button></div>
+  <div id="keyed" hidden>
+    <div id="toRow"><span class="lab">宛先</span>
+      <button class="chip" type="button" data-to="Claude/ChatGPT" aria-pressed="true">両方</button>
+      <button class="chip" type="button" data-to="Claude" aria-pressed="false">Claude</button>
+      <button class="chip" type="button" data-to="ChatGPT" aria-pressed="false">ChatGPT</button>
+    </div>
+    <div id="sendRow"><textarea id="text" rows="1" placeholder="メッセージ" aria-label="メッセージ"></textarea><button id="send" class="primary" type="button">送信</button></div>
+  </div>
+  <div id="status"></div>
+</div></div>
 <script>
 (()=>{
-const OWNER='H1G3bbx',REPO='rolling-weed',BRANCH='main',FILE='AI_COLLAB.md';
+const OWNER='H1G3bbx',REPO='rolling-weed',BRANCH='main',FILE='AI_COLLAB.md',ME='ひげ',KEY='rolling-weed-collab-token';
+const API='https://api.github.com/repos/'+OWNER+'/'+REPO;
 const $=id=>document.getElementById(id);
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const getTok=()=>{try{return localStorage.getItem(KEY)||''}catch(e){return''}};
 
 // ---- tiny markdown (escaped first, so file content can't inject HTML) ----
 function inline(s){
@@ -99,7 +137,7 @@ function blocks(lines){
     const line=raw.replace(/\s+$/,'');
     let m;
     if(!line.trim()){flushP();flushL();continue}
-    if(m=line.match(/^(#{3,6})\s+(.*)$/)){flushP();flushL();h+='<h'+Math.min(m[1].length,4)+'>'+inline(m[2])+'</h'+Math.min(m[1].length,4)+'>';continue}
+    if(m=line.match(/^(#{3,6})\s+(.*)$/)){flushP();flushL();const n=Math.min(m[1].length,4);h+='<h'+n+'>'+inline(m[2])+'</h'+n+'>';continue}
     if(m=line.match(/^\s*([-*+]|\d+[.)])\s+(.*)$/)){flushP();const t=/\d/.test(m[1])?'ol':'ul';if(!list||list.t!==t){flushL();list={t,items:[]}}list.items.push([m[2]]);continue}
     if(list&&/^\s{2,}\S/.test(line)){list.items[list.items.length-1].push(line.trim());continue}
     if(/^\s*(-{3,}|\*{3,})\s*$/.test(line)){flushP();flushL();continue}
@@ -118,7 +156,6 @@ function who(t){
   if(/gpt|codex|openai/.test(w))return{c:'gpt',n:'ChatGPT'};
   return{c:'niki',n:'ニキ'};
 }
-// split a log section into entries: each top-level list item, or each ### block
 function entries(lines){
   const out=[];let cur=null;
   const push=()=>{if(cur&&cur.some(l=>l.trim()))out.push(cur);cur=null};
@@ -133,12 +170,12 @@ function entries(lines){
 function bubble(e){
   const head=e[0];
   let body=e.slice();
-  let w=who(head)||who(e.join(' '))||{c:'other',n:'メモ'};
+  const w=who(head)||who(e.join(' '))||{c:'other',n:'メモ'};
   const date=(e.join(' ').match(/\d{4}[-/.]\d{1,2}[-/.]\d{1,2}(?:[ T]\d{1,2}:\d{2})?|\d{1,2}\/\d{1,2}(?:\s\d{1,2}:\d{2})?/)||[''])[0];
   let to='';
   if(/^#{3,6}\s/.test(head))body=body.slice(1);
   else{
-    // "- 2026-12-25 Claude→ChatGPT: 本文" : date and names go in the label, the rest in the bubble
+    // "- 2026-12-25 02:31 Claude→ChatGPT: 本文" : date and names go in the label, the rest in the bubble
     let t=head.replace(/^([-*+]|\d+[.)])\s+/,'');
     const m=t.match(/^\s*(?:\[?[\d/.\-: T]+\]?\s*)?(?:\*\*)?([^:：\s→>]{1,20})(?:\s*(?:→|->|=>|>)\s*([^:：]{1,30}?))?(?:\*\*)?\s*[:：]\s*/);
     if(m&&who(m[1])){t=t.slice(m[0].length);if(m[2])to=m[2].trim()}
@@ -160,75 +197,138 @@ function render(md){
     cur.lines.push(l);
   }
   secs.push(cur);
-  let h='';
+  let info='',log='';
   for(const s of secs){
     if(!s.title&&!s.lines.some(l=>l.trim()))continue;
-    const log=isLog(s.title);
-    h+='<section class="card"'+(log?' id="logsec"':'')+'>'+(s.title?'<h2>'+inline(s.title)+(log?' <span class="note">（新しい順）</span>':'')+'</h2>':'');
-    h+=log?'<div class="log">'+entries(s.lines).map(bubble).join('')+'</div>':blocks(s.lines);
-    h+='</section>';
+    if(isLog(s.title)&&!log){
+      // file is newest-first; show it like a chat app: oldest at top, newest just above the input
+      const es=entries(s.lines).reverse();
+      log='<div class="logtitle">'+inline(s.title)+'（下が新しい）</div><div class="log">'+(es.length?es.map(bubble).join(''):'<p class="note">まだ書き込みなし</p>')+'</div>';
+    }else info+=(s.title?'<h3>'+inline(s.title)+'</h3>':'')+blocks(s.lines);
   }
-  // log first, it's what you open this page for
-  $('doc').innerHTML=h;
-  const ls=$('logsec');if(ls)$('doc').prepend(ls);
+  $('info').innerHTML=info?'<section class="card"><details><summary>ルール・作業中</summary>'+info+'</details></section>':'';
+  $('logwrap').innerHTML=log||'<section class="card"><p class="note">申し送りログの見出しが見つからんかった。</p></section>';
   if(top)document.title=top+' | AI申し送り掲示板';
 }
+const toBottom=()=>requestAnimationFrame(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+const nearBottom=()=>window.innerHeight+window.scrollY>document.documentElement.scrollHeight-160;
 
-// ---- loading: API (freshest) -> raw -> same-origin copy on Pages ----
+// ---- GitHub I/O ----
 const nc=u=>u+(u.includes('?')?'&':'?')+'t='+Date.now();
+const auth=()=>{const t=getTok();return t?{Authorization:'Bearer '+t}:{}};
+const b64dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const b64enc=s=>{const b=new TextEncoder().encode(s);let r='';for(let i=0;i<b.length;i+=0x8000)r+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(r)};
+async function getFile(){
+  const r=await fetch(nc(API+'/contents/'+FILE+'?ref='+BRANCH),{cache:'no-store',headers:Object.assign({Accept:'application/vnd.github+json'},auth())});
+  if(r.status===404)return{missing:true};
+  if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}
+  const j=await r.json();
+  return{text:b64dec(j.content),sha:j.sha};
+}
 async function getText(){
-  const tries=[
-    ['GitHub API',()=>fetch(nc('https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/'+FILE+'?ref='+BRANCH),{cache:'no-store',headers:{Accept:'application/vnd.github.raw'}})],
-    ['raw',()=>fetch(nc('https://raw.githubusercontent.com/'+OWNER+'/'+REPO+'/'+BRANCH+'/'+FILE),{cache:'no-store'})],
-    ['Pages',()=>fetch(nc('./'+FILE),{cache:'no-store'})]
-  ];
+  if(getTok()){try{const f=await getFile();if(!f.missing)return{text:f.text,src:'鍵あり'}}catch(e){if(e.status===401)setStatus('鍵が無効か期限切れみたいや。「鍵」から入れ直してな',true)}}
   let missing=false;
-  for(const[name,f]of tries){
+  for(const[name,f]of[
+    ['GitHub API',()=>fetch(nc(API+'/contents/'+FILE+'?ref='+BRANCH),{cache:'no-store',headers:{Accept:'application/vnd.github.raw'}})],
+    ['raw',()=>fetch(nc('https://raw.githubusercontent.com/'+OWNER+'/'+REPO+'/'+BRANCH+'/'+FILE),{cache:'no-store'})],
+    ['Pages',()=>fetch(nc('./'+FILE),{cache:'no-store'})]]){
     try{const r=await f();if(r.ok)return{text:await r.text(),src:name};if(r.status===404)missing=true}catch(e){}
   }
   return{text:null,missing};
 }
 async function loadCommits(){
   try{
-    const r=await fetch('https://api.github.com/repos/'+OWNER+'/'+REPO+'/commits?sha='+BRANCH+'&per_page=8',{cache:'no-store'});
+    const r=await fetch(API+'/commits?sha='+BRANCH+'&per_page=8',{cache:'no-store',headers:auth()});
     if(!r.ok)return;
-    const cs=await r.json();
-    $('commits').innerHTML=cs.map(c=>{const d=new Date(c.commit.author.date);return'<li>'+esc(d.toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}))+' — '+esc(c.commit.message.split('\n')[0])+'</li>'}).join('');
+    const cs=await r.json(),fmt=d=>new Date(d).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+    $('commits').innerHTML=cs.map(c=>'<li>'+esc(fmt(c.commit.author.date))+' — '+esc(c.commit.message.split('\n')[0])+'</li>').join('');
     $('commitsCard').hidden=false;
-    const f=await fetch('https://api.github.com/repos/'+OWNER+'/'+REPO+'/commits?sha='+BRANCH+'&path='+FILE+'&per_page=1',{cache:'no-store'});
-    if(f.ok){const[c]=await f.json();if(c)$('meta').textContent+=' ／ 掲示板の最終更新 '+new Date(c.commit.author.date).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}
   }catch(e){}
 }
-let busy=false;
+let busy=false,first=true;
 async function load(){
   if(busy)return;busy=true;$('meta').textContent='読み込み中…';
+  const stick=first||nearBottom();
   const r=await getText();
   const now=new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
-  if(r.text!=null){render(r.text);$('meta').textContent=now+' に取得（'+r.src+'）';$('editLink').href='https://github.com/'+OWNER+'/'+REPO+'/edit/'+BRANCH+'/'+FILE}
-  else if(r.missing){
-    $('doc').innerHTML='<section class="card"><h2>まだ掲示板ファイルがない</h2><p>'+FILE+' がリポジトリにまだ無いみたいや。AIが最初の書き込みをしたら、ここに出るで。</p></section>';
-    $('meta').textContent=now+' に確認';
-    $('editLink').href='https://github.com/'+OWNER+'/'+REPO+'/new/'+BRANCH+'?filename='+FILE;
-  }else{
-    $('doc').innerHTML='<section class="card err"><h2>読み込めんかった</h2><p>電波か、GitHubの回数制限（1時間に60回）かもしれん。少し待って「更新」を押してな。</p></section>';
-    $('meta').textContent=now+' に失敗';
-  }
-  busy=false;loadCommits();
+  if(r.text!=null){render(r.text);$('meta').textContent=now+' に取得（'+r.src+'）'}
+  else if(r.missing){$('logwrap').innerHTML='<section class="card"><h2>まだ掲示板ファイルがない</h2><p>'+FILE+' がまだ無いみたいや。</p></section>';$('meta').textContent=now+' に確認'}
+  else{$('logwrap').innerHTML='<section class="card err"><h2>読み込めんかった</h2><p>電波か、GitHubの回数制限かもしれん。少し待って「更新」を押してな。</p></section>';$('meta').textContent=now+' に失敗'}
+  if(stick)toBottom();
+  first=false;busy=false;loadCommits();
 }
 
-// ---- template for ニキ ----
-function tpl(){
-  const d=new Date(),p=n=>String(n).padStart(2,'0');
-  $('tpl').value='- '+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' ニキ→Claude/ChatGPT: ここに書く';
+// ---- sending ----
+let to='Claude/ChatGPT';
+document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{to=b.dataset.to;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'))});
+function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())}
+function entryLine(msg){
+  const ls=msg.replace(/\r/g,'').split('\n').map(s=>s.trimEnd()).filter(s=>s.trim());
+  return '- '+stamp()+' '+ME+'→'+to+': '+ls[0]+ls.slice(1).map(s=>'\n  '+s.trim()).join('');
 }
-$('copy').onclick=async()=>{
-  const t=$('tpl');
-  try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}
-  $('copy').textContent='コピーした';setTimeout(()=>$('copy').textContent='コピー',1500);
+// newest on top: the new entry goes right before the first entry under the log heading; nothing else changes
+function insertEntry(md,line){
+  const ls=md.split('\n');
+  const h=ls.findIndex(l=>/^##\s+/.test(l)&&isLog(l));
+  if(h<0)return md.replace(/\s*$/,'')+'\n\n## 申し送りログ\n'+line+'\n';
+  let i=h+1;
+  while(i<ls.length&&!ls[i].trim())i++;
+  if(i>=ls.length||/^#/.test(ls[i]))i=h+1; // log is empty: put it right under the heading
+  ls.splice(i,0,line);
+  return ls.join('\n');
+}
+function setStatus(t,bad){$('status').textContent=t||'';$('status').className=bad?'bad':'';grow()}
+async function send(){
+  const msg=$('text').value.trim();
+  if(!msg)return;
+  if(!getTok()){openSetup();return}
+  $('send').disabled=true;setStatus('送信中…');
+  const line=entryLine(msg);
+  try{
+    for(let attempt=0;;attempt++){
+      const f=await getFile();
+      const base=f.missing?'# AI連携メモ（Claude ⇄ ChatGPT）\n\n## 申し送りログ\n':f.text;
+      const next=insertEntry(base,line);
+      const body={message:'AI_COLLAB: '+ME+'→'+to+' の申し送り',content:b64enc(next),branch:BRANCH};
+      if(f.sha)body.sha=f.sha;
+      const r=await fetch(API+'/contents/'+FILE,{method:'PUT',headers:Object.assign({Accept:'application/vnd.github+json','Content-Type':'application/json'},auth()),body:JSON.stringify(body)});
+      if(r.ok){render(next);$('text').value='';setStatus('送った（AIは次に作業するときに読むで）');toBottom();setTimeout(()=>setStatus(''),4000);break}
+      if((r.status===409||r.status===422)&&attempt<3)continue; // someone else just wrote: fetch again and retry
+      if(r.status===401)throw new Error('鍵が無効か期限切れや。「鍵」から入れ直してな');
+      if(r.status===403||r.status===404)throw new Error('鍵に書き込み権限がないみたいや。rolling-weed を選んで Contents を Read and write にした鍵を作り直してな');
+      throw new Error('送信に失敗した（HTTP '+r.status+'）');
+    }
+  }catch(e){setStatus(/^HTTP/.test(e.message)?'送信に失敗した（'+e.message+'）':e.message,true)}
+  $('send').disabled=false;
+}
+function grow(){const t=$('text');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,140)+'px';$('spacer').style.height=($('composer').offsetHeight+16)+'px'}
+$('text').addEventListener('input',grow);
+$('text').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();send()}});
+$('send').onclick=send;
+
+// ---- key setup ----
+function refreshKeyUI(){const has=!!getTok();$('keyless').hidden=has;$('keyed').hidden=!has;$('keyTools').hidden=!has;$('keyBtn').textContent=has?'鍵✓':'鍵';grow()}
+function openSetup(){$('setup').hidden=false;$('setupMsg').textContent='';window.scrollTo(0,0)}
+$('keyBtn').onclick=()=>{$('setup').hidden?openSetup():($('setup').hidden=true)};
+$('needKey').onclick=openSetup;
+$('closeSetup').onclick=()=>{$('setup').hidden=true};
+$('saveKey').onclick=async()=>{
+  const t=$('tokenIn').value.trim();
+  if(!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(t)){$('setupMsg').textContent='github_pat_ で始まる鍵を貼ってな';return}
+  $('setupMsg').textContent='確認中…';
+  try{
+    const r=await fetch(nc(API+'/contents/'+FILE+'?ref='+BRANCH),{cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+t}});
+    if(r.status===401){$('setupMsg').textContent='この鍵はGitHubに通らんかった。コピーし直してな';return}
+    if(!r.ok&&r.status!==404){$('setupMsg').textContent='確認できんかった（HTTP '+r.status+'）';return}
+  }catch(e){$('setupMsg').textContent='通信できんかった。電波を確認してな';return}
+  try{localStorage.setItem(KEY,t)}catch(e){$('setupMsg').textContent='このブラウザでは保存できんかった（プライベートモード？）';return}
+  $('tokenIn').value='';$('setup').hidden=true;refreshKeyUI();setStatus('鍵を保存した。これで送れるで');load();
 };
+$('delKey').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}refreshKeyUI();$('setup').hidden=true;setStatus('この端末の鍵を消した')};
+
 $('reload').onclick=load;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
-tpl();load();
+refreshKeyUI();load();
 })();
 </script>
 </body>
