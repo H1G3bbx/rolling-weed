@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v122ashlid"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v123pineapple"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -131,7 +131,7 @@ body{--os-top-inset:env(safe-area-inset-top,0px);--hud-inset:max(8px,var(--os-to
 <div hidden id="pages"><button id="prevPage">前へ</button><span id="pageText"></span><button id="nextPage">次へ</button></div>
 </dialog>
 
-<script src="./kk-mesh.js?v=uv3upright1"></script>
+<script src="./kk-mesh.js?v=uv3upright1pineapple123"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),c=$('desk'),g=c.getContext('2d'),PI=Math.PI,TAU=2*PI,cl=(v,a,b)=>Math.max(a,Math.min(v,b)),len=Math.hypot,
@@ -2394,7 +2394,7 @@ function bisectReference(parent,path){
   const wave=fractureWave(u,w);
   const d=dot(normal,r)-wave;distance[i]=Math.abs(d)<1e-6?(d<0?-1e-6:1e-6):d;
  }
- const half=[0,1].map(()=>({m:new Map(),v:[],idx:[]}));
+ const half=[0,1].map(()=>({m:new Map(),v:[],idx:[],cornerUv:parent.cornerUv?[]:null}));
  const edges=new Map(),records=new Map(),adj=new Map();
  let next=N;
  const get=id=>id<N?v.subarray(id*10,id*10+10):records.get(id);
@@ -2416,14 +2416,15 @@ function bisectReference(parent,path){
  for(let k=0;k<ii.length;k+=3){
   const tri=[ii[k],ii[k+1],ii[k+2]],seam=[];
   for(let h=0;h<2;h++){
-   const out=[],sign=h?1:-1;
+   const out=[],outUV=[],sign=h?1:-1;
    for(let j=0;j<3;j++){
     const a=tri[j],b=tri[(j+1)%3],x=sign*distance[a]>0,y=sign*distance[b]>0;
-    if(x)out.push(a);
-    if(x!==y){const e=edge(a,b);out.push(e);if(!h)seam.push(e)}
+    const uv0=parent.cornerUv?.subarray(k*2+j*2,k*2+j*2+2),nj=(j+1)%3,uv1=parent.cornerUv?.subarray(k*2+nj*2,k*2+nj*2+2);
+    if(x){out.push(a);if(uv0)outUV.push(uv0);}
+    if(x!==y){const e=edge(a,b);out.push(e);if(uv0){const t=distance[a]/(distance[a]-distance[b]);outUV.push([uv0[0]+(uv1[0]-uv0[0])*t,uv0[1]+(uv1[1]-uv0[1])*t]);}if(!h)seam.push(e)}
    }
    for(let i=2;i<out.length;i++){
-    const dst=half[h];dst.idx.push(emit(dst,out[0]),emit(dst,out[i-1]),emit(dst,out[i]))
+    const dst=half[h];dst.idx.push(emit(dst,out[0]),emit(dst,out[i-1]),emit(dst,out[i]));if(dst.cornerUv)dst.cornerUv.push(...outUV[0],...outUV[i-1],...outUV[i]);
    }
   }
   if(seam.length===2)link(seam[0],seam[1])
@@ -2629,7 +2630,9 @@ function bisectReference(parent,path){
   if(parent.inferredDetail===-1&&h.v.length/10>65535) return null;
   const a=[Infinity,Infinity,Infinity],b=[-Infinity,-Infinity,-Infinity];
   for(let i=0;i<h.v.length;i+=10)for(let j=0;j<3;j++){a[j]=Math.min(a[j],h.v[i+j]);b[j]=Math.max(b[j],h.v[i+j])}
-  return {vertices:new Float32Array(h.v),indices:new Uint16Array(h.idx),surface:parent.surface,frame:parent.frame,inferredDetail:parent.inferredDetail,capData:parent.capData,center:a.map((x,i)=>(x+b[i])/2),span:b.map((x,i)=>x-a[i]),capCount:h.v.length/10-h.m.size}
+  const cornerUv=h.cornerUv?new Float32Array(h.idx.length*2):null;
+  if(cornerUv)cornerUv.set(h.cornerUv);
+  return {vertices:new Float32Array(h.v),indices:new Uint16Array(h.idx),cornerUv,surface:parent.surface,frame:parent.frame,inferredDetail:parent.inferredDetail,capData:parent.capData,center:a.map((x,i)=>(x+b[i])/2),span:b.map((x,i)=>x-a[i]),capCount:h.v.length/10-h.m.size}
  })
 }
 const refSprites=new WeakMap();
@@ -2700,17 +2703,17 @@ function createSpecimen3D(canvas,fixedSize=0){
  const gl=canvas.getContext('webgl',{alpha:true,antialias:true,depth:true,powerPreference:'low-power'});
  if(!gl)return null;
  const V=`
- attribute vec3 aPosition,aNormal,aColor;attribute float aKind;
+ attribute vec3 aPosition,aNormal,aColor;attribute float aKind;attribute vec2 aUV;
  uniform vec4 uView;uniform vec2 uLens;uniform vec2 uPlace;uniform vec3 uCentre;
  uniform vec4 uAtlasBands[12];uniform vec2 uAtlasBandY;uniform float uAtlasEnabled,uAtlasTurn;
- varying vec3 p,n,col,objectN,atlasN;varying float kind;
+ varying vec3 p,n,col,objectN,atlasN;varying float kind;varying vec2 texUV;
  void main(){
   vec3 local=aPosition-uCentre;
   vec3 w=vec3(local.x*uView.x+local.z*uView.y,local.y,local.z*uView.x-local.x*uView.y);
   w=vec3(w.x,w.y*uView.z-w.z*uView.w,w.z*uView.z+w.y*uView.w);
   vec3 N=vec3(aNormal.x*uView.x+aNormal.z*uView.y,aNormal.y,aNormal.z*uView.x-aNormal.x*uView.y);
   n=normalize(vec3(N.x,N.y*uView.z-N.z*uView.w,N.z*uView.z+N.y*uView.w));
-  p=aPosition;col=aColor;kind=aKind;objectN=aNormal;
+  p=aPosition;col=aColor;kind=aKind;objectN=aNormal;texUV=aUV;
   // Choose the source facade using the *broad* surface orientation, not
   // normals of the tiny folds. The latter make a front-facing pixel sample
   // a side view at grazing incidence and stretch it into horizontal streaks.
@@ -2731,11 +2734,11 @@ function createSpecimen3D(canvas,fixedSize=0){
  }`;
  const F=`
  precision highp float;
- varying vec3 p,n,col,objectN,atlasN;varying float kind;
+ varying vec3 p,n,col,objectN,atlasN;varying float kind;varying vec2 texUV;
  uniform sampler2D uSurface;
  uniform vec4 uPhotoFrame;
  uniform float uHasSurface;
- uniform float uReferenceDetail;uniform float uAtlasTurn;
+ uniform float uReferenceDetail;uniform float uAtlasTurn;uniform float uPrivateUV;
  vec4 refSample(vec2 cell,vec2 coord){
   vec2 px=170.+clamp(coord*296.,vec2(-166.),vec2(166.));
   return texture2D(uSurface,(cell*340.+px+.5)/1024.);
@@ -2779,6 +2782,10 @@ function createSpecimen3D(canvas,fixedSize=0){
   if(kind>2.5){
    if(uReferenceDetail<-.5){
     if(uHasSurface>.5&&uPhotoFrame.w>4.){
+     if(uPrivateUV>.5){
+      vec3 rgb=texture2D(uSurface,texUV).rgb;
+      gl_FragColor=vec4(clamp(rgb*(.92+.16*light+.012*rim),0.,1.),1.);return;
+     }
      vec3 tp=uAtlasTurn>.5?vec3(-p.y,p.x,p.z):p;
      vec3 m=normalize(uAtlasTurn>.5?vec3(-objectN.y,objectN.x,objectN.z):objectN);
      vec2 az=normalize(atlasN.xz+vec2(.00001));
@@ -2942,6 +2949,7 @@ function createSpecimen3D(canvas,fixedSize=0){
  const attr=['aPosition','aNormal','aColor','aKind'].map(k=>gl.getAttribLocation(prog,k));
  const view=gl.getUniformLocation(prog,'uView'),lens=gl.getUniformLocation(prog,'uLens'),place=gl.getUniformLocation(prog,'uPlace'),centre=gl.getUniformLocation(prog,'uCentre');
  const atlasBands=gl.getUniformLocation(prog,'uAtlasBands[0]'),atlasBandY=gl.getUniformLocation(prog,'uAtlasBandY'),atlasEnabled=gl.getUniformLocation(prog,'uAtlasEnabled'),atlasTurn=gl.getUniformLocation(prog,'uAtlasTurn');
+ const uvMode=gl.getUniformLocation(prog,'uPrivateUV'),uvAttr=gl.getAttribLocation(prog,'aUV');
  const photoParam=gl.getUniformLocation(prog,'uPhotoFrame'),hasSurface=gl.getUniformLocation(prog,'uHasSurface'),sampler=gl.getUniformLocation(prog,'uSurface'),referenceDetail=gl.getUniformLocation(prog,'uReferenceDetail');
  function bindSurface(src){
   const texture=gl.createTexture();
@@ -2952,6 +2960,20 @@ function createSpecimen3D(canvas,fixedSize=0){
   if(src){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);gl.generateMipmap(gl.TEXTURE_2D)}
   else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
   return texture;
+ }
+ // UV meshes use one immutable atlas per decoded image and renderer.
+ // Each cached fragment holds one ref; distinct image identities (including
+ // successful optional texture reload/revision) never reuse stale GL storage.
+ const uvSurfaces=new Map();
+ function acquireUVSurface(image){
+  let shared=uvSurfaces.get(image);
+  if(!shared){shared={tex:bindSurface(image),refs:0};uvSurfaces.set(image,shared)}
+  shared.refs++;return shared.tex;
+ }
+ function releaseUVSurface(image){
+  const shared=uvSurfaces.get(image);
+  if(!shared)return;
+  if(--shared.refs===0){gl.deleteTexture(shared.tex);uvSurfaces.delete(image)}
  }
  const emptySurface=bindSurface(null);
  let active=null,sizes=[0,0];const meshCache=new Map();
@@ -3273,6 +3295,23 @@ function createSpecimen3D(canvas,fixedSize=0){
   for(let j=0;j<12;j++){const b=bins[j];result.set([(b[0]+b[2])*.5,(b[1]+b[3])*.5,Math.max(.09,(b[2]-b[0])*.5),Math.max(.09,(b[3]-b[1])*.5)],4*j)}
   return ref.atlasBands={values:result,y:[lo,hi-lo]};
  }
+ function renderUV(ref){
+  if(!ref.cornerUv)return null;
+  const ix=ref.indices,pu=ref.cornerUv,v=ref.vertices;
+  const map=new Map(),data=new Float32Array(ix.length*10),uv=new Float32Array(ix.length*2),out=new Uint32Array(ix.length);
+  let count=0;
+  for(let i=0;i<ix.length;i++){
+   const a=ix[i],u=Math.round(pu[i*2]*65535),w=Math.round(pu[i*2+1]*65535),key=a*4294967296+u*65536+w;
+   let q=map.get(key);
+   if(q===undefined){q=count++;map.set(key,q);data.set(v.subarray(a*10,a*10+10),q*10);uv[q*2]=u/65535;uv[q*2+1]=w/65535;}
+   out[i]=q;
+  }
+  if(count<=65535)return {data:data.subarray(0,count*10),uv:uv.subarray(0,count*2),indices:new Uint16Array(out)};
+  // Rare oversized chart seam meshes: WebGL1 fallback avoids requiring index extension.
+  const expanded=new Float32Array(ix.length*10),tex=new Float32Array(ix.length*2);
+  for(let i=0;i<ix.length;i++){const q=out[i];expanded.set(data.subarray(q*10,q*10+10),i*10);tex.set(uv.subarray(q*2,q*2+2),i*2)}
+  return {data:expanded,uv:tex,indices:null}
+ }
  function use(profile,id,side=0,tier=0){
   const source=profile.reference&&kkModelAssets.get(profile.reference);
   const path=profile.refPath||'',ref=source?.mesh&&cutReference(source.mesh,path);
@@ -3284,19 +3323,25 @@ function createSpecimen3D(canvas,fixedSize=0){
     const oldest=meshCache.keys().next().value;
     const drop=meshCache.get(oldest);
     drop.bufs.forEach(b=>gl.deleteBuffer(b));
-    if(drop.element)gl.deleteBuffer(drop.element);
-    if(drop.surface)gl.deleteTexture(drop.surface);
+    if(drop.element)gl.deleteBuffer(drop.element);if(drop.uvBuffer)gl.deleteBuffer(drop.uvBuffer);
+    if(drop.sharedImage)releaseUVSurface(drop.sharedImage);else if(drop.surface)gl.deleteTexture(drop.surface);
     for(const m of [drop.glands,drop.fibers])if(m){gl.deleteBuffer(m.data);gl.deleteBuffer(m.index)}
     meshCache.delete(oldest);
    }
    if(ref){
-    const next=gl.createBuffer(),e=gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER,next);gl.bufferData(gl.ARRAY_BUFFER,ref.vertices,gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,e);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ref.indices,gl.STATIC_DRAW);
-    let tex=null;
+    const render=renderUV(ref),idcs=render?render.indices:ref.indices;
+    const next=gl.createBuffer(),e=idcs?gl.createBuffer():null,uvBuffer=render?gl.createBuffer():null;
+    gl.bindBuffer(gl.ARRAY_BUFFER,next);gl.bufferData(gl.ARRAY_BUFFER,render?render.data:ref.vertices,gl.STATIC_DRAW);
+    if(e){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,e);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idcs,gl.STATIC_DRAW);}
+    if(uvBuffer){gl.bindBuffer(gl.ARRAY_BUFFER,uvBuffer);gl.bufferData(gl.ARRAY_BUFFER,render.uv,gl.STATIC_DRAW);}
+
+    let tex=null,sharedImage=null;
     const material=source.optional?source.mesh.surface:ref.surface;
-    if(material&&ref.frame)try{tex=bindSurface(material)}catch{}
-    meshCache.set(key,{bufs:[next],sizes:[ref.indices.length,0],element:e,surface:tex,photoFrame:ref.frame,inferredDetail:ref.inferredDetail,atlas:ref.frame?.[3]>4?makeAtlasBands(source.mesh,source.atlasTurn):null,atlasTurn:source.atlasTurn||0,ref,id,palette:profile.colors});
+    if(material&&ref.frame)try{
+     if(render){tex=acquireUVSurface(material);sharedImage=material}
+     else tex=bindSurface(material)
+    }catch{}
+    meshCache.set(key,{bufs:[next],sizes:[ref.indices.length,0],element:e,uvBuffer,surface:tex,sharedImage,photoFrame:ref.frame,inferredDetail:ref.inferredDetail,atlas:ref.frame?.[3]>4?makeAtlasBands(source.mesh,source.atlasTurn):null,atlasTurn:source.atlasTurn||0,ref,id,palette:profile.colors});
    }else{
    const m=mesh(profile,id,side,tier),next=[gl.createBuffer(),gl.createBuffer()];
    m.forEach((v,i)=>{gl.bindBuffer(gl.ARRAY_BUFFER,next[i]);gl.bufferData(gl.ARRAY_BUFFER,v,gl.STATIC_DRAW)});
@@ -3322,7 +3367,7 @@ function createSpecimen3D(canvas,fixedSize=0){
    drawn.push({source:sample.ref?'reconstruction':'procedural',path:t.profile?.refPath||'',triangles:sizes[0]/3,cap:sample.ref?.capCount||0});
    gl.depthMask(true);gl.disable(gl.BLEND);
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,surface||emptySurface);gl.uniform1i(sampler,0);
-   gl.uniform1f(referenceDetail,Number(inferredDetail)||0);gl.uniform1f(hasSurface,surface?1:0);gl.uniform4f(photoParam,...(photoFrame||[0,0,0,0]));
+   gl.uniform1f(uvMode,sample.uvBuffer?1:0);gl.uniform1f(referenceDetail,Number(inferredDetail)||0);gl.uniform1f(hasSurface,surface?1:0);gl.uniform4f(photoParam,...(photoFrame||[0,0,0,0]));
    gl.uniform1f(atlasEnabled,sample.atlas?1:0);gl.uniform1f(atlasTurn,sample.atlasTurn||0);
    if(sample.atlas){gl.uniform4fv(atlasBands,sample.atlas.values);gl.uniform2fv(atlasBandY,sample.atlas.y);}
    gl.uniform4f(view,cs(twist),sn(twist),cs(tilt),sn(tilt));gl.uniform2f(lens,.71*scale,size/570*scale*1.45);gl.uniform2f(place,t.x,t.y);
@@ -3331,12 +3376,15 @@ function createSpecimen3D(canvas,fixedSize=0){
    const previewGlands=glandsInLoupe&&(scale>=1.57||isFragment);
    if(previewGlands&&sample?.ref&&sample.glands===undefined)sample.glands=glandMesh(sample.ref,sample.id);
    for(let j=0;j<bufs.length;j++){
+   if(sample.uvBuffer){gl.bindBuffer(gl.ARRAY_BUFFER,sample.uvBuffer);gl.enableVertexAttribArray(uvAttr);gl.vertexAttribPointer(uvAttr,2,gl.FLOAT,false,0,0);}
+   else {gl.disableVertexAttribArray(uvAttr);gl.vertexAttrib2f(uvAttr,0,0);}
    gl.bindBuffer(gl.ARRAY_BUFFER,bufs[j]);
    attr.forEach((k,i)=>{gl.enableVertexAttribArray(k);gl.vertexAttribPointer(k,i===3?1:3,gl.FLOAT,false,40,i*12)});
    if(j){gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}
    if(element){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,element);gl.drawElements(gl.TRIANGLES,sizes[j],gl.UNSIGNED_SHORT,0)}
    else gl.drawArrays(j?gl.POINTS:gl.TRIANGLES,0,sizes[j])
    }
+   gl.disableVertexAttribArray(uvAttr);gl.vertexAttrib2f(uvAttr,0,0);
    if(rearVisible&&sample?.fibers){
     const m=sample.fibers;
     gl.bindBuffer(gl.ARRAY_BUFFER,m.data);
