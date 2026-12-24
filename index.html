@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v125palmrest"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v126palmtap"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -962,10 +962,23 @@ function opinion(t,n){
 // Passing a sale sample transfers the original, already-paid item only once.
 const passControls=document.createElement('div');
 passControls.hidden=true;passControls.id='palmPass';
-passControls.style.cssText='position:fixed;z-index:3;transform:translateX(-50%);text-align:center;white-space:nowrap';
+passControls.style.cssText='position:fixed;z-index:6;pointer-events:none;transform:translateX(-50%);text-align:center;white-space:nowrap';
 passControls.innerHTML='<button type="button" data-take>受け取る</button> <button type="button" data-skip>パス</button>';
-for(const b of passControls.children)b.style.cssText='width:auto;min-height:42px;padding:7px 13px;background:#173d32;color:#fff4cc';
-document.getElementById('room').append(passControls);
+for(const b of passControls.children)b.style.cssText='width:auto;min-width:64px;min-height:44px;padding:7px 13px;background:#173d32;color:#fff4cc;pointer-events:auto;touch-action:manipulation';
+// Keep these controls above the independent movable-prop layer, not
+// trapped in the fixed room's stacking context. Only the buttons hit.
+document.body.append(passControls);
+let palmBlockedUntil=0;
+passControls.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='touch'&&!e.isPrimary&&deskOwnsInput()){
+  palmBlockedUntil=performance.now()+800;e.preventDefault();e.stopImmediatePropagation()
+ }else palmBlockedUntil=0
+},true);
+passControls.addEventListener('click',e=>{
+ if(e.detail!==0&&(deskOwnsInput()||performance.now()<palmBlockedUntil)){
+  e.preventDefault();e.stopImmediatePropagation()
+ }
+},true);
 const passEnd=300000,passSpent=2450,palmIdle=90000;
 // Fictional prop rendering only. The old ash range is now a visual unit,
 // not a condition for using, transferring or retaining a game item.
@@ -1011,7 +1024,7 @@ function passPlan(t){
  const p={duration,puffs};if(plans.size>=32)plans.clear();plans.set(key,p);return p
 }
 const passBurn=(p,ms)=>p.puffs.reduce((total,n)=>total+Math.round(passSpent*cl((ms-n)/1300,0,1)),0);
-const passReady=(t,ms=Date.now()-t?.at)=>!!t?.item&&t.pass==='waiting'&&(t.parkedUntil==null?ms>=passPlan(t).duration&&(!!t.shared||ms<passEnd):t.shared?.burn>=passEnd);
+const passReady=(t,ms=Date.now()-t?.at)=>!!t?.item&&t.pass==='waiting'&&(t.parkedUntil==null?ms>=passPlan(t).duration:t.shared?.burn>=passEnd);
 const palmScene=()=>s.palmShare||s.tasting;
 const palmTarget=document.createElement('span');
 palmTarget.hidden=true;palmTarget.setAttribute('aria-hidden','true');
@@ -1021,12 +1034,12 @@ function palmSpot(){
  const [x,y]=bossPos();
  return y>=38&&y<H-170?[x,y-9*baseU]:null
 }
-passControls.querySelector('[data-take]').onclick=()=>{
- const t=palmScene();if(!passReady(t)||drag||ashDrag||!validStock([t.item]))return;
+settingsTap(passControls.querySelector('[data-take]'),()=>{
+ const t=palmScene();if(passControls.hidden||!passReady(t)||drag||ashDrag||deskOwnsInput()||!validStock([t.item]))return;
  if(window.takePalmPass?.(t)){passControls.hidden=true;draw()}
-};
-passControls.querySelector('[data-skip]').onclick=()=>{
- const t=palmScene();if(!passReady(t))return;
+});
+settingsTap(passControls.querySelector('[data-skip]'),()=>{
+ const t=palmScene();if(passControls.hidden||passControls.querySelector('[data-skip]').hidden||deskOwnsInput()||!passReady(t))return;
  const now=Date.now(),burn=Math.min(passEnd,(t.shared?.burn||0)+passBurn(passPlan(t),now-t.at));
  if(t.parkedUntil!=null)return;
  const before=s,rest={...t,at:now,pass:'waiting',parkedUntil:now+18000+Math.floor(Math.random()*72000),shared:{burn,ashAt:Math.min(burn,t.shared?.ashAt||0),unlit:true}};
@@ -1035,7 +1048,7 @@ passControls.querySelector('[data-skip]').onclick=()=>{
  s={...s,palmShare:rest,...(!t.shared?{tasting:{...t,pass:'taken'}}:{})};
  if(!valid(s)||!save()){s=before;flash('保存できませんでした');return}
  passControls.hidden=true;draw()
-};
+});
 function passNote(item){
  return {at:Date.now(),seed:Math.floor(Math.random()*0x100000000),item,pass:'waiting',note:item.note,q:item.quality[0],reverse:item.reverse}
 }
@@ -1176,15 +1189,15 @@ function customerScene(){
   else {
    palmRestDish(t,true);passControls.hidden=true;
    if(t.shared.burn>=passEnd){
-    const [x,y]=palmRestSpot();passControls.querySelector('[data-skip]').hidden=true;passControls.style.left=cl(x,98,W-98)+'px';passControls.style.top=cl(y+17,118,H-135)+'px';passControls.hidden=false
+    const [x,y]=palmRestSpot();passControls.querySelector('[data-skip]').hidden=true;passControls.style.left=cl(x,98,W-98)+'px';passControls.style.top=cl(y+17,Math.max(126,$('deskZoom').offsetTop+$('deskZoom').offsetHeight+7),H-135)+'px';passControls.hidden=false
    }else puffTimer=setTimeout(draw,Math.max(1000,t.parkedUntil-now));
    return
   }
  }
  const ms=now-t?.at;
- if(!Number.isSafeInteger(ms)||ms<0||(!t.shared&&ms>=307000)||document.hidden){passControls.hidden=true;return}
+ if(!Number.isSafeInteger(ms)||ms<0||(!t.item&&!t.shared&&ms>=307000)||document.hidden){passControls.hidden=true;return}
  if(t.pass==='taken'){passControls.hidden=true;return}
- if(t.pass==='waiting'&&t.item){if(t.shared||ms<passEnd){customerExchange(t,ms);return}passControls.hidden=true;return}
+ if(t.pass==='waiting'&&t.item){customerExchange(t,ms);return}
  passControls.hidden=true;
  const n=Math.floor(ms/75000),phase=ms%25000,age=ms%75000;
  const [x,y]=bossPos(),end=n>=4;
