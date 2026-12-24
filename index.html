@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v124loupe"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v125palmrest"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -841,7 +841,7 @@ function deskZoomTo(direction){
  zoomAnim=requestAnimationFrame(step)
 }
 function valid(v){let n=(x,a,b)=>Number.isFinite(x)&&a<=x&&x<=b,integer=(x,a,b)=>Number.isSafeInteger(x)&&n(x,a,b),pair=(x,a,b)=>Array.isArray(x)&&x.length===2&&n(x[0],-a,a)&&n(x[1],-b,b);
- return v?.v===3&&(v.cigReserve===undefined||Array.isArray(v.cigReserve)&&v.cigReserve.length===CIG_PACKS.length&&v.cigReserve.every(q=>integer(q,-1,cigarettePackCount)))&&(v.lighterPos==null||pair(v.lighterPos,1800,720)&&v.lighterPos[1]>=-228)&&(v.ashPos==null||pair(v.ashPos,1800,720)&&v.ashPos[1]>=-228)&&validBench(v.bench)&&(v.palmShare==null||v.palmShare.pass==='waiting'&&validStock([v.palmShare.item])&&v.palmShare.shared&&integer(v.palmShare.at,0,Number.MAX_SAFE_INTEGER)&&n(v.palmShare.shared.burn,0,300000)&&n(v.palmShare.shared.ashAt,0,v.palmShare.shared.burn))&&validStock(v.stock)&&(v.personal==null||validStock([v.personal.item])&&integer(v.personal.at,0,Number.MAX_SAFE_INTEGER))&&(v.ashRest===undefined||Array.isArray(v.ashRest)&&v.ashRest.length<=1000&&v.ashRest.every(q=>q&&validStock([q.item])&&integer(q.at,0,Number.MAX_SAFE_INTEGER)))&&(v.paperReverse===undefined||typeof v.paperReverse==='boolean')&&(v.trim===undefined||n(v.trim,0,1))&&(v.grinderAngle===undefined||n(v.grinderAngle,-PI,PI))&&(v.jointAngle===undefined||n(v.jointAngle,-PI,PI))&&validCraft(v.craft)&&integer(v.coins,0,9e15)&&integer(v.no,0,1e9)&&integer(v.step,0,count)&&(!v.held&&v.held===''||keys.includes(v.held))&&keys.every(k=>Array.isArray(v.pos?.[k])&&v.pos[k].length===2&&n(v.pos[k][0],-1800,1800)&&n(v.pos[k][1],-228,720))&&pair(v.pan,116,94)&&n(v.p,0,3)&&Array.isArray(v.quality)&&v.quality.length===3&&v.quality.every(x=>n(x,0,100))&&integer(v.last,0,500)}
+ return v?.v===3&&(v.cigReserve===undefined||Array.isArray(v.cigReserve)&&v.cigReserve.length===CIG_PACKS.length&&v.cigReserve.every(q=>integer(q,-1,cigarettePackCount)))&&(v.lighterPos==null||pair(v.lighterPos,1800,720)&&v.lighterPos[1]>=-228)&&(v.ashPos==null||pair(v.ashPos,1800,720)&&v.ashPos[1]>=-228)&&validBench(v.bench)&&(v.palmShare==null||v.palmShare.pass==='waiting'&&(v.palmShare.parkedUntil==null||integer(v.palmShare.parkedUntil,0,Number.MAX_SAFE_INTEGER))&&validStock([v.palmShare.item])&&v.palmShare.shared&&integer(v.palmShare.at,0,Number.MAX_SAFE_INTEGER)&&n(v.palmShare.shared.burn,0,300000)&&n(v.palmShare.shared.ashAt,0,v.palmShare.shared.burn))&&validStock(v.stock)&&(v.personal==null||validStock([v.personal.item])&&integer(v.personal.at,0,Number.MAX_SAFE_INTEGER))&&(v.ashRest===undefined||Array.isArray(v.ashRest)&&v.ashRest.length<=1000&&v.ashRest.every(q=>q&&validStock([q.item])&&integer(q.at,0,Number.MAX_SAFE_INTEGER)))&&(v.paperReverse===undefined||typeof v.paperReverse==='boolean')&&(v.trim===undefined||n(v.trim,0,1))&&(v.grinderAngle===undefined||n(v.grinderAngle,-PI,PI))&&(v.jointAngle===undefined||n(v.jointAngle,-PI,PI))&&validCraft(v.craft)&&integer(v.coins,0,9e15)&&integer(v.no,0,1e9)&&integer(v.step,0,count)&&(!v.held&&v.held===''||keys.includes(v.held))&&keys.every(k=>Array.isArray(v.pos?.[k])&&v.pos[k].length===2&&n(v.pos[k][0],-1800,1800)&&n(v.pos[k][1],-228,720))&&pair(v.pan,116,94)&&n(v.p,0,3)&&Array.isArray(v.quality)&&v.quality.length===3&&v.quality.every(x=>n(x,0,100))&&integer(v.last,0,500)}
 function save(){try{window.syncAshSlots?.();localStorage.setItem(KEY,JSON.stringify(s));$('err').textContent='';$('status').textContent='端末に保存済み';return true}catch{$('status').textContent=$('err').textContent='自動保存できません。ファイルに書き出してください。';return false}}
 function legacy(s){
  const num=(v,lo,hi)=>Number.isFinite(v)&&v>=lo&&v<=hi, int=(v,lo,hi)=>Number.isSafeInteger(v)&&num(v,lo,hi);
@@ -1011,7 +1011,7 @@ function passPlan(t){
  const p={duration,puffs};if(plans.size>=32)plans.clear();plans.set(key,p);return p
 }
 const passBurn=(p,ms)=>p.puffs.reduce((total,n)=>total+Math.round(passSpent*cl((ms-n)/1300,0,1)),0);
-const passReady=(t,ms=Date.now()-t?.at)=>!!t?.item&&t.pass==='waiting'&&ms>=passPlan(t).duration&&(!!t.shared||ms<passEnd);
+const passReady=(t,ms=Date.now()-t?.at)=>!!t?.item&&t.pass==='waiting'&&(t.parkedUntil==null?ms>=passPlan(t).duration&&(!!t.shared||ms<passEnd):t.shared?.burn>=passEnd);
 const palmScene=()=>s.palmShare||s.tasting;
 const palmTarget=document.createElement('span');
 palmTarget.hidden=true;palmTarget.setAttribute('aria-hidden','true');
@@ -1027,8 +1027,13 @@ passControls.querySelector('[data-take]').onclick=()=>{
 };
 passControls.querySelector('[data-skip]').onclick=()=>{
  const t=palmScene();if(!passReady(t))return;
- if(t.shared){if(window.takePalmPass?.(t,true)){passControls.hidden=true;draw()}return}
- t.pass='skipped';if(!save()){t.pass='waiting';flash('保存できませんでした');return}
+ const now=Date.now(),burn=Math.min(passEnd,(t.shared?.burn||0)+passBurn(passPlan(t),now-t.at));
+ if(t.parkedUntil!=null)return;
+ const before=s,rest={...t,at:now,pass:'waiting',parkedUntil:now+18000+Math.floor(Math.random()*72000),shared:{burn,ashAt:Math.min(burn,t.shared?.ashAt||0),unlit:true}};
+ // Sale rewards already settled; retire the original tasting record and retain
+ // exactly one returnable prop in the NPC's own slot.
+ s={...s,palmShare:rest,...(!t.shared?{tasting:{...t,pass:'taken'}}:{})};
+ if(!valid(s)||!save()){s=before;flash('保存できませんでした');return}
  passControls.hidden=true;draw()
 };
 function passNote(item){
@@ -1067,10 +1072,40 @@ function djSleeve(bx,by,x,y,a,k,offer,alpha){
  line([ex-8*k,ey+7*k,w-4*k,v+4*k],'#15151c60',1.5*k);g.restore();
  g.restore()
 }
+function palmRestSpot(){
+ const [bx,by]=bossPos(),k=baseU;
+ return [bx+81*k,by+53*k]
+}
+function palmRestDish(t,parked){
+ const [x,y]=palmRestSpot(),k=baseU;
+ if(y<32||y>H-100)return;
+ g.save();g.translate(x,y);g.scale(k,k);
+ oval(0,3,31,14,'#111716a0');
+ oval(0,0,30,13,grad(-30,-10,30,12,'#857b70','#45433e','#262b2a'));
+ oval(0,-2,24,8,grad(0,-10,0,8,'#292f2d','#43443f','#777266'));
+ for(const dx of [-21,21]){oval(dx,-7,5,2.6,'#262b2a');oval(dx,-8,4,1.5,'#5e5c54')}
+ if(parked){
+  const q=t.item,spent=cl(t.shared.burn/passEnd,0,1),r=q.note?.fill===2?4.5:3.3,len=(q.king?43:34)*(1+.13*Math.min(3,(q.paperCount||1)-1))*(1-spent*.46);
+  g.save();g.translate(-len*.47,-5);g.rotate(.09);
+  const paper=PAPERS[q.paperId]||PAPERS[0];
+  if(!rollPhoto(g,q,len,r,spent))box(0,-r,len,2*r,2,grad(0,-r,0,r,paperTone(paper,66,q.reverse),paperTone(paper,95,q.reverse),paperTone(paper,77,q.reverse)));
+  paintGameAsh(g,len,r,gameAshLoad(t.shared.burn,t.shared.ashAt,false),false,len/Math.max(.54,1-spent*.46));g.restore()
+ }
+ g.restore()
+}
+function resumePalmRest(t,now){
+ if(t.shared.burn>=passEnd||now<t.parkedUntil)return false;
+ const before=s,[x,y]=palmRestSpot(),next={...t,at:now,seed:Math.floor(Math.random()*0x100000000),fromX:x/W,fromY:y/H,fromPalmRest:true};
+ delete next.parkedUntil;
+ s={...s,palmShare:next};
+ if(!valid(s)||!save()){s=before;return false}
+ return true
+}
 function customerExchange(t,ms){
  const p=passPlan(t),ready=passReady(t,ms),q=t.item;
+ if(t.fromPalmRest)palmRestDish(t,false);
  const [bx,by]=bossPos(),k=baseU,spot=Number.isFinite(t.fromX)?t.fromX:.49;
- const px=cl(W*spot,38,W-38),py=cl(H*(Number.isFinite(t.fromY)?t.fromY:.56),126,H-106);
+ const [px,py]=t.fromPalmRest?palmRestSpot():[cl(W*spot,38,W-38),cl(H*(Number.isFinite(t.fromY)?t.fromY:.56),126,H-106)];
  const mx=bx+4*k,my=by-(art.boss?.naturalWidth?5:-6)*k,rx=bx+34*k,ry=by+25*k;
  const ox=cl(bx+65*k,91,W-88),oy=cl(by+71*k,125,H-130);
  const ingress=ease(cl(ms/1150,0,1)),offer=ease(cl((ms-(p.duration-950))/950,0,1));
@@ -1117,7 +1152,7 @@ function customerExchange(t,ms){
  }
  if(ready){
   const lo=Math.max(126,top),cx=cl(ox,98,W-98),cy=cl(oy,lo,Math.max(lo,H-170));
-  passControls.querySelector('[data-skip]').textContent=t.shared?'灰皿へ':'パス';
+  passControls.querySelector('[data-skip]').hidden=false;passControls.querySelector('[data-skip]').textContent='パス';
   passControls.style.left=cx+'px';passControls.style.top=(cy+13)+'px';passControls.hidden=false;
   label('ほら、回すよ。',cx,cy-15,13,'#fff2ca')
  }else{
@@ -1135,7 +1170,18 @@ function customerExchange(t,ms){
 let puffTimer;
 function customerScene(){
  clearTimeout(puffTimer);
- const t=palmScene(),ms=Date.now()-t?.at;
+ let t=palmScene(),now=Date.now();
+ if(t?.parkedUntil!=null&&t.shared&&!document.hidden){
+  if(resumePalmRest(t,now))t=palmScene();
+  else {
+   palmRestDish(t,true);passControls.hidden=true;
+   if(t.shared.burn>=passEnd){
+    const [x,y]=palmRestSpot();passControls.querySelector('[data-skip]').hidden=true;passControls.style.left=cl(x,98,W-98)+'px';passControls.style.top=cl(y+17,118,H-135)+'px';passControls.hidden=false
+   }else puffTimer=setTimeout(draw,Math.max(1000,t.parkedUntil-now));
+   return
+  }
+ }
+ const ms=now-t?.at;
  if(!Number.isSafeInteger(ms)||ms<0||(!t.shared&&ms>=307000)||document.hidden){passControls.hidden=true;return}
  if(t.pass==='taken'){passControls.hidden=true;return}
  if(t.pass==='waiting'&&t.item){if(t.shared||ms<passEnd){customerExchange(t,ms);return}passControls.hidden=true;return}
