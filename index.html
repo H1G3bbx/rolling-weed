@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v126palmtap"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v127hitcentre"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -67,8 +67,8 @@ body:has(dialog[open]) #personalView,body:has(dialog[open]) #benchLighter,body:h
 #benchLighter:not([hidden]){display:block}
 /* The mouth pose occludes the held lighter body, flame and sparks. */
 #benchLighter[data-mouth-layer],#benchLighter:not([data-active]){z-index:2}
-#benchLighter::before{content:'';position:absolute;left:calc(50% - 25px);top:calc(50% - 52.5px);width:50px;height:90px;transform-origin:25px 52.5px;transform:scale(var(--lighter-scale));background:url(./big-lighter.png) center/100% 100% no-repeat;pointer-events:none}
-#benchLighter[data-active]::after{content:'';position:absolute;left:calc(50% - 17.75px);top:calc(50% - 52.5px);width:30px;height:35px;transform-origin:17.75px 52.5px;transform:scale(var(--lighter-scale));background-image:url(./big-lighter-fx.png);background-repeat:no-repeat;background-size:300px 210px;background-position:var(--big-x,0px) var(--big-y,0px);pointer-events:none}
+#benchLighter::before{content:'';position:absolute;left:calc(50% - 25px);top:calc(50% - 52.5px + var(--lighter-hit-offset,0px));width:50px;height:90px;transform-origin:25px 52.5px;transform:scale(var(--lighter-scale));background:url(./big-lighter.png) center/100% 100% no-repeat;pointer-events:none}
+#benchLighter[data-active]::after{content:'';position:absolute;left:calc(50% - 17.75px);top:calc(50% - 52.5px + var(--lighter-hit-offset,0px));width:30px;height:35px;transform-origin:17.75px 52.5px;transform:scale(var(--lighter-scale));background-image:url(./big-lighter-fx.png);background-repeat:no-repeat;background-size:300px 210px;background-position:var(--big-x,0px) var(--big-y,0px);pointer-events:none}
 #lighterAim{position:fixed;z-index:4;width:17px;height:17px;transform:translate(-50%,-50%);border:1px dashed #ffefb3;border-radius:50%;pointer-events:none;background:#ffc15b39}
 
 #useOne{background:#cde797;color:#17231b}
@@ -4280,9 +4280,14 @@ document.body.append(lighter,lighterAim);
 // The fully opaque body occupies ~64 px of the 90 px source before scaling.
 const lighterRatio=propMM.lighter/64.1;
 function heldLighterScale(){return lighterRatio*u*1.15}
+let lighterVisual=null;
 function lighterPose(x,y,k){
- lighter.style.setProperty('--lighter-scale',k);lighter.style.height=Math.max(54,72*k)+'px';lighter.style.width=Math.max(44,38*k)+'px';
- lighter.style.left=x+'px';lighter.style.top=y+'px'
+ // Alpha bounds of the 160x288 image: x47..113, y65..272.
+ // Centre the minimum touch target on its visible opaque body, not the
+ // transparent 50x90 image canvas, keeping the sprite registration exact.
+ const dy=.15625*k;
+ lighter.style.setProperty('--lighter-scale',k);lighter.style.setProperty('--lighter-hit-offset',(-dy)+'px');lighter.style.height=Math.max(44,64.6875*k)+'px';lighter.style.width=Math.max(44,20.625*k)+'px';
+ lighter.style.left=x+'px';lighter.style.top=(y+dy)+'px';lighterVisual={x,y,k}
 }
 function holdLighter(e){
  const k=heldLighterScale(),cx=e.clientX,cy=e.clientY-20*k;
@@ -4373,6 +4378,11 @@ function releaseLighter(place=false){
 }
 lighter.onpointerdown=e=>{
  if(lighterDrag!==null||e.button!==0)return;
+ if(e.isPrimary&&lighterVisual&&freeDesk()){
+  const {x,y,k}=lighterVisual;
+  const physical=Math.abs(e.clientX-x)<=10.3125*k&&e.clientY>=y-32.1875*k&&e.clientY<=y+32.5*k;
+  if(!physical&&looseHit(e.clientX,e.clientY,0,true,0)){c.onpointerdown(e);return}
+ }
  e.preventDefault();lighter.setPointerCapture(e.pointerId);lighterDrag=e.pointerId;lighter.dataset.active='';lighterPlacement={sx:e.clientX,sy:e.clientY,moved:false,last:null};
  const [x,y]=holdLighter(e);gameHeat={x,y,last:performance.now(),ms:0,edge:0};
  if(!lighterTarget()&&document.querySelector('#personalView')?.dataset.state==='preview')flash('口元へ運ぶか、片方の指で持ってから点火');
@@ -4596,7 +4606,7 @@ const personalView=(()=>{
    ember=lit()?1:0,charred=consumed&&(item?.kind!=='cigarette'||ember||s.personal?.burn>0)?1:0;
   paintedX=ax;paintedY=ay;paintedScale=ashScale();
   const ashSize=ashScale(),ashPop=cl((now-ashFall)/340,0,1);
-  Object.assign(dish.style,{left:ax+'px',top:ay+'px',width:(95*ashSize)+'px',height:(50*ashSize)+'px'});
+  Object.assign(dish.style,{left:ax+'px',top:(ay+2*1.42*ashSize)+'px',width:Math.max(44,95*ashSize)+'px',height:Math.max(44,48.28*ashSize)+'px'});
   g.save();g.translate(ax,ay);g.scale(ashSize*1.53,ashSize*1.42);
   oval(0,6,33,17,'#100e0a88');oval(0,2,31,17,'#324a48');oval(0,-2,31,16,'#b9cec541');
   oval(0,-3,29,15,'#829f94');
@@ -5008,9 +5018,9 @@ const personalView=(()=>{
   if(ashDrag||finger||drag||(!e.isPrimary&&e.pointerType!=='touch'))return;
   const x=e.clientX,y=e.clientY;
   const scores=personalTargets.map(q=>({...q,d:shaftDistance(x,y,q.a,q.b)})).sort((a,b)=>a.d-b.d);
-  const physical=scores.find(q=>q.d<=q.r+3);
+  const physical=scores.find(q=>q.d<=q.r);
   const [ax,ay]=anchor(),[rx,ry]=ashR();
-  const inDish=((x-ax)/rx)**2+((y-ay)/ry)**2<=1;
+  const inDish=((x-ax)/(31*1.53*ashScale()))**2+((y-ay-2*1.42*ashScale())/(17*1.42*ashScale()))**2<=1;
   // A visible prop under the padded region still responds on the tabletop.
   if(!physical&&!inDish&&freeDesk()){
    const desk=looseHit(x,y,0,true),q=desk&&looseHitGeometry(desk,x,y);
@@ -5019,12 +5029,12 @@ const personalView=(()=>{
    // item or its centre from the personal controls.
    if(q&&(q.inside||desk.k==='cigarette'&&q.distance<=10&&(!scores.length||scores[0].d-scores[0].r>q.distance))){c.onpointerdown(e);return}
   }
-  const nearest=physical||scores.find(q=>q.d<=(inDish?Math.max(12,q.r+4):Math.max(22,q.r+5)));
+  const nearest=physical||scores.find(q=>q.d<=(inDish?Math.max(10,q.r+3):Math.max(22,q.r+5)));
   if(nearest){
    if(nearest.i>=0){const next=s.ashRest?.[nearest.i];pickParked(nearest.i);if(!next||s.personal!==next)return}
    beginHandleDown(e);return
   }
-  if(inDish||fallback===-2){beginDishDown(e);return}
+  if(inDish){beginDishDown(e);return}
   // Don't steal blank space in the corners of a padded, rotated rectangle.
   if(freeDesk())c.onpointerdown(e);
  }
@@ -5589,7 +5599,7 @@ function removeTip(t,index=t.craft.extras?.length||0){
 function bookLidHit(t,x,y){
  if(!t?.open||t.k!=='book')return false;
  const [w,z,base,height]=bookLid;
- const P=flatBookFrame(scaleBookFrame(basis(0,0,u,.09,0,0,t.pos),t.king));
+ const P=flatBookFrame(scaleBookFrame(basis(0,0,u,.09,0,0,t.pos),s.king));
  const [ax,ay]=P(-w,z,base),[bx,by]=P(w,z,base),[cx,cy]=P(-w,z,height);
  const ux=bx-ax,uy=by-ay,vx=cx-ax,vy=cy-ay,dx=x-ax,dy=y-ay,det=ux*vy-uy*vx;
  if(Math.abs(det)<1)return false;
@@ -5705,42 +5715,121 @@ function screenHullDistance(points,x,y){
  if(packPolygonHit(points,x,y))return 0;
  return Math.min(...points.map((p,i)=>shaftDistance(x,y,p,points[(i+1)%points.length])))
 }
-function looseHitGeometry(t,x,y){
- const [a,b]=project(...t.pos),[w,h]=dimensions(t),z=deskScale(t.pos[1]);
- if(t.k==='cigarette'){
-  const {A,B,r}=deskCigaretteShaft(t.pos),d=shaftDistance(x,y,A,B);
-  return {inside:d<=r,distance:Math.max(0,d-r),rank:d/r}
- }
- if(t.k==='cigpack'){
-  const hulls=cigPackScreenHulls(t),dd=Math.min(...hulls.map(p=>screenHullDistance(p,x,y)));
-  const corners=hulls.flat(),xs=corners.map(q=>q[0]),ys=corners.map(q=>q[1]),l=Math.min(...xs),r=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
-  return {inside:dd===0,distance:dd,rank:Math.max(Math.abs(x-(l+r)/2)/Math.max(1,(r-l)/2),Math.abs(y-(top+bottom)/2)/Math.max(1,(bottom-top)/2))}
- }
- const fragment=t.k==='bud'&&t.craft.torn;
- const rx=fragment?Math.max(4,fragmentWorldRadius(t)*z*.86):Math.max(3,w*z),ry=fragment?Math.max(4,rx*.88):Math.max(3,h*z*.9);
- const dx=Math.abs(x-a),dy=Math.abs(y-b);
- const rank=fragment||t.k==='mill'?Math.hypot(dx/rx,dy/ry):Math.max(dx/rx,dy/ry);
- return {inside:rank<=1,distance:fragment||t.k==='mill'?Math.max(0,(rank-1)*Math.min(rx,ry)):Math.hypot(Math.max(0,dx-rx),Math.max(0,dy-ry)),rank}
+// Pick the same projected shapes used by the renderer. Ground anchors are
+// for placement, not hit-testing: tall props, raised covers and narrow cards
+// have visible centres displaced from those anchors.
+function projectedBox(P,w,d,h0,h1){
+ return screenHull([-w,w].flatMap(x=>[-d,d].flatMap(z=>[P(x,z,h0),P(x,z,h1)])))
 }
-function looseHit(x,y,except=0,forTouch=false){
- let best=null,score=Infinity,near=null,nearScore=Infinity,drop=null,dropScore=1.01,shaft=null,shaftScore=Infinity;
- const hand=chosen(),items=bench().items.filter(t=>t!==hand).concat(hand?[hand]:[]);
- for(const t of items){
+function projectedRing(P,r,h){
+ return Array.from({length:24},(_,i)=>P(r*cs(i*TAU/24),r*sn(i*TAU/24),h))
+}
+function hitEllipse(x,y,rx,ry){
+ return Array.from({length:24},(_,i)=>[x+rx*cs(i*TAU/24),y+ry*sn(i*TAU/24)])
+}
+function looseHulls(t){
+ const [x,y]=project(...t.pos),z=deskScale(t.pos[1]),P=(yaw=0)=>basis(x,y,z,yaw,0,0,t.pos);
+ switch(t.k){
+ case 'cigarette':{
+  const {A,B,r}=deskCigaretteShaft(t.pos);
+  return [screenHull([...hitEllipse(...A,r,r),...hitEllipse(...B,r,r)])]
+ }
+ case 'cigpack':return cigPackScreenHulls(t);
+ case 'bag':{
+  if(bagIsJar())return [screenHull([[x-propMM.jar[0]*z*.5,y-propMM.jar[1]*z*.8],[x+propMM.jar[0]*z*.5,y-propMM.jar[1]*z*.8],[x+propMM.jar[0]*z*.5,y+propMM.jar[1]*z*.2],[x-propMM.jar[0]*z*.5,y+propMM.jar[1]*z*.2]])];
+  const Q=bagFrame(t.pos),stage=bagStage(t),back=stage===0?-57:stage===1?-46:-22;
+  const body=[Q(-47,back,5),Q(47,back,5),Q(47,58,5),Q(-47,58,5)];
+  if(stage===2)return [body,screenHull([Q(-43,-43,8),Q(43,-43,8),Q(0,-57,20.5),Q(44,-22,5),Q(-44,-22,5)])];
+  return [body]
+ }
+ case 'book':{
+  // Rendering uses the currently chosen edition for the source book.
+  const Q=flatBookFrame(scaleBookFrame(P(.09),s.king)),[w,fold,base,h]=bookLid;
+  const body=screenHull([-w,w].flatMap(i=>[Q(i,fold,base),Q(i,21,base),Q(i,-11.4,4.9),Q(i,21,5.35)]));
+  return t.open?[body,[Q(-w,fold,base),Q(w,fold,base),Q(w,fold,h),Q(-w,fold,h)]]:[body]
+ }
+ case 'supply':{
+  const id=bench().source?.tipId??s.tipId,w=id===4?36:id===3?31:34,d=id===3?9.3:11;
+  return [projectedBox(P(-.24),w,d,0,5)]
+ }
+ case 'mill':{
+  // Filled, cutaway mill uses its held rendering basis at the same
+  // tabletop anchor; empty mill cap is the detached, flipped model.
+  const skin=millChoice(),q=skin[7]/74.8,k=skin[8]===1?.56:.92;
+  const map=t.units?basis(x,y,u,0,-.125,0,null):P(),Q=(a,b,h)=>map(a*q,b*q,h*k);
+  if(t.flipped)return [screenHull([...projectedRing(Q,36,-11),...projectedRing(Q,32,14)])];
+  const body=screenHull([...projectedRing(Q,37,-12),...projectedRing(Q,37,t.units?22:10)]);
+  if(t.units)return [body];
+  const C=cs(PI-.28),S=sn(PI-.28),cap=(a,b,h)=>Q(a,b*C-(h-17.5)*S-44,31.5+b*S+(h-17.5)*C);
+  return [body,screenHull([...projectedRing(cap,37,10),...projectedRing(cap,37,25)])]
+ }
+ case 'tip':{
+  if(t.craft.tip){
+   const Q=P(1.42);
+   return [projectedBox(Q,13,9,1,15)]
+  }
+  const f=flatCard(t.pos),rx=f.w*u,ry=Math.max(4,13*z);
+  const ca=cs(f.angle),sa=sn(f.angle);
+  return [[[-rx,-ry],[rx,-ry],[rx,ry],[-rx,ry]].map(([a,b])=>[f.x+a*ca-b*sa,f.y+a*sa+b*ca])]
+ }
+ case 'paper':{
+  const q=sheetSize(t.craft),Q=P(-.035),L=Math.min(q.length,t.king?1.56:1.86)*paperScale(t.king);
+  if(t.step>=12)return [projectedBox(Q,68*L,Math.max(4,8*q.bulk),1,Math.max(10,15*q.bulk))];
+  return [screenHull([-68,68].flatMap(i=>[-22,0,22].map(j=>Q(i*L,j*q.width,1+5*(j/22)**2))))]
+ }
+ case 'bud':{
+  if(t.craft.torn&&t.craft.breakSide&&t.units<=1){
+   const r=cl(15*Math.cbrt(t.units),3.4,15)*z;
+   return [hitEllipse(x,y,r*.91,r*.85)]
+  }
+  if(t.craft.torn||t.units!==1){
+   const count=cl(Math.ceil(t.units*4),1,8),r=cl(8+2*t.units,8,16)*z;
+   return Array.from({length:count},(_,i)=>{const a=i*2.4,d=i?u*(5+1.2*i):0;return hitEllipse(x+cs(a)*d,y+sn(a)*d*.77,r*.88,r*.88)})
+  }
+  const r=propMM.bud*.365*u;
+  return [hitEllipse(x,y-r*.05,r*1.13,r*1.13)]
+ }
+ case 'pile':{
+  const mass=cl(Math.sqrt(t.units||1),.25,1.65);
+  return [hitEllipse(x,y-3*z,32*z*mass,20*z*mass)]
+ }
+ case 'kief':return [hitEllipse(x,y-2*u,24.5*u,17.5*u)];
+ default:{const [w,h]=dimensions(t);return [hitEllipse(x,y,w*z,h*z)]}
+ }
+}
+function millTouchCentre(t){const [x,y]=project(...t.pos);return basis(x,y,u,0,-.125,0,null)(0,0,10*(millChoice()[8]===1?.56:.92))}
+function looseHitGeometry(t,x,y){
+ const hulls=looseHulls(t);
+ let distance=Infinity,rank=Infinity,centre=Infinity;
+ for(const p of hulls){
+  const dd=screenHullDistance(p,x,y),xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),l=Math.min(...xs),r=Math.max(...xs),top=Math.min(...ys),bot=Math.max(...ys);
+  const d=Math.hypot(x-(l+r)/2,y-(top+bot)/2);
+  if(dd<distance||dd===distance&&d<centre){
+   distance=dd;centre=d;rank=Math.hypot((x-(l+r)/2)/Math.max(1,(r-l)/2),(y-(top+bot)/2)/Math.max(1,(bot-top)/2))
+  }
+ }
+ return {inside:distance===0,distance,rank,centre}
+}
+function benchPaintOrder(){
+ const b=bench(),h=chosen(),group=fragmentGroup(h),fg=group.length>1?group:[];
+ return b.items.filter(t=>t!==h&&!fg.includes(t)).concat(h&&!fg.includes(h)?[h]:[],fg.slice().sort((a,b)=>a.pos[1]-b.pos[1]||a.id-b.id))
+}
+function looseHit(x,y,except=0,forTouch=false,margin=22){
+ let best=null,bestRank=Infinity,near=null,nearScore=Infinity,nearCentre=Infinity,drop=null,dropScore=1.01;
+ for(const t of benchPaintOrder()){
   if((except instanceof Set?except.has(t.id):t.id===except)||t.id===bench().focus)continue;
   const q=looseHitGeometry(t,x,y);
-  if(q.inside&&q.rank<=score){best=t;score=q.rank}
-  if(forTouch&&t.k==='cigarette'&&q.inside&&q.rank<=shaftScore){shaft=t;shaftScore=q.rank}
-  const [a,b]=project(...t.pos),[w,h]=dimensions(t),z=deskScale(t.pos[1]);
-  // Torn pieces use actual scaled visual footprint; the old unsized box
-  // produced huge invisible drag-drop targets after repeated splitting.
-  const oldRank=t.k==='bud'&&t.craft.torn?q.rank:Math.max(Math.abs(x-a)/Math.max(20,w*z),Math.abs(y-b)/Math.max(18,h*z*.9));
-  if(oldRank<=dropScore){drop=t;dropScore=oldRank}
-  const margin=forTouch?22:0;
-  if(margin&&q.distance<=margin&&q.distance<=nearScore){near=t;nearScore=q.distance}
+  // The last physically-covered surface is the one actually painted on top.
+  if(q.inside&&(forTouch||q.rank<=bestRank)){best=t;bestRank=q.rank}
+  if(forTouch&&q.distance<=margin&&(q.distance<nearScore||q.distance===nearScore&&q.centre<=nearCentre)){near=t;nearScore=q.distance;nearCentre=q.centre}
+  // Retain the existing generous placement target separately from selection.
+  if(!forTouch){
+   const [a,b]=project(...t.pos),[w,h]=dimensions(t),z=deskScale(t.pos[1]);
+   const oldRank=t.k==='bud'&&t.craft.torn?q.rank:Math.max(Math.abs(x-a)/Math.max(20,w*z),Math.abs(y-b)/Math.max(18,h*z*.9));
+   if(oldRank<=dropScore){drop=t;dropScore=oldRank}
+  }
  }
- // A real narrow shaft must not lose to rectangle/ellipse ranking of
- // a much larger prop. Deliberate drag drop keeps the previous target rule.
- return shaft||best||(forTouch?near:drop)
+ return best||(forTouch?near:drop)
 }
 // Keep the whole handling group on the playable screen when it settles.
 function fragmentScreenBounds(){
@@ -5995,7 +6084,9 @@ function freeDraw(){
     }
    }else if(kind==='pile')crumbShadow(x,y+2*u,w*u,.78*r*u);else oval(x+u*2,y+6*u,w*u,.62*r*u,'#130b0655');
    if(active&&!(t.k==='bud'&&t.craft.torn)){
-    g.beginPath();g.ellipse(x,y,u*(w+6),u*(r+6),0,0,TAU);g.strokeStyle='#defaa8';g.lineWidth=1.6;g.setLineDash([5,4]);g.stroke();g.setLineDash([]);
+    const hulls=looseHulls({...t,pos:at}),points=hulls.flat(),xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+    const l=Math.min(...xs),rr=Math.max(...xs),top=Math.min(...ys),bot=Math.max(...ys);
+    g.beginPath();g.ellipse((l+rr)/2,(top+bot)/2,Math.max(8,(rr-l)/2+5),Math.max(8,(bot-top)/2+5),0,0,TAU);g.strokeStyle='#defaa8';g.lineWidth=1.6;g.setLineDash([5,4]);g.stroke();g.setLineDash([]);
     if(t.k==='tip'&&!t.craft.tip&&!d?.moved&&!arranging){
      const q=flatCard(at);
      for(const sign of [-1,1]){
@@ -6591,7 +6682,7 @@ c.onpointerdown=e=>{
  }
  if(!e.isPrimary||drag)return;
  e.preventDefault();c.setPointerCapture(e.pointerId);
- const x=e.clientX,y=e.clientY,hitObj=looseHit(x,y,0,e.pointerType==='touch'&&!trashHit(x,y)),book=bench().items.find(t=>t.k==='book');
+ const x=e.clientX,y=e.clientY,hitObj=looseHit(x,y,0,true,e.pointerType==='touch'&&!trashHit(x,y)?22:0),book=bench().items.find(t=>t.k==='book');
  const pack=bench().items.find(t=>t.k==='cigpack');
  const lidObj=!arranging&&(!hitObj||hitObj===pack)&&cigPackLidHit(pack,x,y)?pack:!arranging&&(!hitObj||hitObj===book)&&bookLidHit(book,x,y)?book:null,lid=!!lidObj;
  if(!lid&&!hitObj&&trashHit(x,y)){
@@ -6600,8 +6691,9 @@ c.onpointerdown=e=>{
   return
  }
  const obj=lid?lidObj:hitObj,[a,b]=obj?project(...obj.pos):[x,y];
- const turnCandidate=!arranging&&obj?.k==='mill'&&!obj.flipped&&obj.units>0&&obj===chosen()&&len(x-a,y-b)>11*u;
- drag={ptr:e.pointerId,free:true,sx:x,sy:y,x,y,obj,lid,id:obj?.id,offset:[x-a,y-b],turn:false,turnCandidate,turnClock:e.timeStamp,inputClock:e.timeStamp,r:Math.atan2(y-b,x-a),spin:0,previous:chosen(),pan:[...s.pan],started:performance.now()};
+ const mc=obj?.k==='mill'&&obj.units?millTouchCentre(obj):[a,b];
+ const turnCandidate=!arranging&&obj?.k==='mill'&&!obj.flipped&&obj.units>0&&obj===chosen()&&len(x-mc[0],y-mc[1])>11*u;
+ drag={ptr:e.pointerId,free:true,sx:x,sy:y,x,y,obj,lid,id:obj?.id,offset:[x-a,y-b],turn:false,turnCandidate,turnClock:e.timeStamp,inputClock:e.timeStamp,r:Math.atan2(y-mc[1],x-mc[0]),spin:0,previous:chosen(),pan:[...s.pan],started:performance.now()};
  if(obj&&(obj.id===millSpill?.millId||obj.id===millSpill?.newPileId))millSpill=null;
  const d=drag,gp=fragmentGroup(obj);
  if(gp.length>1){const q=fragmentGroupBounds(gp);d.group=gp;d.groupLayout=fragmentLayout(gp);d.groupOffset=[x-q.x,y-q.y]}
@@ -6617,7 +6709,7 @@ c.onpointerdown=e=>{
  if(working&&obj.k==='tip'&&!obj.craft.tip){
   beginTipBend(d,flatCard(obj.pos),obj.craft,true)
  }
- d.pickEligible=working&&!d.group&&!arranging&&(obj?.k==='bud'&&!obj.craft.torn||obj?.k==='pile'||obj?.k==='mill'&&!obj.flipped&&obj.units&&!turnCandidate&&len(x-a,y-b)<=11*u);
+ d.pickEligible=working&&!d.group&&!arranging&&(obj?.k==='bud'&&!obj.craft.torn||obj?.k==='pile'||obj?.k==='mill'&&!obj.flipped&&obj.units&&!turnCandidate&&len(x-mc[0],y-mc[1])<=11*u);
  if(d.pickEligible){
   // Timer only previews the stationary hold. A queued quick movement can
   // subsequently prove this was transport, not a quantity action.
@@ -6670,7 +6762,7 @@ c.onpointermove=e=>{
   moveDesk(dx/u,dy/u);
   bench().pan=[...s.pan]
  }else if(d.turn){
-  const o=d.obj,[x,y]=project(...o.pos),r=Math.atan2(d.y-y,d.x-x),da=Math.atan2(sn(r-d.r),cs(r-d.r));d.r=r;
+  const o=d.obj,[x,y]=millTouchCentre(o),r=Math.atan2(d.y-y,d.x-x),da=Math.atan2(sn(r-d.r),cs(r-d.r));d.r=r;
   if(Math.abs(da)<1.9&&len(d.x-x,d.y-y)>10*u){
    const raw=visibleRaw(o.craft);
    o.angle=Math.atan2(sn(o.angle+da),cs(o.angle+da));o.craft.grind=cl(o.craft.grind+Math.abs(da)/TAU,0,20);
