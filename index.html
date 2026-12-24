@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v121millinteriors"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v122ashlid"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -967,6 +967,39 @@ passControls.innerHTML='<button type="button" data-take>受け取る</button> <b
 for(const b of passControls.children)b.style.cssText='width:auto;min-height:42px;padding:7px 13px;background:#173d32;color:#fff4cc';
 document.getElementById('room').append(passControls);
 const passEnd=300000,passSpent=2450,palmIdle=90000;
+// Fictional prop rendering only. The old ash range is now a visual unit,
+// not a condition for using, transferring or retaining a game item.
+const gameAshUnit=cig=>cig?68000:30000;
+const gameAshLoad=(spent,ashAt,cig)=>Math.max(0,cl(spent||0,0,passEnd)-cl(ashAt||0,0,passEnd))/gameAshUnit(cig);
+const gameAshLength=(R,load,cig,span)=>Math.min(Math.max(R*2,span*.96),R*load*(cig?4.9:2.15));
+function paintGameAsh(ctx,end,R,load,cig,span){
+ const length=gameAshLength(R,load,cig,span);if(length<.45||load<.025)return;
+ // Broken ridges and different-width segments keep extended ash visibly flaky.
+ const seg=cl(Math.ceil(length/Math.max(2,R*.95)),2,22),top=[],bottom=[];
+ for(let i=0;i<=seg;i++){
+  const t=i/seg,x=end+length*t,drift=(seed(576+i*13)-.5)*R*.23*t;
+  const w=R*(.89-.2*t+(seed(486+i)-.5)*.22);
+  top.push([x,drift-w]);bottom.push([x,drift+w]);
+ }
+ ctx.save();ctx.beginPath();ctx.moveTo(end-.13*R,-.89*R);
+ for(const q of top)ctx.lineTo(...q);
+ ctx.lineTo(end+length+.12*R,R*.10);
+ for(const q of bottom.reverse())ctx.lineTo(...q);
+ ctx.lineTo(end-.13*R,.91*R);ctx.closePath();
+ const tone=ctx.createLinearGradient(0,-R,0,R);
+ ['#5c5951','#d5d0c6','#c6c1b5','#79766e','#504e48'].forEach((v,i)=>tone.addColorStop(i/4,v));
+ ctx.fillStyle=tone;ctx.fill();ctx.clip();
+ for(let i=1;i<seg;i++){
+  const x=end+i/seg*length, r=R*(.76+.18*seed(i+73));
+  ctx.beginPath();ctx.moveTo(x-R*.12,-r);ctx.lineTo(x+R*.10,-r*.30);ctx.lineTo(x-R*.07,r*.22);ctx.lineTo(x+R*.16,r);
+  ctx.lineWidth=Math.max(.32,R*.085);ctx.strokeStyle=i%2?'#514e469e':'#eee8d878';ctx.stroke()
+ }
+ for(let i=0;i<Math.min(70,16+seg*3);i++){
+  const x=end+seed(i+442)*length,y=(seed(i+147)-.5)*R*1.72,rr=Math.max(.28,R*(.038+seed(i+275)*.08));
+  ctx.fillStyle=i%3?'#ece8dd':'#77746c';ctx.fillRect(x,y,rr*1.5,rr)
+ }
+ ctx.restore()
+}
 const plans=new Map();
 function passPlan(t){
  const key=Number.isSafeInteger(t.seed)&&t.seed>=0&&t.seed<0x100000000?t.seed:-1;
@@ -1062,6 +1095,7 @@ function customerExchange(t,ms){
   if(!rollPhoto(g,q,len,r,spent))box(0,-r,len,2*r,2*k,grad(0,-r,0,r,paperTone(paper,66,q.reverse),paperTone(paper,95,q.reverse),paperTone(paper,77,q.reverse)));
   if(t.shared&&!t.shared.unlit||last!=null)oval(len-1,0,1.4*k,r*.88,'#554940');
   if(glowing)oval(len,0,1.1*k,r*.63,lift>.5?'#ffbf71':'#d66c47');
+  paintGameAsh(g,len,r,gameAshLoad(spent*passEnd,t.shared?.ashAt,false),false,len/Math.max(.54,1-spent*.46));
   if(alpha>0){
    g.scale(k,k);g.globalAlpha=alpha;
    g.fillStyle=grad(3,-4,12,6,'#c99670','#a46e52','#694235');g.fill(palmFinger);
@@ -1893,8 +1927,43 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  }
  if(lift<1||isHeld||st===2){
  if(lift>0){
-   const local=P;P=(a,b,h)=>local(a,b*(1-.45*lift)-lift*44,h+lift*14+sn(lift*PI)*28-b*.48*lift);
+   const local=P,turn=(PI-.28)*lift,C=cs(turn),S=sn(turn);
+   // Rotate the entire detached cap about its midpoint. At full lift the
+   // former outside surface is below the upward-facing interior.
+   P=(a,b,h)=>local(a,b*C-(h-17.5)*S-lift*44,17.5+lift*14+b*S+(h-17.5)*C+sn(lift*PI)*20);
  }
+ if(lift>.55&&!cutaway){
+  const cap=P,Cup=(x,z,h=0)=>cap(x,z,10-h);
+  // The flipped lid is a cup, not an exterior disk with shapes on top.
+  // Its outer back is below the interior; the rim surrounds a deep floor.
+  const N=48,rim=ring(Cup,37,0,N),lip=ring(Cup,33.4,0,N),floor=ring(Cup,32.2,-9.2,N);
+  shell(Cup,33,-15,36.7,-12,9);shell(Cup,36.7,-12,37,-1.2,4);shell(Cup,37,-1.2,37,0,2);
+  face(floor,alt?skin[3]:'#26372f');
+  const cy=Cup(0,0,0)[1];
+  const wall=(front)=>{
+   for(let j=0;j<N;j++){
+    const i=(j+1)%N,near=(lip[j][1]+lip[i][1])*.5>=cy;
+    if(near!==front)continue;
+    const k=.5+.5*cs((j+.5)*TAU/N-1.6);
+    const hue=skin[5],sat=skin[6]*.68,light=front?14+14*k:29+17*k;
+    const col='hsl('+hue+','+sat+'%,'+light+'%)';
+    face([lip[j],lip[i],floor[i],floor[j]],col,col)
+   }
+  };
+  wall(false);
+  // Recess the decorative plate and all raised elements below the rim.
+  const recessed=(x,z,h)=>Cup(x*.94,z*.94,h);
+  millInterior(recessed,skin,-9.2,true,spin);
+  wall(true); // foreground inner wall occludes shapes behind the lip
+  for(let j=0;j<N;j++){
+   const i=(j+1)%N,k=.5+.5*cs((j+.5)*TAU/N-1.6);
+   const col='hsl('+skin[5]+','+(skin[6]*.72)+'%,'+(30+40*k)+'%)';
+   face([rim[j],rim[i],lip[i],lip[j]],col,col)
+  }
+  line([...rim,rim[0]].flat(),alt?skin[4]:'#a8b5a9',Math.max(.45,m*.6));
+  line([...lip,lip[0]].flat(),'#121612a6',Math.max(.45,m*.7));
+  // No exterior logo or exterior face is rendered on the flipped cap.
+ }else{
  if(cutaway){g.globalAlpha=.10}
  shell(P,37,10,37,12,2);shell(P,37,12,37,22,9,spin,alt===4?28:64);face(shell(P,37,22,34,25,16,spin,alt===4?28:40),alt?skin[3]:'#394941',alt?skin[4]:'#e1d6b4');
  let top=ring(P,31,25);let [l,t]=P(-32,-32,25),[r,b]=P(32,32,25);
@@ -1903,13 +1972,11 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  const Q=(x,z)=>P(x*cs(spin)-z*sn(spin),z*cs(spin)+x*sn(spin),25);
  if(alt){const [a0,b0]=Q(0,3);label(['','S+B','◈','SC','COG','FORGE'][alt],a0,b0+3*m,8*m,skin[4]);if(alt===2)for(let j=-17;j<18;j+=4)line([...Q(-22,j),...Q(18,j+2)],'#663e27a0',.7*m)}
  else{face([Q(-12,-9),Q(9,-9),Q(-1,14),Q(-7,14),Q(2,-4),Q(-12,-4)],'#c4a671');line([...Q(0,-15),...Q(0,-22)],'#eee2bd',1.8*m)}
- // When raised, the detached lid presents its decorative interior instead
- // of displaying the closed exterior logo at all times.
- if(lift>.25&&!cutaway){g.save();g.globalAlpha*=ease(cl((lift-.25)/.45,0,1));millInterior(P,skin,25,true,spin);g.restore()}
  g.globalAlpha=1;
  if(cutaway){
   const ringEdge=ring(P,35,24,40);g.setLineDash([2.5*m,3*m]);line([...ringEdge,ringEdge[0]].flat(),'#dbe9c4ab',.85*m);g.setLineDash([]);
   const [tx,ty]=P(0,-43,25);box(tx-28*m,ty-18*m,56*m,13*m,3*m,'#122019e8');label('内部 '+sizeName(),tx,ty-8*m,8*m,'#dce9c6');
+ }
  }
  }
  }else if(k==='bag'){
@@ -4232,7 +4299,7 @@ const personalView=(()=>{
  });
  let item,consumed=false,frame=0,at=-5000,last=-100,low=false,state='preview',finger=null,expiry,entry=0,lastDirect=-Infinity;
  // Keep the existing burn/ashAt units and maximum so old saves still round-trip.
- const lifetime=300000,idleLimit=palmIdle,ashLimit=30000,cigPuffFloor=5500,cigBurnRate=2.7,cigIdleRate=3.2,cigAshLimit=68000;
+ const lifetime=300000,idleLimit=palmIdle,cigPuffFloor=5500,cigBurnRate=2.7,cigIdleRate=3.2;
  const isCig=q=>q?.kind==='cigarette';
  // Timestamp is independent of the finger timer. A parked or hidden prop can
  // advance exactly once after reopening; missing epochs start at migration.
@@ -4290,15 +4357,64 @@ const personalView=(()=>{
   previewHeat(0,0);
   if((state==='mouth'||state==='mouthWork')&&puffAt!==null){blowSmoke();settle();idleStart();redraw()}
  }
- let ashFall=-Infinity;
- const lastAsh=()=>cl(s.personal?.ashAt||0,0,s.personal?.burn||0);
- const ashAmount=()=>cl((burn()-lastAsh())/(isCig(s.personal?.item)?cigAshLimit:ashLimit),0,1);
- const ashFull=()=>!isCig(s.personal?.item)&&ashAmount()>=1;
+ let ashFall=-Infinity,ashSerial=0;
+ const ashScatters=[];
+ const ashAmount=()=>gameAshLoad(burn(),s.personal?.ashAt,isCig(s.personal?.item));
  function knockAsh(){
   if(!s.personal||ashAmount()<.004)return false;
   settle();commitCig(s.personal);s.personal.ashAt=s.personal.burn||0;
   s.ashBits=Math.min(24,(s.ashBits||0)+4);ashFall=performance.now();
   save();flash('灰を落とした');redraw();return true
+ }
+ // A rare ordinary-drag event can shed accumulated game ash away from the
+ // bowl. The resulting debris is cosmetic and world-anchored; burn/expiry,
+ // save format, and the optional deliberate tap are all independent.
+ function maybeSpillAsh(f,dx,dy){
+  if(f.ashTapped||f.ashSpilled||!s.personal||!consumed||puffAt!==null||state!=='free')return;
+  const load=ashAmount();
+  if(load<.78){f.ashTravel=0;return}
+  f.ashTravel=(f.ashTravel||0)+Math.hypot(dx,dy)/Math.max(.4,baseU);
+  // At most twice per swipe; probability is independent of pointer frequency.
+  if(f.ashTravel<52||(f.ashChecks||0)>=2)return;
+  f.ashTravel=0;f.ashChecks=(f.ashChecks||0)+1;
+  const chance=.06+.28*ease(cl((load-.78)/2.7,0,1));
+  if(Math.random()>=chance)return;
+  const q=s.personal,cig=isCig(q.item),progress=cl(burn()/lifetime,0,1),rot=-.37;
+  const {len,R,end}=personalPropMetrics(q.item,heldPropScale(),progress,1);
+  const length=gameAshLength(R,load,cig,len/Math.max(.47,1-.53*progress));
+  if(length<2)return;
+  const [ax,ay]=anchor(),[rx,ry]=ashR();
+  const tx=f.x+cs(rot)*(end-len*.5+length*.44),ty=f.y+sn(rot)*(end-len*.5+length*.44);
+  if(Math.abs(tx-ax)<rx+12&&ty>=ay-ry-42&&ty<=ay+ry+20)return; // leave intentional bowl interactions alone
+  const foot=document.querySelector('#room footer')?.getBoundingClientRect().top||H;
+  const bx=cl(tx,18,W-18),by=cl(ty+Math.max(14,20*baseU),Math.max(95,project(0,deskFar)[1]+15),Math.max(100,foot-14));
+  commitCig(q);const old=q.ashAt;q.ashAt=q.burn||0;
+  if(!save()){q.ashAt=old;return}
+  ashScatters.push({at:performance.now(),from:smokeWorldAnchor(tx,ty),to:dropAt(bx,by),r:cl(R/baseU,.7,9),length:cl(length/baseU,3,65),rot,serial:++ashSerial});
+  if(ashScatters.length>6)ashScatters.shift();
+  f.ashSpilled=true;flash('あっ、灰が落ちた！');redraw()
+ }
+ function paintAshScatters(now){
+  for(let i=ashScatters.length-1;i>=0;i--)if(now-ashScatters[i].at>=10500)ashScatters.splice(i,1);
+  let moving=false;
+  for(const q of ashScatters){
+   const age=now-q.at,raw=cl(age/580,0,1),p=low?1:raw,fade=1-cl((age-8500)/2000,0,1);
+   moving=moving||!low&&raw<1;
+   const from=smokeWorldPose(q.from,baseU),to=project(...q.to),k=deskScale(q.to[1]),r=q.r*k;
+   const n=cl(Math.ceil(q.length/4),4,16);
+   g.save();g.globalAlpha=fade;
+   for(let j=0;j<n;j++){
+    const a=seed(q.serial*137+j*31),b=seed(q.serial*819+j*7);
+    const fx=from.x+(a-.5)*q.length*u*.72,fy=from.y+(b-.5)*r*.8;
+    const xx=mix(fx,to[0]+(a-.5)*Math.min(27,q.length*.8)*k,ease(p)),yy=mix(fy,to[1]+(b-.5)*r*2.4,p*p);
+    const size=Math.max(.62,r*(.15+.21*b)*(1-.26*p));
+    g.save();g.translate(xx,yy);g.rotate(q.rot+(a-.5)*3+p*b*2);
+    g.fillStyle='#89847a';g.beginPath();g.moveTo(-size,-size*.45);g.lineTo(size*.15,-size*.8);g.lineTo(size,-size*.12);g.lineTo(size*.36,size*.55);g.lineTo(-size*.65,size*.38);g.closePath();g.fill();
+    g.fillStyle='#d1ccc1';g.fillRect(-size*.63,-size*.29,size*.81,Math.max(.35,size*.23));g.restore()
+   }
+   g.restore()
+  }
+  return moving
  }
  const anchor=()=>project(...(ashDrag?.pos||s.ashPos||[68,158]));
  const ashScale=()=>Math.min(W/130,deskScale((ashDrag?.pos||s.ashPos||[68,158])[1])*propMM.ashtray/(2*31*1.53)/zoomFactor)*zoomFactor;
@@ -4351,16 +4467,6 @@ const personalView=(()=>{
  }
  const mouthW=41,mouthH=15,touchPad=11;
  const ease=t=>{t=cl(t,0,1);return t*t*(3-2*t)};
- function paintAshExtension(end,R,ash,cig){
-  const oval=(x,y,a,b,col)=>{g.fillStyle=col;g.beginPath();g.ellipse(x,y,a,b,0,0,TAU);g.fill()};
-  const gradient=(x,y,a,b,...cols)=>{const z=g.createLinearGradient(x,y,a,b);cols.forEach((v,i)=>z.addColorStop(i/(cols.length-1),v));return z};
-   if(ash>.03){
-    const length=R*ash*(cig?4.25:1.08);
-    g.beginPath();g.moveTo(end-.14*R,-.91*R);g.lineTo(end+length*.74,-.82*R);g.lineTo(end+length,.36*R);g.lineTo(end+length*.65,.86*R);g.lineTo(end-.13*R,.95*R);g.closePath();
-    g.fillStyle=gradient(0,-R,0,R,'#5e5a54','#d8d3c9','#969089','#4a4843');g.fill();
-    for(let i=0;i<18;i++)oval(end+seed(i+442)*length*.72,(seed(i+147)-.5)*1.5*R,R*.07,R*.073,i%2?'#e6e0d1':'#817b72')
-   }
- }
  function paint(now){
   frame=0;clearTimeout(idlePaint);if(d.hidden||document.hidden)return;
   if(now-last<33){frame=requestAnimationFrame(paint);return}last=now;
@@ -4398,6 +4504,7 @@ const personalView=(()=>{
    g.globalAlpha=1
   }
   g.restore();
+  const looseAshMoving=paintAshScatters(now);
   personalTargets=[];syncAshSlots();
   const extras=(s.ashRest||[]).slice(0,3);
   smokeTips.length=0;
@@ -4413,7 +4520,7 @@ const personalView=(()=>{
    if(!photoR)rect(0,-radius,len,2*radius,3,paperTone(PAPERS[body.paperId]||PAPERS[0],87,body.reverse));
    if(charred){
     oval(end-2,0,2,radius*.63,hot?'#e98941':'#5d534a');
-    paintAshExtension(end,radius,cl((bodyBurn-(extra.ashAt||0))/(isCig(body)?cigAshLimit:ashLimit),0,1),isCig(body));
+    paintGameAsh(g,end,radius,gameAshLoad(bodyBurn,extra.ashAt,isCig(body)),isCig(body),len/Math.max(.47,1-.53*used));
    }
    g.restore();
    if(hot){
@@ -4430,7 +4537,7 @@ const personalView=(()=>{
   if(!item){
    feedParkedHaze(now,parkedSources);
    requestSmokeFrame();
-   if(parkedSmoke)idlePaint=setTimeout(redraw,low?430:90);
+   if(looseAshMoving)frame=requestAnimationFrame(paint);else if(parkedSmoke||ashScatters.length)idlePaint=setTimeout(redraw,low?430:90);
    return
   }
   const [dishX,dishY,dishAngle]=parked?dishPose(s.personal||{item},ax,ay,ashSize):[0,0,0];
@@ -4513,7 +4620,7 @@ const personalView=(()=>{
    if(ember)for(let i=0;i<25;i++)oval(end+R*(seed(i)-.5)*.46,R*(seed(75+i)-.5)*1.7,R*.076,R*.112,i%3?'#f35825':'#ffca69');
    if(ember)glow(end,0,R*(1.6+.15*Math.sin(t*.008)),'#ff643179');
    const ash=ashAmount();
-   paintAshExtension(end,R,ash,isCig(item));
+   paintGameAsh(g,end,R,ash,isCig(item),len/Math.max(.47,1-.53*progress));
   }
   g.restore();
   if(parked){
@@ -4531,11 +4638,10 @@ const personalView=(()=>{
   requestSmokeFrame();
   if(lit()&&near){
    if(progress>=1&&puffAt!==null){blowSmoke();settle();move(working?'mouthWork':'free');update()}
-   else if(ashFull()&&puffAt!==null){blowSmoke();settle();idleStart();flash('灰皿に置いて上下にトントン');move(working?'mouthWork':'free')}
    else if(puffAt!==null)frame=requestAnimationFrame(paint)
   }
-  if(!frame&&!low&&(intro&&reveal<1||ashPop<1))frame=requestAnimationFrame(paint);
-  if(!frame&&(ember||parkedSmoke)&&(!low||props.some(q=>isCig(q?.item)&&!q.out)))idlePaint=setTimeout(redraw,low?430:90)
+  if(!frame&&!low&&(intro&&reveal<1||ashPop<1||looseAshMoving))frame=requestAnimationFrame(paint);
+  if(!frame&&(ashScatters.length||((ember||parkedSmoke)&&(!low||props.some(q=>isCig(q?.item)&&!q.out)))))idlePaint=setTimeout(redraw,low?430:90)
  }
  // 4 small procedural density maps, reused with fixed-budget Canvas composites.
  const smokeArt=[],smokeClouds=[],smokeEmitters=new WeakMap(),smokeTips=[];
@@ -4731,7 +4837,7 @@ const personalView=(()=>{
   if(puffAt===null)return spent;
   const held=Math.max(0,now-puffAt);
   if(cig)return Math.min(lifetime,spent+Math.max(held*cigBurnRate,complete&&held>=85?cigPuffFloor:0));
-  return Math.min(lifetime,lastAsh()+ashLimit,spent+held)
+  return Math.min(lifetime,spent+held)
  }
  function lit(){return consumed&&s.personal&&!s.personal.out&&(s.personal.burn||0)<lifetime}
  function settle(){
@@ -4777,8 +4883,7 @@ const personalView=(()=>{
   if((state==='mouth'||state==='mouthWork')&&next!=='mouth'){blowSmoke();settle();idleStart()}
   if(state!=='mouth'&&next==='mouth'){
    idleCheck();
-   if(lit()&&!ashFull()){if(puffAt===null)puffAt=performance.now();clearTimeout(expiry)}
-   else if(lit()){if(!finger?.ashHint){if(finger)finger.ashHint=true;flash('灰皿に置いて上下にトントン')}next='free'}
+   if(lit()){if(puffAt===null)puffAt=performance.now();clearTimeout(expiry)}
   }
   state=next;if(consumed)update();redraw()
  }
@@ -4821,7 +4926,7 @@ const personalView=(()=>{
   if(state==='preview')move('free');
   // A prop already parked at the mouth remains draggable; a stationary
   // press now enters the active game state, just like bringing it there.
-  else if(state==='mouthWork'&&lit()&&!ashFull())move('mouth');
+  else if(state==='mouthWork'&&lit())move('mouth');
   redraw()
  };
  function dest(e){
@@ -4877,6 +4982,7 @@ const personalView=(()=>{
   }
   finger.turnY=null;
   if(!finger.moved&&Math.hypot(e.clientX-finger.sx,e.clientY-finger.sy)<6)return;
+  const oldX=finger.x,oldY=finger.y;
   finger.moved=true;finger.x=cl(e.clientX,w*.22,w*.78);finger.y=cl(e.clientY,100,h-95);freeX=finger.x/w;freeY=finger.y/h;
   if(finger.done)return;
   indicatePalm(e.clientX,e.clientY);
@@ -4899,7 +5005,8 @@ const personalView=(()=>{
  }
  if(state==='free')tapHeldAsh(finger,finger.x,finger.y);
  const next=dest(e)==='mouth'?'mouth':'free';
-  if(next!==state)move(next);else redraw()
+  if(next!==state)move(next);else redraw();
+  maybeSpillAsh(finger,finger.x-oldX,finger.y-oldY)
  };
  handle.onpointerup=e=>{
   if(finger?.id!==e.pointerId)return;
@@ -4923,7 +5030,7 @@ const personalView=(()=>{
   const previous=s.personal,parked=s.ashRest,share=s.palmShare;
   if(previous&&(parked?.length||0)>=1000){flash('灰皿のストックがいっぱいです');return false}
   const now=Date.now(),p=passPlan(t),expiresAt=t.at+p.puffs.at(-1)+1300+palmIdle,ashAt=t.shared?.ashAt||0;
-  const spent=Math.min(lifetime,ashAt+ashLimit,(t.shared?.burn||0)+passBurn(p,now-t.at));
+  const spent=Math.min(lifetime,(t.shared?.burn||0)+passBurn(p,now-t.at));
   const passed={item:t.item,at:now,burn:spent,ashAt,out:spent>=lifetime||now>=expiresAt,expiresAt};
   if(t.shared)delete s.palmShare;else t.pass='taken';
   if(park&&previous){s.ashRest=[passed,...(parked||[])]}
