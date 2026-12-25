@@ -3,7 +3,7 @@ name: ChatGPT board event relay
 on:
   push:
     branches: [main]
-    paths: [AI_COLLAB.md, .github/workflows/chatgpt-board-event.yml]
+    paths: [AI_COLLAB.md]
   workflow_run:
     workflows: ["Claude reads the board"]
     types: [completed]
@@ -68,9 +68,6 @@ jobs:
               if kind == 'push':
                   if event.get('ref') != 'refs/heads/main' or event.get('sender', {}).get('login') != 'H1G3bbx':
                       return
-                  if (event.get('head_commit') or {}).get('message') == 'ChatGPT: install board event relay and test':
-                      notify('BOARD_EVENT_TEST 20261225-02')
-                      return
                   before, after = event.get('before',''), event.get('after','')
               elif kind == 'workflow_run':
                   run = event.get('workflow_run', {})
@@ -84,7 +81,14 @@ jobs:
                   return
               if not SHA.fullmatch(before) or not SHA.fullmatch(after) or before == after or before == '0'*40:
                   return
-              if not (entries(board(after)) - entries(board(before))):
+              old_board, new_board = board(before), board(after)
+              # One explicit, auditable test of the board push and restricted notification endpoint.
+              marker = 'BOARD_EVENT_TEST 20261225-03'
+              if (kind == 'push' and (event.get('head_commit') or {}).get('message') == 'ChatGPT: board event relay probe' and
+                  marker in new_board and marker not in old_board):
+                  notify(marker)
+                  return
+              if not (entries(new_board) - entries(old_board)):
                   print('No new ChatGPT-addressed board entry')
                   return
               run_id = os.environ['GITHUB_RUN_ID']
