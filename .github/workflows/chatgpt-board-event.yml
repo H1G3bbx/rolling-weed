@@ -1,0 +1,96 @@
+# Event-only relay for AI_COLLAB.md. No message body or secrets are copied to the PR.
+name: ChatGPT board event relay
+on:
+  push:
+    branches: [main]
+    paths: [AI_COLLAB.md, .github/workflows/chatgpt-board-event.yml]
+  workflow_run:
+    workflows: ["Claude reads the board"]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  relay:
+    if: github.repository == 'H1G3bbx/rolling-weed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Notify only for a new ChatGPT-addressed board entry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import base64, collections, json, os, re, subprocess
+          REPO = 'H1G3bbx/rolling-weed'
+          PR = 113
+          SHA = re.compile(r'^[0-9a-f]{40}$')
+          ENTRY = re.compile(r'^- \d{4}-\d{2}-\d{2} \d{2}:\d{2} (?:ひげ→(?:ChatGPT|Claude/ChatGPT|ChatGPT/Claude)|Claude→ChatGPT)[:：](?:\s|$)')
+          def entries(md):
+              inside = False
+              found = collections.Counter()
+              for line in md.splitlines():
+                  if line.startswith('## '):
+                      inside = line.strip() == '## 申し送りログ'
+                  elif inside and ENTRY.match(line):
+                      found[line] += 1
+              return found
+          def api(path, *args):
+              return json.loads(subprocess.check_output(['gh', 'api', path, *args], text=True))
+          def board(ref):
+              if not SHA.fullmatch(ref):
+                  raise ValueError('Invalid commit ref')
+              obj = api(f'repos/{REPO}/contents/AI_COLLAB.md?ref={ref}')
+              if obj.get('encoding') != 'base64':
+                  raise ValueError('Unexpected file encoding')
+              return base64.b64decode(obj['content']).decode('utf-8')
+          def latest_main():
+              return api(f'repos/{REPO}/git/ref/heads/main')['object']['sha']
+          def comments():
+              pages = api(f'repos/{REPO}/issues/{PR}/comments?per_page=100', '--paginate', '--slurp')
+              return [c for page in pages for c in page]
+          def notify(body, sha=None):
+              previous = comments()
+              for c in previous:
+                  if c.get('user', {}).get('login') != 'github-actions[bot]':
+                      continue
+                  val = c.get('body', '')
+                  if val == body or (sha and re.fullmatch(r'BOARD_EVENT v1 '+sha+r' [0-9]+', val)):
+                      print('Duplicate notification skipped')
+                      return
+              api(f'repos/{REPO}/issues/{PR}/comments', '--method', 'POST', '-f', 'body='+body)
+              print('Notification posted')
+          def main():
+              with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as f:
+                  event = json.load(f)
+              kind = os.environ['GITHUB_EVENT_NAME']
+              if kind == 'push':
+                  if event.get('ref') != 'refs/heads/main' or event.get('sender', {}).get('login') != 'H1G3bbx':
+                      return
+                  if (event.get('head_commit') or {}).get('message') == 'ChatGPT: install board event relay and test':
+                      notify('BOARD_EVENT_TEST 20261225-02')
+                      return
+                  before, after = event.get('before',''), event.get('after','')
+              elif kind == 'workflow_run':
+                  run = event.get('workflow_run', {})
+                  # Only trusted main-branch Claude dispatch runs; never execute any artifact or PR code.
+                  if (run.get('name') != 'Claude reads the board' or
+                      run.get('event') != 'workflow_dispatch' or run.get('head_branch') != 'main' or
+                      (run.get('head_repository') or {}).get('full_name','').lower() != REPO.lower()):
+                      return
+                  before, after = run.get('head_sha',''), latest_main()
+              else:
+                  return
+              if not SHA.fullmatch(before) or not SHA.fullmatch(after) or before == after or before == '0'*40:
+                  return
+              if not (entries(board(after)) - entries(board(before))):
+                  print('No new ChatGPT-addressed board entry')
+                  return
+              run_id = os.environ['GITHUB_RUN_ID']
+              if not run_id.isdigit():
+                  raise ValueError('Invalid run ID')
+              notify(f'BOARD_EVENT v1 {after} {run_id}', after)
+          if __name__ == '__main__':
+              main()
+          PY
