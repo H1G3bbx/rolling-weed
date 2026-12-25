@@ -1,4 +1,4 @@
-# Event-only relay for AI_COLLAB.md. No message body or secrets are copied to the PR.
+# Event-only relay for AI_COLLAB.md. Only a commit marker is written to the dedicated draft PR branch.
 name: ChatGPT board event relay
 on:
   push:
@@ -9,8 +9,7 @@ on:
     types: [completed]
     branches: [main]
 permissions:
-  contents: read
-  pull-requests: write
+  contents: write
 jobs:
   relay:
     if: github.repository == 'H1G3bbx/rolling-weed'
@@ -24,7 +23,8 @@ jobs:
           python3 - <<'PY'
           import base64, collections, json, os, re, subprocess
           REPO = 'H1G3bbx/rolling-weed'
-          PR = 113
+          MAILBOX_BRANCH = 'dot/board-event-mailbox'
+          MAILBOX_FILE = 'BOARD_EVENT_MAILBOX.md'
           SHA = re.compile(r'^[0-9a-f]{40}$')
           ENTRY = re.compile(r'^- \d{4}-\d{2}-\d{2} \d{2}:\d{2} (?:ひげ→(?:ChatGPT|Claude/ChatGPT|ChatGPT/Claude)|Claude→ChatGPT)[:：](?:\s|$)')
           def entries(md):
@@ -47,20 +47,21 @@ jobs:
               return base64.b64decode(obj['content']).decode('utf-8')
           def latest_main():
               return api(f'repos/{REPO}/git/ref/heads/main')['object']['sha']
-          def comments():
-              pages = api(f'repos/{REPO}/issues/{PR}/comments?per_page=100', '--paginate', '--slurp')
-              return [c for page in pages for c in page]
           def notify(body, sha=None):
-              previous = comments()
-              for c in previous:
-                  if c.get('user', {}).get('login') != 'github-actions[bot]':
-                      continue
-                  val = c.get('body', '')
-                  if val == body or (sha and re.fullmatch(r'BOARD_EVENT v1 '+sha+r' [0-9]+', val)):
-                      print('Duplicate notification skipped')
-                      return
-              api(f'repos/{REPO}/issues/{PR}/comments', '--method', 'POST', '-f', 'body='+body)
-              print('Notification posted')
+              # The PR conversation is locked. Update only the fixed notification branch.
+              # GitHub's compare/synchronize webhook delivers the event, not a periodic check.
+              path = f'repos/{REPO}/contents/{MAILBOX_FILE}'
+              previous = api(path+'?ref=dot%2Fboard-event-mailbox')
+              if previous.get('encoding') != 'base64':
+                  raise ValueError('Unexpected mailbox encoding')
+              val = base64.b64decode(previous['content']).decode('utf-8').strip()
+              if val == body or (sha and re.fullmatch(r'BOARD_EVENT v2 '+sha+r' [0-9]+', val)):
+                  print('Duplicate notification skipped')
+                  return
+              api(path, '--method', 'PUT', '-f', 'message=ChatGPT: board event relay marker',
+                  '-f', 'branch='+MAILBOX_BRANCH, '-f', 'sha='+previous['sha'],
+                  '-f', 'content='+base64.b64encode((body+'\n').encode('utf-8')).decode('ascii'))
+              print('Notification branch updated')
           def main():
               with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as f:
                   event = json.load(f)
@@ -83,8 +84,8 @@ jobs:
                   return
               old_board, new_board = board(before), board(after)
               # One explicit, auditable test of the board push and restricted notification endpoint.
-              marker = 'BOARD_EVENT_TEST 20261225-03'
-              if (kind == 'push' and (event.get('head_commit') or {}).get('message') == 'ChatGPT: board event relay probe' and
+              marker = 'BOARD_EVENT_TEST 20261225-04'
+              if (kind == 'push' and (event.get('head_commit') or {}).get('message') == 'ChatGPT: board event relay locked mailbox probe' and
                   marker in new_board and marker not in old_board):
                   notify(marker)
                   return
@@ -94,7 +95,7 @@ jobs:
               run_id = os.environ['GITHUB_RUN_ID']
               if not run_id.isdigit():
                   raise ValueError('Invalid run ID')
-              notify(f'BOARD_EVENT v1 {after} {run_id}', after)
+              notify(f'BOARD_EVENT v2 {after} {run_id}', after)
           if __name__ == '__main__':
               main()
           PY
