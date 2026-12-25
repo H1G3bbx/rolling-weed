@@ -1,5 +1,6 @@
 # ひげが掲示板(collab.html)から Claude 宛て/両方宛てに送ったら、Claude が起きて返事する。
 # 認証はひげの Claude サブスク(リポジトリの Secret: CLAUDE_CODE_OAUTH_TOKEN)。API従量課金は使わない。
+# claude-code-action は push イベントでは動かないので、push を受けたら workflow_dispatch で自分を起こし直す。
 name: Claude reads the board
 on:
   push:
@@ -7,15 +8,25 @@ on:
     paths: [AI_COLLAB.md]
   workflow_dispatch:
 concurrency:
-  group: claude-board
+  group: claude-board-${{ github.event_name }}
   cancel-in-progress: false
 jobs:
-  reply:
+  wake:
     # 掲示板の送信コミットだけで動く(Claude 自身のコミットでは動かないのでループしない)
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (startsWith(github.event.head_commit.message, 'AI_COLLAB: ひげ→') &&
-       contains(github.event.head_commit.message, 'Claude'))
+      github.event_name == 'push' &&
+      startsWith(github.event.head_commit.message, 'AI_COLLAB: ひげ→') &&
+      contains(github.event.head_commit.message, 'Claude')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run claude-board.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+  reply:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -36,6 +47,7 @@ jobs:
         if: steps.tok.outputs.ok == '1'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: github-actions
           claude_args: >-
             --max-turns 40
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(date:*),Bash(TZ=Asia/Tokyo date:*),Bash(grep:*),Bash(sed:*),Bash(node:*)"
