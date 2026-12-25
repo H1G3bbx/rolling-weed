@@ -292,7 +292,10 @@ async function send(){
       const body={message:'AI_COLLAB: '+ME+'→'+to+' の申し送り',content:b64enc(next),branch:BRANCH};
       if(f.sha)body.sha=f.sha;
       const r=await fetch(API+'/contents/'+FILE,{method:'PUT',headers:Object.assign({Accept:'application/vnd.github+json','Content-Type':'application/json'},auth()),body:JSON.stringify(body)});
-      if(r.ok){render(next);$('text').value='';setStatus('送った（AIは次に作業するときに読むで）');toBottom();setTimeout(()=>setStatus(''),4000);break}
+      if(r.ok){render(next);$('text').value='';toBottom();
+        if(/Claude/.test(to))waitClaude(next);
+        else{setStatus('送った（ChatGPTには、ChatGPTのチャットで「掲示板見て」と頼んでな）');setTimeout(()=>setStatus(''),6000)}
+        break}
       if((r.status===409||r.status===422)&&attempt<3)continue; // someone else just wrote: fetch again and retry
       if(r.status===401)throw new Error('鍵が無効か期限切れや。「鍵」から入れ直してな');
       if(r.status===403||r.status===404)throw new Error('鍵に書き込み権限がないみたいや。rolling-weed を選んで Contents を Read and write にした鍵を作り直してな');
@@ -300,6 +303,18 @@ async function send(){
     }
   }catch(e){setStatus(/^HTTP/.test(e.message)?'送信に失敗した（'+e.message+'）':e.message,true)}
   $('send').disabled=false;
+}
+// after a message to Claude, GitHub wakes Claude up; poll until its reply shows (max ~8 min)
+const claudeReplies=md=>(md.match(/Claude→(ひげ|ニキ)/g)||[]).length;
+let waitTimer=null;
+function waitClaude(sentMd){
+  clearInterval(waitTimer);
+  const before=claudeReplies(sentMd),until=Date.now()+8*60e3;
+  setStatus('送った。Claudeが起きて読んでるで…（1〜3分くらい）');
+  waitTimer=setInterval(async()=>{
+    if(Date.now()>until){clearInterval(waitTimer);setStatus('まだClaudeの返事が来てへん。少ししたら「更新」してみてな');return}
+    try{const f=await getFile();if(f.text&&claudeReplies(f.text)>before){clearInterval(waitTimer);const stick=nearBottom();render(f.text);if(stick)toBottom();setStatus('Claudeから返事が来たで');setTimeout(()=>setStatus(''),5000)}}catch(e){}
+  },15000);
 }
 function grow(){const t=$('text');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,140)+'px';$('spacer').style.height=($('composer').offsetHeight+16)+'px'}
 $('text').addEventListener('input',grow);
