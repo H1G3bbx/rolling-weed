@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v137mouthfit"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v138smokefast"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -4907,7 +4907,7 @@ const personalView=(()=>{
    if(p.delay>0){p.delay-=dt;continue}
    p.age+=dt;if(p.age>=p.life){smokeParts.splice(i,1);continue}
    const warm=(p.kind==='puff'?.6:.25)+(p.kind==='puff'?.4:.75)*Math.exp(-p.age/1.7),dk=Math.exp(-p.drag*dt*(p.kind==='puff'&&p.age>.6?.45:1));
-   p.vy-=p.buoy*warm*dt;p.vx*=dk;p.vy*=dk;p.vx+=.9*dt;
+   p.vy-=p.buoy*warm*dt*2.6;p.vx*=dk;p.vy*=dk;p.vx+=.9*dt;
    // Laminar near the source, increasingly turbulent as it rises and cools.
    const amp=p.turb*(p.kind==='tip'?cl(p.age/1.7,0,1)**1.5*3.2+.06:.5+cl(p.age/2,0,1)*1.8);
    const [fx,fy]=smokeFlow(p.wx/p.worldUnit+p.ox,p.wy/p.worldUnit+p.oy,t);
