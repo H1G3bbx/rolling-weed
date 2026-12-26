@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v157budlock"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v158smokedrift"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -1144,10 +1144,10 @@ settingsTap(passControls.querySelector('[data-skip]'),()=>{
 function passNote(item){
  return {at:Date.now(),seed:Math.floor(Math.random()*0x100000000),item,pass:'waiting',note:item.note,q:item.quality[0],reverse:item.reverse}
 }
-function tipFilament(ctx,x,y,r,ms,offset=0,strength=1){
+function tipFilament(ctx,x,y,r,ms,offset=0,strength=1,short=false){
  // Only this very short filament follows its source. Detached wisps have
  // their own room coordinates and are never translated with the prop.
- const phase=ms*.0021+offset*.017, rise=Math.max(7,r*4.5);
+ const phase=ms*.0021+offset*.017, rise=short?Math.max(4,r*2):Math.max(7,r*4.5);
  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
  for(let i=0;i<3;i++){
   const shift=(i-1)*r*.27;
@@ -5018,14 +5018,14 @@ const personalView=(()=>{
   smoke.clearRect(0,0,w,h);
   if(!smokeClouds.length&&!smokeTips.length&&!smokeParts.length){smokeSimAt=-1;return false}
   const z=Math.min(W/390,H/690),t0=performance.now();
-  for(const q of smokeTips)tipFilament(smoke,q.x,q.y,q.r,low?q.still:now,q.offset,q.strength);
+  for(const q of smokeTips)tipFilament(smoke,q.x,q.y,q.r,low?q.still:now,q.offset,q.strength,!low);
   for(const q of smokeClouds){const pose=smokeWorldPose(q,z);paintCloud(smoke,{...q,x:pose.x,y:pose.y},(now-q.at)/1000,pose.z)}
   stepSmoke(now);
   const cap=smokeCap(),skip=smokeParts.length>cap?smokeParts.length/cap:1;
   for(let j=0;j<smokeParts.length;j+=skip){
    const p=smokeParts[Math.floor(j)];if(p.delay>0)continue;
    const u=p.age/p.life,r=p.r0+p.grow*Math.pow(p.age,.8);
-   const a=p.a0*(p.kind==='puff'?1+1.4*Math.exp(-p.age/.9):1)*fade(p.age/(p.kind==='tip'?1.7:.08))*(1-fade((u-.25)/.75))*Math.min(1.6,Math.sqrt(skip))/(1+(p.kind==='tip'?.0:.012*r));
+   const a=p.a0*(p.kind==='puff'?1+1.4*Math.exp(-p.age/.9):1)*fade(p.age/(p.kind==='tip'?.7:.08))*(1-fade((u-.25)/.75))*Math.min(1.6,Math.sqrt(skip))/(1+(p.kind==='tip'?.0:.012*r));
    if(a<.006)continue;
    const pose=smokeWorldPose(p,z),k=pose.z,x=pose.x+p.ox*k,y=pose.y+p.oy*k,rad=r*k;
    if(x<-rad||x>w+rad||y<-rad||y>h+rad)continue;
