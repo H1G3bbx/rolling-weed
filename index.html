@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v172warn"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v173retry"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -139,7 +139,7 @@ body{--os-top-inset:env(safe-area-inset-top,0px);--hud-inset:max(8px,var(--os-to
 <div hidden id="pages"><button id="prevPage">前へ</button><span id="pageText"></span><button id="nextPage">次へ</button></div>
 </dialog>
 
-<script src="./kk-mesh.js?v=uv3upright1pineapple123"></script>
+<script src="./kk-mesh.js?v=uv3upright1pineapple124"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),c=$('desk'),g=c.getContext('2d'),PI=Math.PI,TAU=2*PI,cl=(v,a,b)=>Math.max(a,Math.min(v,b)),len=Math.hypot,
@@ -3726,10 +3726,8 @@ const loupe=(()=>{
   if(use3){
    const id=s.budId,name=BUDS[id].name;
    inspect3.use({...profile,reference:name},id);
-   if(needsKKAsset(name))requestKKMesh(name).then(asset=>{
-    if(asset&&d.open&&use3&&inspect3&&!s.mix&&s.budId===id){
-     inspect3.use({...profile,reference:name},id);update();
-    }
+   if(needsKKAsset(name))watchKKAsset(name,()=>d.open&&use3&&inspect3&&!s.mix&&s.budId===id,()=>{
+    inspect3.use({...profile,reference:name},id);update();
    });
   }
   else if(model?.key!==artKey(s.budId,s.mix))model=build(s.budId,s.mix);
@@ -6950,9 +6948,7 @@ const macro=(()=>{
  }
  function loadReference(t){
   const ref=t&&profile(t).reference;
-  if(needsKKAsset(ref))requestKKMesh(ref).then(asset=>{
-   if(asset&&!el.hidden&&held===t.id)queue()
-  })
+  if(needsKKAsset(ref))watchKKAsset(ref,()=>!el.hidden&&held===t.id,queue)
  }
  c3.addEventListener('webglcontextlost',e=>{e.preventDefault();web=null;c3.hidden=true;c2.hidden=false;queue()});
  c3.addEventListener('webglcontextrestored',()=>{try{web=createSpecimen3D(c3)}catch{}c3.hidden=!web;c2.hidden=!!web;loadReference(live(held));queue()});

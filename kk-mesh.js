@@ -90,6 +90,26 @@ function requestKKMesh(name){
  }
  return a.loading;
 }
+function watchKKAsset(name,active,refresh){
+ // Open viewers retry a failed optional asset at most twice: after the 15s cool-down, or at once when the network returns.
+ let tries=0,timer=0;
+ const stop=()=>{clearTimeout(timer);removeEventListener('online',onOnline)};
+ const run=force=>{
+  clearTimeout(timer);
+  if(!active()||!needsKKAsset(name)){stop();return}
+  const a=kkModelAssets.get(name);
+  if(force){a.retryAt=0;a.surfaceRetryAt=0}
+  requestKKMesh(name).then(asset=>{
+   if(!active()){stop();return}
+   if(asset)refresh(asset);
+   if(!needsKKAsset(name)||++tries>=2){stop();return}
+   timer=setTimeout(()=>run(false),15500)
+  })
+ };
+ const onOnline=()=>{if(tries<2){tries++;run(true)}};
+ addEventListener('online',onOnline);
+ run(false)
+}
 function tabletopKK(name,redraw){
  const a=kkModelAssets.get(name);
  if(!a)return null;
