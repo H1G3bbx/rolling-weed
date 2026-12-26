@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v162smokeribbon"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v163smokeworldlast"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -4946,18 +4946,18 @@ const personalView=(()=>{
  function emitTipSmoke(source,x,y,r,now,parked){
   if(low||!source||typeof source!=='object')return;
   const last=smokeSources.get(source);smokeSources.set(source,now);
-  const lp=smokeLastPos.get(source);smokeLastPos.set(source,{x,y});
+  const cur=smokeWorldAnchor(x,y),lp=smokeLastPos.get(source);smokeLastPos.set(source,{wx:cur.wx,wy:cur.wy});
   let sid=smokeIds.get(source);if(!sid){sid=++smokeIdSerial;smokeIds.set(source,sid)}
   if(last===undefined||now-last>400)return;
   // Continuous emission between paints, along the tip's own motion.
   const rate=parked?64:72;
   // Sweep along the tip's path since the last paint so a moving tip lays a continuous thin trail
   // (old smoke stays put in the room); huge jumps are not bridged.
-  const dist=lp?Math.hypot(x-lp.x,y-lp.y):0,sweep=!!lp&&dist>1&&dist<160;
+  const dist=lp?Math.hypot(cur.wx-lp.wx,cur.wy-lp.wy)*u:0,pan=viewPan(),at=(wx,wy)=>({x:X+u*(pan[0]+wx),y:Y+u*(pan[1]+wy),wx,wy,worldUnit:cur.worldUnit}),sweep=!!lp&&dist>1&&dist<160;
   const n=Math.min(sweep?14:9,Math.max(Math.floor((now-last)*rate/1000+seed(now)),sweep?Math.ceil(dist/7):0));
-  if(sweep){smokeRibbons.push({a:smokeWorldAnchor(lp.x,lp.y),b:smokeWorldAnchor(x,y),at:now});if(smokeRibbons.length>24)smokeRibbons.shift()}
+  if(sweep){smokeRibbons.push({a:at(lp.wx,lp.wy),b:cur,at:now});if(smokeRibbons.length>24)smokeRibbons.shift()}
   for(let i=0;i<n;i++){
-   const k=++smokeSerial,f=sweep?(i+seed(k*4.7))/n:1,a=smokeWorldAnchor(sweep?lp.x+(x-lp.x)*f:x,sweep?lp.y+(y-lp.y)*f:y);
+   const k=++smokeSerial,f=sweep?(i+seed(k*4.7))/n:1,a=sweep?at(lp.wx+(cur.wx-lp.wx)*f,lp.wy+(cur.wy-lp.wy)*f):cur;
    smokeSpawn(a,{kind:'tip',sid,vx:(seed(k*3.1)-.5)*3,vy:-20-8*seed(k*1.7),oy:-(1-f)*(now-last)/1000*(20+8*seed(k*1.7))*seed(k*9.1),r0:cl(r*.7,1.3,2.8),grow:4.2+2.6*seed(k*5.3),life:(parked?4.6:4.2)*(.8+.4*seed(k*7.9)),a0:(parked?.058:.048)*(.75+.5*seed(k*2.2)),seed:k,buoy:30,drag:.55,turb:1,tile:k%4,rot:seed(k)*6.28})
   }
  }
