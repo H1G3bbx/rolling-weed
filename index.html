@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v166traysmooth"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v167selectlock"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -7226,7 +7226,7 @@ c.onpointermove=e=>{
   if(d.tipBend.intent!=='move'){if(d.moved)draw();return}
  }
  if(!d.moved&&len(d.x-d.sx,d.y-d.sy)<(arranging?1:d.obj?.k==='tip'&&d.tipBend?.intent!=='move'?tipMovePX:5))return;
- if(!d.moved&&d.positionLocked&&deskCanLiftSelected(d)){if(len(d.x-d.sx,d.y-d.sy)<16||d.obj.k==='bud'){if(len(d.x-d.sx,d.y-d.sy)>=6)d.microSwipe=true;return}d.positionLocked=false;d.liftedSelected=true}
+ if(!d.moved&&d.positionLocked&&deskCanLiftSelected(d)){if(len(d.x-d.sx,d.y-d.sy)<16||d.obj.k==='bud'){if(len(d.x-d.sx,d.y-d.sy)>=6)d.microSwipe=true;return}}
  if(!d.moved){d.movedAt=performance.now();if(d.turnCandidate)d.turn=true;if(d.pickEligible)d.pickHoldMs=pickElapsed}
  d.moved=true;
  if(d.trash){draw();return}
