@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v153bagclose"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v154grindlong"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -801,7 +801,7 @@ function preview(cv,k,p){
 
 
 const tipFoldMax=24;
-function craft(step=0){return {grind:step>3?1.5:0,switches:0,dir:0,fill:step>=8?.58:0,folds:0,tip:step>=6?1:0,roll:0,lean:0,taps:0,style:0,top:0,twist:step>=16?1:0}}
+function craft(step=0){return {grind:step>3?2.6:0,switches:0,dir:0,fill:step>=8?.58:0,folds:0,tip:step>=6?1:0,roll:0,lean:0,taps:0,style:0,top:0,twist:step>=16?1:0}}
 // Tabletop collection: the counts are purely visual game modifiers.
 function clutchFace(g,oval,x,y,r,k){
   g.save();g.translate(x,y);g.transform(.65,.03,-.08,1,0,0);
@@ -1915,9 +1915,10 @@ function dryTray(P,scoop,time){
  for(const [,q,x,z,h] of stack)fleck(P,q,x*.88+sn(q.angle)*1.6*heap,z*.77+cs(q.angle)*1.2*heap,.91+h*.69,1.18);
  for(const [,q,x,z,h] of stack)if(q.r<.90)fleck(P,q,x*.75+sn(q.angle)*2.1*heap,z*.72+cs(q.angle)*1.9*heap,1+h,1.04);
 }
+const GRIND_SPAN=7;
 function visibleRaw(c){
- if(Number.isFinite(c.rawFresh)&&Number.isFinite(c.rawAt))return cl(c.rawFresh,0,1)*cl(1-(c.grind-c.rawAt)/.96,0,1);
- return cl(1-(c.grind/4+.035*c.switches)/.24,0,1)
+ if(Number.isFinite(c.rawFresh)&&Number.isFinite(c.rawAt))return cl(c.rawFresh,0,1)*cl(1-(c.grind-c.rawAt)/(.24*GRIND_SPAN),0,1);
+ return cl(1-(c.grind/GRIND_SPAN+.035*c.switches)/.24,0,1)
 }
 // Render the ground portion as loose, overlapping tufts inside the cutaway.
 // This is only a visual overlay; visibleRaw still controls intact pieces.
@@ -3821,7 +3822,7 @@ function render(now){
 let showGuide=true;try{showGuide=localStorage.getItem('rw76.guide')!=='off'}catch{}
 const f=()=>s.craft, tipWork=()=>s.step<=5&&s.held==='tip'&&!f().tip;
 function sizeName(){return grain()<.28?'粗め':grain()<.62?'中粒':'細かめ'}
-function grain(){return cl(f().grind/4+.035*f().switches,0,1)}
+function grain(){return cl(f().grind/GRIND_SPAN+.035*f().switches,0,1)}
 const shapeLabel=b=>b<-.15?'先細り':b>.15?'先膨らみ':'均一';
 function recipeName(){return (setName(f())?setName(f())+' / ':'')+[batchName(s.craft)||(window.workbenchBud?.()??BUDS[s.budId].name),PAPERS[s.paperId].name+(s.king?' KS':''),TIPS[s.tipId].name].join(' · ')+' / '+(grain()<.28?'ざっくり':grain()<.62?'中粒':'細粒')+' / '+(f().folds?'折り目あり':'折り目なし')+' / '+(f().amount?amountLabel(f().amount):f().fill<.45?'軽め':f().fill<.73?'標準':'たっぷり')+' / '+(f().bias!==undefined&&Math.abs(f().bias)>.15?shapeLabel(f().bias):TIPS[s.tipId].flare>1?'ラッパ型':shapeLabel(f().bias||0))+(s.paperReverse?' / 裏巻き':'')}
 function recipeHint(){
@@ -6717,7 +6718,7 @@ function startFold(t,keepPosition=false){
  const b=bench();
  b.source={...picks(s),king:s.king,mix:s.mix,mixReserved:s.mixReserved,budReserved:s.budReserved,origin:s.origin};
  b.focus=t.id;b.hand=0;b.pan=s.pan.slice();b.direct=keepPosition;
- s={...s,...picks(t),mix:t.mix,mixReserved:false,budReserved:null,king:t.king,step:t.step||10,craft:{...t.craft},held:'paper',p:t.p,quality:t.quality?.slice()||[Math.round(94-32*Math.abs(t.craft.grind/4-.55)),0,0],paperReverse:t.reverse,jointAngle:t.angle,trim:t.trim||0,pos:{...s.pos,paper:t.pos.slice()}};
+ s={...s,...picks(t),mix:t.mix,mixReserved:false,budReserved:null,king:t.king,step:t.step||10,craft:{...t.craft},held:'paper',p:t.p,quality:t.quality?.slice()||[Math.round(94-32*Math.abs(t.craft.grind/GRIND_SPAN-.55)),0,0],paperReverse:t.reverse,jointAngle:t.angle,trim:t.trim||0,pos:{...s.pos,paper:t.pos.slice()}};
  rollVisual=s.step===11?cl(s.craft.roll,0,1):0;
  delete s.craft.tipPlaced;benchSave()
 }
