@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v167selectlock"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v168blankgap"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -7153,7 +7153,10 @@ c.onpointerdown=e=>{
  }
  if(!e.isPrimary||drag)return;
  e.preventDefault();c.setPointerCapture(e.pointerId);
- const x=e.clientX,y=e.clientY,hitObj=looseHit(x,y,0,true,e.pointerType==='touch'&&!trashHit(x,y)?22:0),book=bench().items.find(t=>t.k==='book');
+ const x=e.clientX,y=e.clientY,book=bench().items.find(t=>t.k==='book');
+ let hitObj=looseHit(x,y,0,true,e.pointerType==='touch'&&!trashHit(x,y)?22:0);
+ // A selected big box/bag keeps its own tight edge: blank space >8px outside it is empty, not an open/take-out tap.
+ if(hitObj&&!arranging&&hitObj===chosen()&&['book','cigpack','supply','bag'].includes(hitObj.k)&&looseHitGeometry(hitObj,x,y).distance>8&&!(hitObj.k==='bag'&&bagInteractionHit(hitObj,x,y,true,26))&&!(hitObj.k==='cigpack'&&cigPackLidHit(hitObj,x,y))&&!(hitObj.k==='book'&&bookLidHit(hitObj,x,y)))hitObj=looseHit(x,y,hitObj.id,true,0);
  const pack=bench().items.find(t=>t.k==='cigpack');
  const lidObj=!arranging&&(!hitObj||hitObj===pack)&&cigPackLidHit(pack,x,y)?pack:!arranging&&(!hitObj||hitObj===book)&&bookLidHit(book,x,y)?book:null,lid=!!lidObj;
  if(!lid&&!hitObj&&trashHit(x,y)){
