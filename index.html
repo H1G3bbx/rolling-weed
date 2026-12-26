@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v159bagclose"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v160bagpinch"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -7086,7 +7086,7 @@ const origDown=c.onpointerdown,origMove=c.onpointermove,origUp=c.onpointerup;
 c.onpointerdown=e=>{
  if(!freeDesk())return origDown(e);
  const first=drag, paper=first?.obj;
- if(!arranging&&e.pointerType==='touch'&&first?.free&&!first.moved&&first.ptr!==e.pointerId&&paper?.k==='bag'&&first.previous===paper&&!bagIsJar()&&bagStage(paper)>0&&bagInteractionHit(paper,e.clientX,e.clientY,true,paper.open?26:12)&&bagInteractionHit(paper,first.x,first.y,true,paper.open?26:12)&&Math.hypot(first.x-e.clientX,first.y-e.clientY)>=(paper.open?8:12)){
+ if(!arranging&&e.pointerType==='touch'&&first?.free&&!first.moved&&first.ptr!==e.pointerId&&paper?.k==='bag'&&(first.previous===paper||first.obj===paper)&&!bagIsJar()&&bagStage(paper)>0&&bagInteractionHit(paper,e.clientX,e.clientY,true,paper.open?26:12)&&bagInteractionHit(paper,first.x,first.y,true,paper.open?26:12)&&Math.hypot(first.x-e.clientX,first.y-e.clientY)>=(paper.open?8:12)){
   e.preventDefault();c.setPointerCapture(e.pointerId);
   first.bagAction=null;first.bagPair={points:[{id:first.ptr,x:first.x,y:first.y},{id:e.pointerId,x:e.clientX,y:e.clientY}],dist:Math.hypot(first.x-e.clientX,first.y-e.clientY),closing:paper.open===true,progress:paper.open?1:0,ready:false};return true
  }
