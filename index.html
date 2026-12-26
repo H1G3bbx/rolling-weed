@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v158smokedrift"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v159bagclose"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -7221,6 +7221,7 @@ c.onpointerup=e=>{
  if(d.bagAction&&d.moved){
   if(d.bagAction==='tear'&&!d.bagInvalid&&d.bagProgress>=.7)return setPouchStage(a,1);
   if(d.bagAction==='open'&&!d.bagInvalid&&d.bagProgress>=.7)return setPouchStage(a,2,d.bagProgress);
+  if(d.bagAction==='take'&&bagStage(a)===2&&bagInteractionHit(a,x,y,true,14)){const cx=x-d.sx,cy=y-d.sy;if(Math.abs(cx)>=Math.max(22,34*u)&&Math.abs(cy)<=Math.abs(cx)*.6)return setPouchStage(a,1,1)}
   if(d.bagAction==='take'&&surfaceAt(x,y)&&!bagInteractionHit(a,x,y,true)&&!trashHit(x,y))return freeTake(a,false,dropAt(x,y));
   draw();return
  }
