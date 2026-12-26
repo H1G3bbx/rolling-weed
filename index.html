@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v140splitspace"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v141traytap"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -4126,7 +4126,8 @@ c.onpointerdown=e=>{
  const paperHit=propMM.paper[+s.king]/2*Math.min(sheetSize(f()).length,s.king?1.56:1.86);
  const [rx,ry]=({mill:[Math.max(34,29/u),Math.max(34,29/u)],tip:f().tip?[25,25]:[55,30],book:[propMM.book[+s.king]*.67,32],paper:[Math.max(32,paperHit*(s.bench?.direct?1.18:1.4)+9),Math.max(25,33*sheetSize(f()).width)],bud:[24,24],tray:[67,60],bag:[47,54]})[s.held]||[1,1];
  const solid=s.held==='mill'?(dx/rx)**2+(dy/ry)**2<=1:s.step===14&&s.held==='paper'?Math.abs(dx)<=37&&dy>=-140&&dy<=47:Math.abs(dx)<=rx&&Math.abs(dy)<=ry;
- const onGrip=!arranging&&!!s.held&&(planted?under==='mill':solid);
+ const trayTopUp=s.step===13&&s.held==='paper'&&under==='tray'&&!(Math.abs(dx)<=rx*.55&&Math.abs(dy)<=ry*.55);
+ const onGrip=!arranging&&!!s.held&&!trayTopUp&&(planted?under==='mill':solid);
  const id=onGrip?'':under;
  if(arranging&&id){selected=id;ui()}
  const action=onGrip&&(tipWork()||held()&&(!names[mode()]||s.step===8&&!earlyTip()||s.step===13||s.step===16));
