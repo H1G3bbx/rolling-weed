@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v164fluffxfade"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v165fluffsmooth"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -1891,18 +1891,29 @@ function crumbVolumeImage(){
 }
 // Cross-fade neighbouring pile images near the 0.30/0.70 grain boundaries.
 function crumbVolumeMix(){
- const q=grain(),W=.05;
+ const q=grain(),W=.05,sm=e=>{const t=cl((q-e)/(2*W)+.5,0,1);return t*t*(3-2*t)};
+ const s1=sm(.30),s2=sm(.70),w=[1-s1,s1*(1-s2),s2];
  const get=i=>{let im=settledCrumbs[i];if(!im){im=settledCrumbs[i]=new Image();im.decoding='async';im.onload=draw;im.src='./assets/fluffy-pile-'+i+'.webp'}return im.complete&&im.naturalWidth?im:null};
- const base=q<.30?0:q<.70?1:2;
- const edge=base===0?.30:base===1?(q<.5?.30:.70):.70,other=base===0?1:base===2?1:(q<.5?0:2);
- const t=cl(1-Math.abs(q-edge)/W,0,1)*.5,A=get(base),B=t>0?get(other):null;
- if(A&&B)return [[A,1-t*.6],[B,t]];
- return A?[[A,1]]:B?[[B,1]]:[]
+ const use=[];let sum=0;
+ for(let i=0;i<3;i++)if(w[i]>.002){const im=get(i);if(im){use.push([im,w[i]]);sum+=w[i]}}
+ return use.map(([im,k])=>[im,k/sum])
+}
+// Fixed-order, weight-continuous blend (weights sum to 1) cached in one reusable offscreen canvas.
+let crumbMixCv=null,crumbMixKey='';
+function crumbMixImage(mix){
+ if(mix.length===1)return mix[0][0];
+ const n=mix[0][0].naturalWidth||400,key=mix.map(([im,k])=>settledCrumbs.indexOf(im)+':'+k.toFixed(3)).join('|');
+ if(!crumbMixCv)crumbMixCv=document.createElement('canvas');
+ if(crumbMixKey!==key||crumbMixCv.width!==n){
+  crumbMixCv.width=n;crumbMixCv.height=n;const c=crumbMixCv.getContext('2d');
+  c.globalCompositeOperation='lighter';
+  for(const [im,k] of mix){c.globalAlpha=k;c.drawImage(im,0,0,n,n)}
+  crumbMixKey=key
+ }
+ return crumbMixCv
 }
 function projectCrumbMix(P,mix,x0,z0,h,r,d){
- const a=g.globalAlpha;
- for(const [im,k] of mix){g.globalAlpha=a*k;projectCrumbVolume(P,im,x0,z0,h,r,d)}
- g.globalAlpha=a
+ if(mix.length)projectCrumbVolume(P,crumbMixImage(mix),x0,z0,h,r,d)
 }
 function projectCrumbVolume(P,im,x0,z0,h,r,d){
  const [x,y]=P(x0,z0,h),[xr,yr]=P(x0+r,z0,h),[xl,yl]=P(x0-r,z0,h);
