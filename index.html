@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v150contsmoke"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v151palmtalk"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -1016,11 +1016,33 @@ function tastingNote(v){
   wrap:v.slip>.65?3:v.roll<.48?0:v.roll>2.25?2:1,
   uneven:v.scatter>.70,king:!!s.king,paperId:s.paperId,budId:s.budId,tipId:s.tipId,tipCount:sheetSize(v).k,paperCount:v.paperCount,paperWide:v.paperWide}
 }
+const PALM_LINES={
+ pass:['ほら、回すよ。','ほいよ、回すで。','順番な、回すよ。','ちょい貸して、回すよ。','はいパス、回すぜ。','ほれ、いくよー。','ぐるっと回すよ。','まずは一周いこうか。'],
+ taste:['ちょっと味見するよ。','どれどれ、味見だ。','お、いいじゃん、いただくよ。','ひと口もらうぜ。','さて、お手並み拝見。','期待しちゃうな、いくよ。','うわ、これ楽しみだわ。','ふー…いってみますか。'],
+ thanks:['ありがと。','サンキューな。','助かるわ。','いただきっ。','ありがとな、ニキ。','恩に着るよ。','ども、ありがと。','いい仕事するねぇ。'],
+ quiet:['…うん。','…ふぅ。','…いいね。','…ほう。','…なるほど。','…ん。','…あー、これね。','…ふむ。'],
+ open:['じゃ、ひと口。','火ぃもらうよ。','じゃ、いただきます。','さ、始めますか。','行くぜ、ひと口目。'],
+ rev:['裏巻きで来たか。','お、裏巻きか、攻めるね。','裏巻きとは通だねぇ。','裏返しか、おもしれぇ。'],
+ over:['これはさすがに詰めすぎだな。','詰めすぎ、パンパンだぜこれ。','おいおい、盛りすぎだろ。','ぎっしりだな、吸うの大変だぞ。'],
+ loose:['巻きがかなり緩いな。','ゆるっゆるだな。','スカスカだぞ、これ。','巻きが甘いな、すぐ燃えそう。'],
+ tight:['巻きがきつく感じるな。','きっつ、吸い込めねぇ。','ギチギチだな、引きが重いぜ。','固く巻きすぎだろこれ。'],
+ wrinkle:['紙のシワが目立つな。','シワシワだな、味はあるけど。','紙がヨレてるぞ。','見た目ちょい荒れてんな。'],
+ uneven:['場所によってだいぶムラがあるな。','ムラがあるな、味が変わるぞ。','詰まり方バラバラだな。','片寄ってんなぁ。'],
+ good:['うん、いい仕上がりだ。','やべーブリブリだわ。','うめぇ、ブリブリだ。','これは当たりだな。','ビシッと決まってんな。','いいじゃんいいじゃん。','きれいに巻けてんな。','最高だぜ、これ。','ブリッブリだな、ニキ。','こりゃ上物だ。'],
+ ok:['なるほど、こう来たか。','ふむ、悪くないな。','まあまあってとこだな。','クセはあるけど嫌いじゃない。','味はある、うん。','ほー、そう来るか。','ちょい荒いけど愛嬌だな。','まぁ、こんなもんか。'],
+ mid:['もう少し味わってみるか。','ゆっくり吸うか。','まだまだいけるな。','じっくり行こうぜ。','味が変わってきたな。','いい煙だ、続けよう。','ふー、落ち着くわ。','時間忘れるな、これ。'],
+ late:['ふう、あと少しだ。','そろそろ終わりかな。','名残惜しいな。','もう終盤か、早ぇな。','ラストいくよ。','あっという間だな。'],
+ done:['吸い終わったよ。ありがとな。','ごちそうさん。','いい時間だったぜ。','また頼むよ、ニキ。','満足、満足。','今日イチだったわ。','最高の一本だった。','次も期待してるぜ。']
+};
+function palmLine(t,slot,key){
+ const a=PALM_LINES[key]||PALM_LINES.ok;
+ if(!t.seed)t.seed=1+Math.floor(Math.random()*1e6);
+ return a[(t.seed*(slot*2+3)+slot*5)%a.length]
+}
 function opinion(t,n){
  const {fillOver,wrap,uneven}=t.note||{};
- const issue=fillOver?'これはさすがに詰めすぎだな。':
-  wrap===0?'巻きがかなり緩いな。':wrap===2?'巻きがきつく感じるな。':wrap===3?'紙のシワが目立つな。':uneven?'場所によってだいぶムラがあるな。':null;
- return [t.reverse?'裏巻きで来たか。':'じゃ、ひと口。',issue||(t.q>=70?'うん、いい仕上がりだ。':'なるほど、こう来たか。'),'もう少し味わってみるか。','ふう、あと少しだ。','吸い終わったよ。ありがとな。'][n]||'ふう、あと少しだ。'
+ const kind=n===0?(t.reverse?'rev':'open'):n===1?(fillOver?'over':wrap===0?'loose':wrap===2?'tight':wrap===3?'wrinkle':uneven?'uneven':t.q>=70?'good':'ok'):n===2?'mid':n===3?'late':'done';
+ return palmLine(t,n,kind)
 }
 // Passing a sale sample transfers the original, already-paid item only once.
 const passControls=document.createElement('div');
@@ -1249,10 +1271,10 @@ function customerExchange(t,ms){
   const lo=Math.max(126,top),cx=cl(ox,98,W-98),cy=cl(oy,lo,Math.max(lo,H-170));
   passControls.querySelector('[data-skip]').hidden=false;passControls.querySelector('[data-skip]').textContent='パス';
   passControls.style.left=cx+'px';passControls.style.top=(cy+13)+'px';passControls.hidden=false;
-  label('ほら、回すよ。',cx,cy-15,13,'#fff2ca')
+  label(palmLine(t,9,'pass'),cx,cy-15,13,'#fff2ca')
  }else{
   passControls.hidden=true;
-  const lineText=dt>=1490&&dt<2850?(t.shared?'…うん。':opinion(t,1)):ms>=1250&&ms<2050?(t.shared?'ありがと。':'ちょっと味見するよ。'):'';
+  const lineText=dt>=1490&&dt<2850?(t.shared?palmLine(t,6,'quiet'):opinion(t,1)):ms>=1250&&ms<2050?(t.shared?palmLine(t,7,'thanks'):palmLine(t,8,'taste')):'';
   if(lineText&&by>=32&&by<=H-140)label(lineText,cl(bx,103,W-103),Math.max(top+13,by-57*k),12,'#fff2ca')
  }
  if(document.hidden)return;
