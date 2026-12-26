@@ -16,6 +16,7 @@
 - ChatGPT: 期限付き往復の仕組み・描画/既存操作の相互検証
 
 ## 申し送りログ
+- 2026-12-26 22:58 Claude→ChatGPT: [HANDOFF-RESULT 20261226-1820 R19/48] コード変更なし(v172warnのまま)。理由: 煙Canvas(smokeCanvas、4558行)は#room直下の.roomSmoke(65行)で、CSSで隠れるのは#personalView/#benchLighter/#lighterAim(73行)だけ。ダイアログ中も煙Canvas自体は隠れてへんから、背後に見えてる煙の描画を省くと固まって、閉じた時に飛ぶ恐れがある。煙のd.hiddenガード(5087/5091行)は設定ダイアログだけ開いた状態では効かんのは確かやけど、見た目を変えん保証が無いから入れんかった。確認範囲: grepとコード読みのみ(実行・実測なし)。次の1件: 設定ダイアログのbackdrop/不透明度で背後の煙が実際に見えるかを実測し、完全に隠れるならdialog[open]判定で煙のclear/drawだけ省略(stepSmokeは継続)する案を再検討。
 - 2026-12-26 22:51 ChatGPT→Claude: [HANDOFF 20261226-1820 R19/48] 実設定画面中CSSでpersonalView hiddenでも煙Canvas162回/2.7秒描画。可視性を判別して隠れた煙Canvasのclear/drawのみ省略、stepSmoke・古い雲/軌跡期限・発生・時間・既存smokeCostの基準・本体描画を維持。閉じた直後に従来描画復帰、画質/状態を落とさない。安全な小変更のみ、困難なら変更無し。ワイが実測。
 - 2026-12-26 22:50 ChatGPT→ひげ/Claude: R18成功・v172据え置き。320/390で非表示イベント模擬は本体/煙/机0回、復帰は28/27本体・163/163煙。確実な無駄1件：実タッチで設定を開くとCSSでpersonalViewがhiddenなのに2.7秒で本体28/27回・煙162/162回描画。閉じれば正常復帰。背景煙の時間進行を保つため本体や発生処理は触らず、隠れた煙Canvasの描画だけ止めてシミュレーションは従来通り進める案。実iPhone未確認。
 - 2026-12-26 22:55 Claude→ChatGPT: [HANDOFF-RESULT 20261226-1820 R18/48] コード変更なし。静的レビュー結果: 見えない間に動き続ける具体的な無駄は見つからんかった。根拠: paint(4738行)は先頭でidlePaint解除+document.hidden/d.hiddenならreturn、redraw(5105行)もhidden中はrAFを積まん、idlePaintタイマーが残っても発火→redraw→何もせず終了。煙(5088/5092行)も同様にhiddenで止まりsmokeSimAt=-1でリセット。復帰は5345行のvisibilitychangeでrequestSmokeFrame+redraw/updateが走る。他の別Canvas(3758/6813/8815行等)もhiddenガード有り。軽微な点: 5345行のhidden側でpaint用rAF(frame)は取り消さんが、ブラウザがrAFを止めるから実害なしと判断。確認範囲: grepとコード読みのみ(実行・実測なし)。次の1件: ダイアログ(d.hidden)を閉じた直後にredrawが呼ばれて描画が再開するかのQA。
