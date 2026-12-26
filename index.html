@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v144smokeribbon"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v145packvariants"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -262,7 +262,12 @@ const catalogs={paperId:PAPERS,tipId:TIPS,budId:BUDS},kiefMax=1e5;
 const CIG_PACKS=Object.freeze([
  {id:0,key:'seven-starz-menthol-8',name:'セブン・スターズ メンソール 8',word:'SEVEN STARZ',line:'MENTHOL',number:8,bg:'#191b1c',edge:'#070908',ink:'#d9dede',accent:'#6ab093',filter:'#e7e6db',band:'#6ab093',motif:'stars'},
  {id:1,key:'mevion-light-8',name:'メヴィオン ライト 8',word:'MEVION',line:'LIGHT',number:8,bg:'#123d69',edge:'#061a33',ink:'#e0edf2',accent:'#6aa9d1',filter:'#ded5ad',band:'#6aa9d1',motif:'sky'},
- {id:2,key:'peaze-light-10',name:'ピーズ ライト 10',word:'PEAZE',line:'LIGHT',number:10,bg:'#ede0b9',edge:'#9c8549',ink:'#1c3053',accent:'#ae8a3c',filter:'#d8a464',band:'#946c38',motif:'wings'}
+ {id:2,key:'peaze-light-10',name:'ピーズ ライト 10',word:'PEAZE',line:'LIGHT',number:10,bg:'#ede0b9',edge:'#9c8549',ink:'#1c3053',accent:'#ae8a3c',filter:'#d8a464',band:'#946c38',motif:'wings'},
+ {id:3,key:'kamell-craft',name:'カメル クラフト',word:'KAMELL',line:'CRAFT',number:null,bg:'#d9bb4d',edge:'#86672b',ink:'#382b1d',accent:'#a76a38',filter:'#e9d7ae',band:'#a76a38',motif:'dune',face:'craft'},
+ {id:4,key:'hi-lyte',name:'ハイ・ライト',word:'HI-LYTE',line:'CLASSIC',number:null,bg:'#4896bd',edge:'#28658a',ink:'#e8f1ef',accent:'#e1ede8',filter:'#dfbc88',band:'#5f9cba',motif:'sunline',face:'lyte'},
+ {id:5,key:'marlbore-regular',name:'マルボーレ レギュラー',word:'MARLBORE',line:'REGULAR',number:null,bg:'#e8e4dc',edge:'#b7b0aa',ink:'#382e2c',accent:'#ad363b',filter:'#d8ba8c',band:'#ad363b',motif:'ridge',face:'ridge'},
+ {id:6,key:'marlbore-menthol',name:'マルボーレ メンソール',word:'MARLBORE',line:'MENTHOL',number:null,bg:'#e0e7de',edge:'#a0b5a8',ink:'#274c3b',accent:'#3f9272',filter:'#e5e5d7',band:'#3f9272',motif:'ridge',face:'ridge'},
+ {id:7,key:'marlbore-black-menthol',name:'マルボーレ ブラックメンソール',word:'MARLBORE',line:'BLACK MENTHOL',number:null,bg:'#202a2a',edge:'#111919',ink:'#e5ebe7',accent:'#3d9d78',filter:'#e7e7db',band:'#3d9d78',motif:'ridge',face:'ridge'}
 ]);
 const maxDeskCigarettes=24,cigarettePackCount=20;
 // Original fictional game prop with rigid paperboard lid and separate inner collar.
@@ -284,6 +289,40 @@ function cigPackProjection(x,P,p,open=false,count=cigarettePackCount){
  function print(Q,y,z0,z1,fn){
   const A=Q(-w,y,z1),B=Q(w,y,z1),D=Q(-w,y,z0);
   x.save();x.transform((B[0]-A[0])/(2*w),(B[1]-A[1])/(2*w),(D[0]-A[0])/(z1-z0),(D[1]-A[1])/(z1-z0),...A);fn(z1-z0);x.restore()
+ }
+ // Original fictional label artwork. The 3 prior packs retain their exact art.
+ function printNewFace(H,lid=false){
+  x.save();
+  const polygon=(pts,fill)=>{x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fillStyle=fill;x.fill()};
+  if(p.face==='craft'){
+   x.strokeStyle=p.accent+'a0';x.lineWidth=.55;
+   for(let i=0;i<3;i++){x.beginPath();x.moveTo(2,8+i*3.4);x.quadraticCurveTo(19,2+i*3,29,8+i*3.4);x.quadraticCurveTo(42,12+i*2,52,7+i*3.4);x.stroke()}
+   if(lid){x.fillStyle=p.bg+'cc';x.fillRect(3,9,48,13)}
+   else{
+    x.strokeStyle=p.ink+'77';x.strokeRect(3,2,48,19);
+    // Tiny original caravan pictogram, unrelated to actual brand logo.
+    x.save();x.translate(18,2);x.scale(.78,.78);
+    x.fillStyle=p.ink;x.beginPath();x.moveTo(1,5);x.quadraticCurveTo(3,4,4,3);x.quadraticCurveTo(5,0,7,2.8);x.quadraticCurveTo(9,4.5,11,2.2);x.quadraticCurveTo(13,.4,15,4.7);x.lineTo(17,5);x.lineTo(18,1.3);x.quadraticCurveTo(18,-.1,20,.6);x.lineTo(22,1.8);x.lineTo(21,2.7);x.lineTo(19.5,2.3);x.lineTo(18.6,6.8);x.lineTo(15.7,8);x.lineTo(6,8);x.lineTo(2,7);x.closePath();x.fill();
+    x.strokeStyle=p.ink;x.lineWidth=1.1;x.beginPath();x.moveTo(5,7);x.lineTo(4,11);x.lineTo(6,11);x.moveTo(8,7);x.lineTo(8.8,11);x.lineTo(10.3,11);x.moveTo(15,7);x.lineTo(14,11);x.lineTo(15.7,11);x.moveTo(17,7);x.lineTo(18,11);x.lineTo(19.4,11);x.stroke();
+    x.restore();
+   }
+  }else if(p.face==='lyte'){
+   x.strokeStyle=p.accent+'e0';x.lineWidth=1.25;x.beginPath();x.roundRect(2.8,2.4,48.4,lid?H-5:20,4);x.stroke();
+   if(lid){x.beginPath();x.moveTo(11,7);x.lineTo(21,7);x.moveTo(33,7);x.lineTo(43,7);x.stroke()}
+   else{polygon([[25,4],[27,2],[29,4],[27,8]],p.accent)}
+  }else{
+   if(lid){
+    polygon([[0,0],[54,0],[54,19],[38,15],[27,9],[16,15],[0,19]],p.accent);
+    polygon([[0,0],[54,0],[54,2],[0,2]],p.edge+'80');
+   }else{
+    polygon([[2,1],[16,7],[27,2],[38,7],[52,1],[52,4],[38,10],[27,5],[16,10],[2,4]],p.accent);
+    x.strokeStyle=p.accent+'99';x.lineWidth=.45;x.strokeRect(2,20,50,1);
+   }
+  }
+  x.fillStyle=p.ink;x.textAlign='center';x.textBaseline='middle';
+  if(lid){x.font=p.face==='lyte'?'bold 8px sans-serif':p.face==='craft'?'bold 8.5px Georgia':'bold 7.8px Georgia';x.fillText(p.word,27,H*.72,49)}
+  else{x.font='bold '+(p.line.length>10?'5.4':'6.7')+'px sans-serif';x.fillText(p.line,27,15,48)}
+  x.restore();
  }
  function mark(){
   x.fillStyle=p.accent;x.textAlign='center';x.textBaseline='middle';
@@ -328,8 +367,11 @@ function cigPackProjection(x,P,p,open=false,count=cigarettePackCount){
  x.restore();
  shape(face(0,front),[p.bg,p.bg,p.edge],'#ffffff25');
  print(P,d,0,front,H=>{
-  mark();
-  x.fillStyle=p.ink;x.font='bold 6.8px Georgia';x.textAlign='center';x.textBaseline='middle';x.fillText(p.line+'  '+p.number,27,15,49);
+  if(p.face)printNewFace(H);
+  else{
+   mark();
+   x.fillStyle=p.ink;x.font='bold 6.8px Georgia';x.textAlign='center';x.textBaseline='middle';x.fillText(p.line+'  '+p.number,27,15,49);
+  }
   x.fillStyle=p.ink+'bb';x.fillRect(2,21,50,.63);
   // Original fictional warning-panel typography, no brand logo reproduction.
   x.fillStyle=p.ink;x.font='4.25px system-ui';x.textAlign='left';
@@ -343,7 +385,8 @@ function cigPackProjection(x,P,p,open=false,count=cigarettePackCount){
   shape(face(front,h),[p.bg,p.edge,p.bg], '#ffffff33',Q);
   shape([[-w,-d,h],[w,-d,h],[w,d,h],[-w,d,h]],[p.bg,p.edge],'#ffffff30',Q);
   print(Q,d,front,h,H=>{
-   mark();x.fillStyle=p.ink;x.font='bold 7.7px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText(p.word,27,H*.58,50);
+   if(p.face)printNewFace(H,true);
+   else{mark();x.fillStyle=p.ink;x.font='bold 7.7px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText(p.word,27,H*.58,50)}
    x.fillStyle=p.accent;x.fillRect(3,H-3,48,.8)
   })
  }else{
@@ -353,7 +396,7 @@ function cigPackProjection(x,P,p,open=false,count=cigarettePackCount){
   shape([[-w,-d,h],[w,-d,h],[w,d,h],[-w,d,h]],['#c4c0b3','#ede7d9','#b3aa99'],'#d8d0be',Q);
   shape(boxSide(1,[back,front],[h,h]),[p.bg,p.edge],'#ffffff35',Q);
   shape(face(front,h,d),[p.bg,p.edge,p.bg],'#d0cab9',Q);
-  print(Q,d,front,h,H=>{x.textAlign='center';x.textBaseline='middle';x.fillStyle=p.ink;x.font='bold 6.3px Georgia';x.fillText(p.word,27,H*.55,48)});
+  print(Q,d,front,h,H=>{if(p.face)printNewFace(H,true);else{x.textAlign='center';x.textBaseline='middle';x.fillStyle=p.ink;x.font='bold 6.3px Georgia';x.fillText(p.word,27,H*.55,48)}});
  }
 }
 function drawDeskCigarette(P,id){
@@ -775,6 +818,7 @@ function sheetSize(q){
 function setName(q){const {n,k}=sheetSize(q);return n>1||k>1?'紙×'+n+' ・ クラッチ×'+(q.tip||q.tipPlaced?k:0):''}
 function validCraft(f){if(f===undefined)return true;if(f?.refBreak!==undefined&&(typeof f.refBreak!=='string'||!/^[01]{1,13}$/.test(f.refBreak)))return false;const cap={grind:20,switches:100,dir:1,fill:1,folds:tipFoldMax,tip:1,roll:4,lean:1,taps:16,style:1,top:1,twist:1};return f&&['level','core','bias'].every(k=>f[k]===undefined||Number.isFinite(f[k])&&f[k]>=(k==='bias'?-1:0)&&f[k]<=1)&&validSet(f)&&validLots(f.lots)&&(f.amount===undefined||Number.isFinite(f.amount)&&f.amount>0&&f.amount<=1e6)&&(f.tipX===undefined||Number.isFinite(f.tipX)&&Math.abs(f.tipX)<=68&&Number.isFinite(f.tipZ)&&Math.abs(f.tipZ)<=22)&&Object.keys(cap).every(k=>Number.isFinite(f[k])&&Math.abs(f[k])<=cap[k]&&((k==='lean'||k==='dir')||f[k]>=0))}
 function normalize(x){x={stock:[],paperReverse:false,trim:0,...x,...picks(x),king:x.king===true};
+ if(Array.isArray(x.cigReserve)&&x.cigReserve.length>=3&&x.cigReserve.length<CIG_PACKS.length)x.cigReserve=[...x.cigReserve,...CIG_PACKS.slice(x.cigReserve.length).map(()=>-1)];
  if(!x.layoutRev){
   const {mill,book}=x.pos;
   if(mill[0]===2&&mill[1]===-88){
@@ -851,7 +895,7 @@ function deskZoomTo(direction){
  zoomAnim=requestAnimationFrame(step)
 }
 function valid(v){let n=(x,a,b)=>Number.isFinite(x)&&a<=x&&x<=b,integer=(x,a,b)=>Number.isSafeInteger(x)&&n(x,a,b),pair=(x,a,b)=>Array.isArray(x)&&x.length===2&&n(x[0],-a,a)&&n(x[1],-b,b);
- return v?.v===3&&(v.cigReserve===undefined||Array.isArray(v.cigReserve)&&v.cigReserve.length===CIG_PACKS.length&&v.cigReserve.every(q=>integer(q,-1,cigarettePackCount)))&&(v.lighterPos==null||pair(v.lighterPos,1800,720)&&v.lighterPos[1]>=-228)&&(v.ashPos==null||pair(v.ashPos,1800,720)&&v.ashPos[1]>=-228)&&validBench(v.bench)&&(v.palmShare==null||v.palmShare.pass==='waiting'&&(v.palmShare.parkedUntil==null||integer(v.palmShare.parkedUntil,0,Number.MAX_SAFE_INTEGER))&&validStock([v.palmShare.item])&&v.palmShare.shared&&integer(v.palmShare.at,0,Number.MAX_SAFE_INTEGER)&&n(v.palmShare.shared.burn,0,300000)&&n(v.palmShare.shared.ashAt,0,v.palmShare.shared.burn))&&validStock(v.stock)&&(v.personal==null||validStock([v.personal.item])&&integer(v.personal.at,0,Number.MAX_SAFE_INTEGER))&&(v.ashRest===undefined||Array.isArray(v.ashRest)&&v.ashRest.length<=1000&&v.ashRest.every(q=>q&&validStock([q.item])&&integer(q.at,0,Number.MAX_SAFE_INTEGER)))&&(v.paperReverse===undefined||typeof v.paperReverse==='boolean')&&(v.trim===undefined||n(v.trim,0,1))&&(v.grinderAngle===undefined||n(v.grinderAngle,-PI,PI))&&(v.jointAngle===undefined||n(v.jointAngle,-PI,PI))&&validCraft(v.craft)&&integer(v.coins,0,9e15)&&integer(v.no,0,1e9)&&integer(v.step,0,count)&&(!v.held&&v.held===''||keys.includes(v.held))&&keys.every(k=>Array.isArray(v.pos?.[k])&&v.pos[k].length===2&&n(v.pos[k][0],-1800,1800)&&n(v.pos[k][1],-228,720))&&pair(v.pan,116,94)&&n(v.p,0,3)&&Array.isArray(v.quality)&&v.quality.length===3&&v.quality.every(x=>n(x,0,100))&&integer(v.last,0,500)}
+ return v?.v===3&&(v.cigReserve===undefined||Array.isArray(v.cigReserve)&&(v.cigReserve.length>=3&&v.cigReserve.length<=CIG_PACKS.length)&&v.cigReserve.every(q=>integer(q,-1,cigarettePackCount)))&&(v.lighterPos==null||pair(v.lighterPos,1800,720)&&v.lighterPos[1]>=-228)&&(v.ashPos==null||pair(v.ashPos,1800,720)&&v.ashPos[1]>=-228)&&validBench(v.bench)&&(v.palmShare==null||v.palmShare.pass==='waiting'&&(v.palmShare.parkedUntil==null||integer(v.palmShare.parkedUntil,0,Number.MAX_SAFE_INTEGER))&&validStock([v.palmShare.item])&&v.palmShare.shared&&integer(v.palmShare.at,0,Number.MAX_SAFE_INTEGER)&&n(v.palmShare.shared.burn,0,300000)&&n(v.palmShare.shared.ashAt,0,v.palmShare.shared.burn))&&validStock(v.stock)&&(v.personal==null||validStock([v.personal.item])&&integer(v.personal.at,0,Number.MAX_SAFE_INTEGER))&&(v.ashRest===undefined||Array.isArray(v.ashRest)&&v.ashRest.length<=1000&&v.ashRest.every(q=>q&&validStock([q.item])&&integer(q.at,0,Number.MAX_SAFE_INTEGER)))&&(v.paperReverse===undefined||typeof v.paperReverse==='boolean')&&(v.trim===undefined||n(v.trim,0,1))&&(v.grinderAngle===undefined||n(v.grinderAngle,-PI,PI))&&(v.jointAngle===undefined||n(v.jointAngle,-PI,PI))&&validCraft(v.craft)&&integer(v.coins,0,9e15)&&integer(v.no,0,1e9)&&integer(v.step,0,count)&&(!v.held&&v.held===''||keys.includes(v.held))&&keys.every(k=>Array.isArray(v.pos?.[k])&&v.pos[k].length===2&&n(v.pos[k][0],-1800,1800)&&n(v.pos[k][1],-228,720))&&pair(v.pan,116,94)&&n(v.p,0,3)&&Array.isArray(v.quality)&&v.quality.length===3&&v.quality.every(x=>n(x,0,100))&&integer(v.last,0,500)}
 function save(){try{window.syncAshSlots?.();localStorage.setItem(KEY,JSON.stringify(s));$('err').textContent='';$('status').textContent='端末に保存済み';return true}catch{$('status').textContent=$('err').textContent='自動保存できません。ファイルに書き出してください。';return false}}
 function legacy(s){
  const num=(v,lo,hi)=>Number.isFinite(v)&&v>=lo&&v<=hi, int=(v,lo,hi)=>Number.isSafeInteger(v)&&num(v,lo,hi);
@@ -5546,7 +5590,7 @@ const kiefWeight=n=>n>0&&n<.01?'0.01 g未満':n.toLocaleString('ja',{maximumFrac
 // Inventory is game-only. A first starter pack costs zero CR; later packs
 // consume in-game credits. A legacy table pack seeds the inventory on migration.
 function cigaretteReserve(){
- const reserve=Array.isArray(s.cigReserve)?s.cigReserve.slice():CIG_PACKS.map(()=>-1);
+ const reserve=CIG_PACKS.map((_,i)=>s.cigReserve?.[i]??-1);
  const t=s.bench?.items.find(q=>q.k==='cigpack');if(t)reserve[t.cigId]=t.count;
  return reserve
 }
