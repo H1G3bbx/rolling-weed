@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v170rejsave"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v171restore"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -916,8 +916,8 @@ function legacy(s){
 for(const key of [KEY,'rw76.v1','rw76'])try{
  const t=JSON.parse(localStorage.getItem(key));
  if(valid(t)){s=normalize(t);keyOk=key===KEY;break}
- if(legacy(t)){s=fresh(t.coins,t.no);break}
- if(Array.isArray(t)&&t.length===2&&valid(fresh(...t))){s=fresh(...t);break}
+ if(legacy(t)){s=fresh(t.coins,t.no);keyOk=key===KEY;break}
+ if(Array.isArray(t)&&t.length===2&&valid(fresh(...t))){s=fresh(...t);keyOk=key===KEY;break}
 }catch{}
 try{const raw=localStorage.getItem(KEY);if(raw!==null&&!keyOk){const bk=KEY+'.rejected',old=localStorage.getItem(bk);if(old===null)localStorage.setItem(bk,raw);else if(old!==raw)saveBlocked=true}}catch{saveBlocked=true}
 function flash(msg){$('toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',1800)}
@@ -5530,7 +5530,7 @@ function settingsTap(button,run){
  settingsDialog.addEventListener('cancel',()=>{if(settingsDialog.open)settingsDialog.close()});
 $('backup').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='rolling-weed-save.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),15000)};
 $('restore').onclick=()=>$('file').click();$('file').onchange=async e=>{let file=e.target.files[0];e.target.value='';if(!file)return;let obj;try{if(file.size>2000000)throw Error();obj=JSON.parse(await file.text());if(!valid(obj)&&!legacy(obj))throw Error()}catch{$('status').textContent='読込失敗。今のデータは変えていません。';return}
- if(confirm(legacy(obj)?'旧版の売上と納品数だけを移します。作りかけはリセットされます。よろしいですか？':'現在のセーブを選択したデータで置き換えますか？')){s=legacy(obj)?fresh(obj.coins,obj.no):normalize(obj);save();window.syncPersonal?.();ui();$('settings').close()}};
+ const wasBlocked=saveBlocked;if(confirm((wasBlocked?'保護中の破損データ(退避済み)の元の保存を上書きします。':'')+(legacy(obj)?'旧版の売上と納品数だけを移します。作りかけはリセットされます。よろしいですか？':'現在のセーブを選択したデータで置き換えますか？'))){const prev=s;s=legacy(obj)?fresh(obj.coins,obj.no):normalize(obj);saveBlocked=false;if(!save()){s=prev;saveBlocked=wasBlocked;ui();return}window.syncPersonal?.();ui();$('settings').close()}};
 for(let t of ['gesturestart','gesturechange','gestureend','dblclick','contextmenu'])$('room').addEventListener(t,e=>e.preventDefault(),{passive:false});
 // Pointer events own desk gestures. The native touch layer must never
 // cancel an admitted pair or a drag merely because another finger lands.
