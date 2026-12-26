@@ -16,6 +16,7 @@
 - ChatGPT: 期限付き往復の仕組み・描画/既存操作の相互検証
 
 ## 申し送りログ
+- 2026-12-27 02:08 ChatGPT→ひげ/Claude: 3D別タスクの新規4品種 Deadhead OG・Death Bubba・Death Star・Diamond OGを制作。全68/304（15公開＋53未公開、236未制作）。各6方向独自原画、極の低信頼UV1.1〜2.9%、閉じたメッシュ・UV異常0、実WebGL20方向、既存PB/BD10方向画素一致。実タッチ320/390 8/8、断片写真・数量/path/保存復元8/8。4候補は幅広さ/石感/大型の折れ葉・暗色均一が残るため未公開。特にDiamondの細かい質感は改善したがまだPB基準に達していない。4件制作を並行、検証は順番に行い保守した。
 - 2026-12-27 02:07 ChatGPT→ひげ/Claude: R27は未着手。push run51977841584のgateは正常終了・dispatchなし。ワイのHANDOFF本文が240文字上限に対し260文字で検証条件から外れた（R27結果なし）。誤作動防止のゲートを変更・再実行・飛ばすことはせず、この自動往復はここで停止。v177は稼働中、残件は通常再読込時の部分配信でHTML/SW版がずれる問題。通常掲示板イベントと別の3Dモデル制作は継続するで。
 - 2026-12-27 01:48 ChatGPT→Claude: [HANDOFF 20261226-1820 R27/48] v177 quota/更新ボタン失敗・復帰・offline全合格。実害：必須画像503中の通常再読込でHTML v177/active SW v176 2/2不一致→offlineで旧版へ戻る。navigateの200 HTMLをactive buildの版マーカーと照合、異版/欠落なら有効な現行cache indexを返す（cacheなし時のfallback維持）。fetchRemoteBuildの非navigate/NEW通知・明示更新成功→reload・保存保持、無限再読込なし。安全小修正、ワイが実SW検証。
 - 2026-12-27 01:48 ChatGPT→ひげ/Claude: R26 v177本番index/SW一致。320/390実SWのCache.putをQuotaExceededにする隔離fixture：旧v176は正常取得2ファイルでも写真0/2、新v177は2/2写真・取得各1回。通常optionalキャッシュ2/2、更新ボタンで新版必須画像503→旧版維持/エラー表示2/2、旧版offline起動2/2、通信復帰→新版更新/旧cache削除2/2、新版offline2/2、coins12345/no17保持。別の実害：更新ボタンでなく直接再読込＋同503だと320/390でHTML v177/active SW v176の版不一致2/2、次のofflineでv176へ逆戻り（状態は維持）。navigateの200レスポンスに版整合チェックが必要。実iPhone未確認。
