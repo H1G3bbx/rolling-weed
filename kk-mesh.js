@@ -57,6 +57,10 @@ function needsKKAsset(name){
  const a=kkModelAssets.get(name);
  return !!(a&&(!a.mesh||(a.optional&&!a.mesh.surface&&!(a.surfaceRetryAt>Date.now()))));
 }
+function missingKKAsset(name){
+ const a=kkModelAssets.get(name);
+ return !!(a&&(!a.mesh||(a.optional&&!a.mesh.surface)));
+}
 function loadKKSurface(a){
  return new Promise(resolve=>{
   const image=new Image();image.decoding='async';
@@ -96,19 +100,20 @@ function watchKKAsset(name,active,refresh){
  const stop=()=>{clearTimeout(timer);removeEventListener('online',onOnline)};
  const run=force=>{
   clearTimeout(timer);
-  if(!active()||!needsKKAsset(name)){stop();return}
+  if(!active()||!missingKKAsset(name)){stop();return}
   const a=kkModelAssets.get(name);
   if(force){a.retryAt=0;a.surfaceRetryAt=0}
   requestKKMesh(name).then(asset=>{
    if(!active()){stop();return}
    if(asset)refresh(asset);
-   if(!needsKKAsset(name)||++tries>=2){stop();return}
+   if(!missingKKAsset(name)||++tries>=2){stop();return}
    timer=setTimeout(()=>run(false),15500)
   })
  };
  const onOnline=()=>{if(tries<2){tries++;run(true)}};
  addEventListener('online',onOnline);
- run(false)
+ // Callers may run before showModal(); check active() on the next tick so a cold first open still fetches.
+ timer=setTimeout(()=>run(false),0)
 }
 function tabletopKK(name,redraw){
  const a=kkModelAssets.get(name);
