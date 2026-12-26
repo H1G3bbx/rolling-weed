@@ -55,11 +55,11 @@ function parseKKMesh(buffer,fitWide=false){
 }
 function needsKKAsset(name){
  const a=kkModelAssets.get(name);
- return !!(a&&(!a.mesh||(a.optional&&!a.mesh.surface&&!(a.surfaceRetryAt>Date.now()))));
+ return !!(a&&(!a.mesh||(!a.mesh.surface&&!(a.surfaceRetryAt>Date.now()))));
 }
 function missingKKAsset(name){
  const a=kkModelAssets.get(name);
- return !!(a&&(!a.mesh||(a.optional&&!a.mesh.surface)));
+ return !!(a&&(!a.mesh||!a.mesh.surface));
 }
 function loadKKSurface(a){
  return new Promise(resolve=>{
@@ -72,7 +72,7 @@ function requestKKMesh(name){
  const a=kkModelAssets.get(name);
  if(!a)return Promise.resolve(null);
  if(a.mesh){
-  if(!a.optional||a.mesh.surface||a.surfaceRetryAt>Date.now())return Promise.resolve(a.mesh);
+  if(a.mesh.surface||a.surfaceRetryAt>Date.now())return Promise.resolve(a.mesh);
   // A geometry-only success remains usable while failed optional texture retries.
   if(!a.loading)a.loading=loadKKSurface(a).then(at=>{
    if(at){a.mesh.surface=at;a.surfaceRevision=(a.surfaceRevision||0)+1}
@@ -89,7 +89,7 @@ function requestKKMesh(name){
    return r.arrayBuffer();
   }).then(buf=>parseKKMesh(buf,a.fitWide));
   a.loading=Promise.all([geometry,surface]).then(([mesh,at])=>{
-   mesh.surface=at;mesh.frame=a.frame;mesh.inferredDetail=a.inferredDetail;if(a.optional&&!at)a.surfaceRetryAt=Date.now()+15000;return a.mesh=mesh;
+   mesh.surface=at;mesh.frame=a.frame;mesh.inferredDetail=a.inferredDetail;if(!at)a.surfaceRetryAt=Date.now()+15000;return a.mesh=mesh;
   }).catch(()=>{if(a.optional)a.retryAt=Date.now()+15000;return null}).finally(()=>a.loading=null);
  }
  return a.loading;
