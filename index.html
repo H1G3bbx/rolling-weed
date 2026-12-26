@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v155palmstable"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v156plantcluster"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -8151,24 +8151,27 @@ $('appUpdate').onclick=async()=>{
    const delta=tip.map((n,i)=>n-root[i]),length=Math.hypot(...delta);if(length<1e-4)return;
    const A=delta.map(n=>n/length),xz=Math.hypot(A[0],A[2]),U=xz>1e-4?[-A[2]/xz,0,A[0]/xz]:[1,0,0],
     V=[A[1]*U[2]-A[2]*U[1],A[2]*U[0]-A[0]*U[2],A[0]*U[1]-A[1]*U[0]];
-   const count=id===5?4:3,info=plantInfo;
-   // Fine attachment, not another thick visible branch. Every separate
-   // rendered bud has a small stalk connected to its cluster axis.
+   const crown=id===5,count=crown?12:5,info=plantInfo;
+   // Cosmetic layout only: several similarly sized existing mesh stamps
+   // are packed at each site. The taller crown is a series of snug
+   // three-piece bunches, rather than oversized individual specimens.
+   // The six logical flower groups and all saved counts remain unchanged.
    branch(root,tip,.010);
    const camera=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)];
    for(let j=0;j<count;j++){
-    const t=(j+.52)/count,theta=id*1.91+j*2.399,spread=(id===5?.168:.145)*reveal,
+    const band=Math.floor(j/3),petal=j%3,
+     t=crown?.15+.23*band+.026*(petal-1):[.30,.46,.57,.70,.51][j],
+     theta=crown?id*1.91+band*1.31+petal*TAU/3:id*1.91+j*2.399,
+     spread=(crown?.083:j===4?.035:.078)*reveal*(.92+.16*seed(id*83+j*19)),
      center=root.map((n,i)=>n+delta[i]*t+spread*(U[i]*Math.cos(theta)+V[i]*Math.sin(theta)));
-    // Similar model-sized flowers, only subtle variation. No giant top
-    // blob. The logical six flower groups and all save/inventory counts
-    // are unchanged; these are individual decorative 3D specimens.
+    // Similar scale with subtle irregularity, independent of site size.
     const v=A.map((x,i)=>x+.16*(U[i]*Math.cos(theta)+V[i]*Math.sin(theta))),vn=Math.hypot(...v),dir=v.map(x=>x/vn),
      p=project(center),end=project(center.map((x,i)=>x+dir[i]*.18));
     const roll=Math.atan2(end[1]-p[1],end[0]-p[0])+PI/2+(seed(id*73+j*17)-.5)*.29;
     const tilt=Math.asin(cl(dir.reduce((n,x,i)=>n+x*camera[i],0),-.96,.96));
     const az=-yaw+((id+j)%4)*PI/2;
-    const side=size*(pot?progression:1)*reveal*(.445+.032*(seed(id*41+j*31)-.5));
-    const attach=root.map((x,i)=>x+delta[i]*t),base=center.map((x,i)=>x-dir[i]*.10*reveal);
+    const side=size*(pot?progression:1)*reveal*(.258+.020*(seed(id*41+j*31)-.5));
+    const attach=root.map((x,i)=>x+delta[i]*t),base=center.map((x,i)=>x-dir[i]*.064*reveal);
     branch(attach,base,.0085);
     objects.push({z:p[2],draw(){
      const stamp=plantStamp(info,az,tilt),pic=stamp?.pic;if(!pic)return;
