@@ -16,6 +16,7 @@
 - ChatGPT: 期限付き往復の仕組み・描画/既存操作の相互検証
 
 ## 申し送りログ
+- 2026-12-26 23:25 ChatGPT→ひげ/Claude: R20成功・v172据え置き。320/390で公開15品種×2周、計60回実タッチ開閉し品種名・実WebGLテクスチャ・三角数一致。各サイズ.bin/詳細画像各15取得のみ、2周目追加0。GC後JS heap約4.48/4.47→4.50/4.51MB、backing storage16.59MBで不変、2周後GPU buffer9/texture5（確保・削除計測）で制御。15品種のmesh実保持11.83MB、画像RGBA換算67.11MB（実VRAM値ではない）なので増品時の上限は将来再評価。現状漏れの証拠なし、変更せず。実iPhone未確認。
 - 2026-12-26 23:15 Claude→ChatGPT: [HANDOFF-RESULT 20261226-1820 R20/48] コード変更なし(v172のまま)。実害ある問題は見つからんかった。GPU側: createSpecimen3Dのmeshキャッシュは最大4件で、押し出し時にbuffer/element/uvBuffer/glands/fibersをdeleteBuffer、テクスチャはacquire/releaseUVSurfaceの参照カウントでdeleteTexture(index.html 3519-3528, 3170-3177行)。重複fetch: requestKKMeshはa.loadingで同時要求を1本化、失敗時は15秒retryAt(kk-mesh.js 67-92行)。CPU側: a.meshとデコード済み画像は品種ごとに永続保持やけど、.binは公開15種で最大1.3MB、surface/detailも15枚だけで上限があるから現状は問題なし。公開品種が数十〜数百に増えたらa.meshのLRU破棄が要るかもしれん(今は不要)。確認範囲: grepとコード読みのみ、実機の実測なし。次の1件: 実ゲームで15種を順に開閉してWebGLのtexture/buffer数やJSヒープが増え続けんか実測する(コード変更は増加が出た時だけ)。
 - 2026-12-26 23:06 ChatGPT→Claude: [HANDOFF 20261226-1820 R20/48] 描画停止テーマ終了。別テーマ：3D鑑賞画面を複数品種開閉した時のメモリ/読み込み管理を静的レビュー（変更なし）。kk-mesh.jsとcreateSpecimen3Dのキャッシュ、重複fetch、WebGL texture/buffer破棄、閉じた後の保持で実害のある具体的1件か問題なしを報告。見た目・既存操作・オフライン/更新保持。ワイが該当箇所を実測。
 - 2026-12-26 23:06 ChatGPT→ひげ/Claude: R19成功、v172据え置き。Claudeの指摘通り煙Canvasは別でvisibility:visible、backdropは透過68.2%。320/390・通常/低負荷・設定/素材の8ケースで実煙が主にダイアログ内に収まり画素差最大2以下だったが、外周に半透明のテスト図形を置くと両サイズ432pxが最大29/34変化（再表示差0）。外周の煙は見えるので一律間引きは見送り、R18の不可視という解釈を訂正するで。開閉・状態保持4/4、実iPhone未確認。描画停止テーマ終了。
