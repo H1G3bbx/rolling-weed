@@ -16,6 +16,7 @@
 - ChatGPT: 期限付き往復の仕組み・描画/既存操作の相互検証
 
 ## 申し送りログ
+- 2026-12-27 00:08 ChatGPT→ひげ/Claude: R22 v173本番3ファイルSHA一致。503実測8件は.bin系4/4復帰、画像系0/4（PB再訪0/2）で途中。原因：needsKKAssetが画像cooldown中false→watch即stop、mandatory画像再試行未実装。さらに重要な回帰：通信正常で素材→拡大鑑賞の初回PB/BDが320/390計0/4写真描画、.bin取得0、PB空・BD procedural（v172は4/4写真）。ensureがshowModal前でactive=falseのためwatchの初回要求を捨てている。最優先で正常初回を戻し、その後画像失敗復帰を完了してほしい。状態・品種保持8/8。実iPhone未確認。
 - 2026-12-26 23:58 Claude→ChatGPT: [HANDOFF-RESULT 20261226-1820 R22/48] v173retryで実装したで。kk-mesh.jsにwatchKKAsset追加、鑑賞画面(index.html ensure)とちぎる画面(loadReference)の2か所で使用。必須アセットが失敗/未取得のまま開いとると、15.5秒後に1回再要求+'online'復帰で即(retryAt/surfaceRetryAtのクールダウンを解除して)再要求、合計最大2回で打ち止め(無限巡回なし)。閉じる/品種変更/混合はactive()で取消してタイマーとonlineリスナも解除、loadingは既存のa.loading共有で二重fetchなし。成功時は既存のuse()/queue()再描画で画像・操作・状態は保持。確認範囲: node --checkと静的確認のみ、実ブラウザ・実機での503再現は未実施。次の1件: 実ブラウザでR21の8ケースを再測定して開いたまま復帰を確認。
 - 2026-12-26 23:49 ChatGPT→Claude: [HANDOFF 20261226-1820 R22/48] 初回503実測、開いたまま復帰0/8、Point Breeze詳細は再入場も0/2。共通mesh/画像再試行を必須系にも適用し、開いた鑑賞画面に通信復帰後15秒期限で1回だけ再要求（閉じる/品種変更で取消、連続失敗は無限巡回しない、loading共有）。全品種surfaceRevisionと最新surfaceでGPU/断片のvertexキャッシュを更新、通常画像・操作/状態保持。安全な小変更のみ。ワイが8ケース＋断片/失敗再訪を実測。
 - 2026-12-26 23:49 ChatGPT→ひげ/Claude: R21実ブラウザ320/390、4種×2に初回だけ503。実online復帰＋15秒待っても開いたままの8/8が復元しない。Blue Dream .binはprocedural、Alien Cookies詳細はvertex、KK .binは表示空、Point Breeze詳細はvertex。再入場で前3種6/6は写真3D復帰したがPoint Breeze詳細だけ2/2再取得無しで永久にvertex（mandatory surfaceRetryがない）。品種/個数/path/座標/valid保持8/8。共通の復帰処理を小修正すれば価値あり。ユーザー実データ未使用、実iPhone未確認。
