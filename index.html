@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v151palmtalk"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v152palmmumble"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -1032,6 +1032,7 @@ const PALM_LINES={
  ok:['なるほど、こう来たか。','ふむ、悪くないな。','まあまあってとこだな。','クセはあるけど嫌いじゃない。','味はある、うん。','ほー、そう来るか。','ちょい荒いけど愛嬌だな。','まぁ、こんなもんか。'],
  mid:['もう少し味わってみるか。','ゆっくり吸うか。','まだまだいけるな。','じっくり行こうぜ。','味が変わってきたな。','いい煙だ、続けよう。','ふー、落ち着くわ。','時間忘れるな、これ。'],
  late:['ふう、あと少しだ。','そろそろ終わりかな。','名残惜しいな。','もう終盤か、早ぇな。','ラストいくよ。','あっという間だな。'],
+ mumble:['ブツブツ…これ絶対ブリブリやん…','…ブリッてるなぁ、我ながら','ふふ…ブリブリ、ブリブリ…','ブリッブリのグリッグリ…','あー、グリグリになっちまったよ…','…やべ、グリグリになってた','ブツブツ…昨日の夢、ブリブリだった','…ぶりぶり…ぐりぐり…','…ひとりでやってて笑えてきた','…ブリ→グリ→ブリ…','俺、何言ってんだ…ブリッてるな','ぶつぶつ…ニキ、巻き上手くなったな…','…これ、ファニーな夢の味だな','…グリグリの話は内緒だぜ'],
  done:['吸い終わったよ。ありがとな。','ごちそうさん。','いい時間だったぜ。','また頼むよ、ニキ。','満足、満足。','今日イチだったわ。','最高の一本だった。','次も期待してるぜ。']
 };
 function palmLine(t,slot,key){
@@ -1305,9 +1306,9 @@ function customerScene(){
  passControls.hidden=true;
  const n=Math.floor(ms/75000),phase=ms%25000,age=ms%75000;
  const [x,y]=bossPos(),end=n>=4;
- const talk=age>=1100&&age<9000||end;
+ const mumbleSlot=age>=31000&&age<36000?1:age>=53000&&age<58000?2:0,talk=age>=1100&&age<9000||end||mumbleSlot>0;
  // Sparse redraws: animate only the puff; the ember otherwise rests.
- const delay=end?307000-ms:Math.min(phase<3900?82:25000-phase,age<1100?1100-age:age<9000?9000-age:75000-age);
+ const delay=end?307000-ms:Math.min(phase<3900?82:25000-phase,age<1100?1100-age:age<9000?9000-age:age<31000?31000-age:age<36000?36000-age:age<53000?53000-age:age<58000?58000-age:75000-age);
  puffTimer=setTimeout(draw,Math.max(16,delay));
  g.save();g.translate(x,y);g.scale(u,u);
  if(!end){
@@ -1347,7 +1348,7 @@ function customerScene(){
  }
  g.restore();
  if(talk){
-  const phrase=opinion(t,n),size=Math.max(13,Math.min(17,u*15));
+  const phrase=mumbleSlot&&!end?palmLine(t,20+n*3+mumbleSlot,'mumble'):opinion(t,n),size=Math.max(13,Math.min(17,u*15));
   g.save();g.font='bold '+size+'px system-ui';
   const w=Math.min(W-12,g.measureText(phrase).width+26),cx=cl(x,w/2+6,W-w/2-6),cy=Math.max(80,y+42*u);
   box(cx-w/2,cy-15,w,30,12,'#102420f5');
