@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v141traytap"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v142conetip"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -2313,12 +2313,13 @@ function tool(k,x,y,m,tilt=0,at=null,scoop=null){
  if(wrap<.97&&(st>=10||f().tipPlaced)&&paperMotion?.step!==9){
   for(const seg of [{...f(),tipId:s.tipId},...(f().extras||[])]){
   const xx=seg.tipX??-55,zz=(seg.tipZ??0)*(1-wrap),R=5.6*taper(xx/half),tip=TIPS[seg.tipId];
-  const cap=(t,r)=>P(xx+t,zz+sn(r)*R,1+R*(1+cs(r)));
+  const dir=xx<0?1:-1,kf=tip.flare>1?(tip.flare>3?.42:.32):0,rr=t=>R*(1+kf*dir*t/11),
+   cap=(t,r)=>{const Rt=rr(t);return P(xx+t,zz+sn(r)*Rt,1+Rt*(1+cs(r)))};
   g.save();g.globalAlpha=cl((.97-wrap)*3,0,1);
   face([cap(-11,-PI/2),cap(11,-PI/2),cap(11,PI/2),cap(-11,PI/2)],tip.color,'#876c49');
   line([...cap(-11,-.25),...cap(11,-.25)],'#fffdf2c0',1.5*m);
   face(Array.from({length:20},(_,i)=>cap(-11,i*TAU/20)),'#60442e',tip.color);
-  line(Array.from({length:18},(_,i)=>P(xx-11,zz+sn(i*.53)*(R-1)*(1-i/20),1+R+cs(i*.53)*(R-1)*(1-i/20))).flat(),'#dcc496',m);
+  line(Array.from({length:18},(_,i)=>{const Rt=rr(-11);return P(xx-11,zz+sn(i*.53)*(Rt-1)*(1-i/20),1+Rt+cs(i*.53)*(Rt-1)*(1-i/20))}).flat(),'#dcc496',m);
   g.restore()
   }
  }
