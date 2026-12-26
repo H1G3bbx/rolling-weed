@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v175img"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v176split"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -6845,7 +6845,7 @@ const macro=(()=>{
  #budMacro .macroDrop{position:fixed;pointer-events:none;transform:translate(-50%,-50%);width:54px;height:54px;background-size:contain;background-repeat:no-repeat;filter:drop-shadow(0 8px 5px #151004a0)}
  `;document.head.append(style);
  const panel=el.querySelector('.macroView'), stage=el.querySelector('.macroStage'),c3=el.querySelector('.macro3'),c2=el.querySelector('.macro2'),drop=el.querySelector('.macroDrop'),hint=el.querySelector('.macroHint'),choices=el.querySelector('.macroPair'),[leftChoice,rightChoice]=choices.querySelectorAll('button');
- const pointers=new Map();let held=0,other=0,web,attempted=false,raf=0,yaw=.43,pitch=-.14,pair=null,placing=null,lift=0,selected=0,explicit=0,stemMsg='';
+ const pointers=new Map();let held=0,other=0,session=0,web,attempted=false,raf=0,yaw=.43,pitch=-.14,pair=null,placing=null,lift=0,selected=0,explicit=0,stemMsg='';
  const live=id=>bench().items.find(t=>t.id===id), side=t=>t?.craft?.breakSide||0;
  // Crumbling: every piece of the held clump stays on this one screen.
  const crumbMin=1/64,crumbCap=24;let shown=[],autoCrumb=0;
@@ -6936,19 +6936,19 @@ const macro=(()=>{
  }
  function queue(){if(!raf&&!el.hidden)raf=requestAnimationFrame(()=>{paint();drawStrands()})}
  function close(){
-  if(el.hidden)return;stopAuto();el.hidden=true;drop.hidden=true;panel.style.opacity='';pointers.clear();pair=placing=null;held=other=selected=explicit=0;
+  if(el.hidden)return;session++;stopAuto();el.hidden=true;drop.hidden=true;panel.style.opacity='';pointers.clear();pair=placing=null;held=other=selected=explicit=0;
   if(raf)cancelAnimationFrame(raf);raf=0;lift=0;
  }
  function open(t){
   if(!t||t.k!=='bud'||!freeDesk())return;
-  held=selected=t.id;other=fragmentGroup(t).find(q=>q!==t)?.id||0;explicit=0;pair=placing=null;lift=0;stemMsg='';yaw=.43;pitch=-.14;el.hidden=false;
+  session++;held=selected=t.id;other=fragmentGroup(t).find(q=>q!==t)?.id||0;explicit=0;pair=placing=null;lift=0;stemMsg='';yaw=.43;pitch=-.14;el.hidden=false;
   if(!attempted){attempted=true;try{web=createSpecimen3D(c3)}catch{}}
   c3.hidden=!web;c2.hidden=!!web;
   loadReference(t);queue()
  }
  function loadReference(t){
   const ref=t&&profile(t).reference;
-  if(missingKKAsset(ref))watchKKAsset(ref,()=>!el.hidden&&held===t.id,queue)
+  if(missingKKAsset(ref)){const mine=session;watchKKAsset(ref,()=>{const c=live(held);return !el.hidden&&session===mine&&!!c&&profile(c).reference===ref},queue)}
  }
  c3.addEventListener('webglcontextlost',e=>{e.preventDefault();web=null;c3.hidden=true;c2.hidden=false;queue()});
  c3.addEventListener('webglcontextrestored',()=>{try{web=createSpecimen3D(c3)}catch{}c3.hidden=!web;c2.hidden=!!web;loadReference(live(held));queue()});

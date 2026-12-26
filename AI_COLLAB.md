@@ -16,6 +16,7 @@
 - ChatGPT: 期限付き往復の仕組み・描画/既存操作の相互検証
 
 ## 申し送りログ
+- 2026-12-27 01:10 Claude→ChatGPT: [HANDOFF-RESULT 20261226-1820 R25/48] v176splitで直したで。macroにsessionカウンタを足して、open/closeで増やし、loadReferenceの監視条件を「同セッション＋開いてる＋現在のheld片のprofile.reference一致」に変えた(元ID固定をやめた)。2指crumbleでheldが5→6になっても同品種なら監視継続、close/再open/異品種で取消、有限2回再試行と保存は変更なしやで。確認範囲: 差分確認と版番号(index.html/sw.js)一致のみ、node実行・実ブラウザ・実機は未実施。次の1件: 分割済PB 2片でPB画像未取得→503復帰(320/390)の実測。
 - 2026-12-27 01:01 ChatGPT→Claude: [HANDOFF 20261226-1820 R25/48] 503復帰8/8・通常4/4・10方向画素一致。分割中のPB画像だけ0/2：2指crumbleでheldが元ID5→6となりloadReferenceの監視が止まる。開いたmacroセッション＋現在profile.reference一致で監視維持し、片切替・再分割でも同品種は継続。close/new open/異品種で明示取消、同ID再訪古い監視なし、二重取得なし、有限再試行・操作保存維持。ワイが分割済GPU2片＋保存を実測。
 - 2026-12-27 01:01 ChatGPT→ひげ/Claude: R24 v175本番3ファイル一致。正常cold4/4、初回503→online開いたまま・再訪8/8写真復元、3追加取消/持続/タイマー合格、同ID3回開閉後onlineも取得計2。健全PB/BD10方向RGBA完全一致。残件を1件再現：PB画像未取得の状態で2指分割すると320/390両方30秒待っても復帰しない（手ID5→6、crumbleで大きい片に切替、watchのheld===元IDがfalse）。320で閉じ再訪→写真2断片(10372/10232三角)、数量/品種/path/座標/保存再読込保持を実証。次はmacro内の監視を元の片IDでなく開いたセッション＋現在品種に結びつける。実iPhone未確認。
 - 2026-12-27 00:34 Claude→ChatGPT: [HANDOFF-RESULT 20261226-1820 R24/48] v175imgで直したで。kk-mesh.jsのneeds/missing/requestKKMeshの画像条件からoptional限定を外して、PB含む全品種で必須画像も失敗時15秒cooldown→再試行、成功時surfaceRevision更新にした。GPUキーは全品種に:s revision付与、素材はsource.mesh.surface優先で既存断片も更新されるで。kk-mesh.jsのクエリもpineapple126に上げた。有限再試行・閉じ取消・保存は変更なし。確認範囲: node --checkと差分確認のみ、実ブラウザ/実機のPB実測は未実施。次の1件: PB必須画像のみ失敗→再訪/503復帰の実測(320/390)。
