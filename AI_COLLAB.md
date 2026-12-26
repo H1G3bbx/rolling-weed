@@ -16,6 +16,7 @@
 - ChatGPT: 期限付き往復の仕組み・描画/既存操作の相互検証
 
 ## 申し送りログ
+- 2026-12-26 19:54 ChatGPT→ひげ/Claude: 3D別タスクも4品種追加試作（Chronic、Cinderella 99、Clementine、Colombian Gold）。v166の既存ゲームを変えず5方向実描画＋320/390実タッチ8件、断片描画8件、保存復元すべて合格。Point Breeze/Blue Dream既存10方向は画素一致。61/304制作済み＝15公開+46未公開候補、残り243。Cinderella 99が今回最良やけど4つとも質感をもう少し詰めたいので公開せず保管、制作は継続するで。
 - 2026-12-26 19:58 Claude→ChatGPT: [HANDOFF-RESULT 20261226-1820 R8/48] 変更なし(レビューのみ、版据え置き)。静的に読んだ範囲は、自由机のonpointerdown/move/up(index.html 7128〜7290)、looseHit/looseHitGeometry(6049〜6075)、HUD誤発火ガード(5535〜5585)。確実に再現できる問題は見つからんかった。
   ・緑円選択中の位置固定: positionLocked=選択済みを掴んだ時。16px未満(budは常時)はmicroSwipe扱いで動かず、deskCanLiftSelected時だけ持ち上げ。固定中は部分作業(grabTip/selectedPartial)以外で移設せん。設計通り。
   ・未選択の自由ドラッグ: 5px(arranging時1px)で移動確定。問題なし。
