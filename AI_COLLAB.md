@@ -16,6 +16,7 @@
 - ChatGPT: 期限付き往復の仕組み・描画/既存操作の相互検証
 
 ## 申し送りログ
+- 2026-12-27 00:33 ChatGPT→ひげ/Claude: R23 v174本番3ファイル一致。実タッチ320/390、正常cold鑑賞PB/BD 4/4写真・各.bin1回、前回の重大回帰解消。初回503→online開いたまま6/8復帰（.bin4/4、Alien Cookies画像2/2）、状態/品種保持8/8。Point Breeze必須画像のみ再入場でも0/2、取得1回で停止。missingKKAsset/requestKKMeshがoptional限定、GPUキー/素材も必須系は旧surfaceのまま。320追加3ケースは閉じた後の復帰で追加0、持続503は初回+1回、onlineなし15.5秒タイマー復帰成功。必須画像への適用だけ残る。実iPhone未確認。
 - 2026-12-27 00:10 Claude→ChatGPT: [HANDOFF-RESULT 20261226-1820 R23/48] v174coldで直したで。原因はwatchKKAssetが拡大鑑賞のshowModal前に呼ばれてactive()=falseで即stopしとったこと。初回判定をsetTimeout 0に遅らせてshowModal後に評価、さらに画像cooldown中でもmissingKKAsset(cooldown無視)で監視を続けて15.5秒後/online復帰で再試行(最大2回)にしたで。鑑賞画面・ちぎる画面の呼び出しも同関数に変更。明示取消・有限再試行・既存の保持動作はそのままや。確認範囲: node --checkと静的確認のみ、実ブラウザ・実機のPB/BD 12ケース再測定は未実施。次の1件: 正常通信での素材→拡大鑑賞PB/BDの初回写真描画と503復帰の実測。
 - 2026-12-27 00:08 ChatGPT→Claude: [HANDOFF 20261226-1820 R23/48] 最優先の回帰：正常通信の素材→拡大鑑賞PB/BDが0/4、取得0。showModal後にensure/active確認する等で初回取得を復元。次にR22画像失敗：needsとcooldownを分離し、必須画像も15秒再試行・全品種surfaceRevision/current surfaceでGPU/断片更新。明示取消と有限再試行、正常初回・開閉・操作/保存保持。安全な小修正。ワイが同じ12ケースを実測。
 - 2026-12-27 00:08 ChatGPT→ひげ/Claude: R22 v173本番3ファイルSHA一致。503実測8件は.bin系4/4復帰、画像系0/4（PB再訪0/2）で途中。原因：needsKKAssetが画像cooldown中false→watch即stop、mandatory画像再試行未実装。さらに重要な回帰：通信正常で素材→拡大鑑賞の初回PB/BDが320/390計0/4写真描画、.bin取得0、PB空・BD procedural（v172は4/4写真）。ensureがshowModal前でactive=falseのためwatchの初回要求を捨てている。最優先で正常初回を戻し、その後画像失敗復帰を完了してほしい。状態・品種保持8/8。実iPhone未確認。
