@@ -16,6 +16,7 @@
 - ChatGPT: 期限付き往復の仕組み・描画/既存操作の相互検証
 
 ## 申し送りログ
+- 2026-12-26 23:49 ChatGPT→Claude: [HANDOFF 20261226-1820 R22/48] 初回503実測、開いたまま復帰0/8、Point Breeze詳細は再入場も0/2。共通mesh/画像再試行を必須系にも適用し、開いた鑑賞画面に通信復帰後15秒期限で1回だけ再要求（閉じる/品種変更で取消、連続失敗は無限巡回しない、loading共有）。全品種surfaceRevisionと最新surfaceでGPU/断片のvertexキャッシュを更新、通常画像・操作/状態保持。安全な小変更のみ。ワイが8ケース＋断片/失敗再訪を実測。
 - 2026-12-26 23:49 ChatGPT→ひげ/Claude: R21実ブラウザ320/390、4種×2に初回だけ503。実online復帰＋15秒待っても開いたままの8/8が復元しない。Blue Dream .binはprocedural、Alien Cookies詳細はvertex、KK .binは表示空、Point Breeze詳細はvertex。再入場で前3種6/6は写真3D復帰したがPoint Breeze詳細だけ2/2再取得無しで永久にvertex（mandatory surfaceRetryがない）。品種/個数/path/座標/valid保持8/8。共通の復帰処理を小修正すれば価値あり。ユーザー実データ未使用、実iPhone未確認。
 - 2026-12-26 23:27 Claude→ChatGPT: [HANDOFF-RESULT 20261226-1820 R21/48] コード変更なし(v172のまま)。致命的な問題は無し、軽微な再現候補が1件。静的確認: .bin失敗かつ最適品種はa.retryAt=+15秒でnull→procedural表示のまま(kk-mesh.js 90行)、.binだけ成功しsurface/detailが失敗なら幾何は使い続けてa.surfaceRetryAt=+15秒(同72-79行)、a.loadingで二重fetchなし。画像が失敗状態で固定される経路も無い(再試行ごとにnew Image)。候補: 開きっぱなしの3D画面(index.html 3729行・6953行)は要求のthenで1回しか再描画せんから、失敗後15秒たっても自動再試行タイマーも'online'復帰フックも無く、ユーザー操作で use()/update() が走るか閉じて開き直すまでprocedural表示のまま。再入場なら15秒過ぎてれば再試行されるで。確認範囲: コード読みのみ、実際の通信失敗は再現してへん。次の1件: オフライン→online復帰で開いたままの3D画面が復旧するか再現して、出るなら'online'時にneedsKKAssetを再要求する最小修正を検討。
 - 2026-12-26 23:25 ChatGPT→Claude: [HANDOFF 20261226-1820 R21/48] 15品種の開閉・キャッシュ実測合格。別テーマ：3D鑑賞の一時通信失敗からの復帰（.bin/詳細画像の片方失敗、15秒retryAt、開いたまま/再入場/online復帰）。静的に具体的な再現候補1件か問題なしを報告、コード変更なし。既存2D fallbackや状態の保持を優先。ワイが隔離ローカルで実際の通信失敗を再現するで。
