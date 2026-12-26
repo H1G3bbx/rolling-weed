@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v154grindlong"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v155palmstable"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -1037,8 +1037,14 @@ const PALM_LINES={
 };
 function palmLine(t,slot,key){
  const a=PALM_LINES[key]||PALM_LINES.ok;
- if(!t.seed)t.seed=1+Math.floor(Math.random()*1e6);
- return a[(t.seed*(slot*2+3)+slot*5)%a.length]
+ // Dialogue is deterministic per scene, without altering the saved plan.
+ const base=Number.isSafeInteger(t.seed)&&t.seed>=0&&t.seed<0x100000000?t.seed:
+  Number.isSafeInteger(t.at)?((t.at>>>0)^Math.floor(t.at/0x100000000))>>>0:0;
+ let h=(base^Math.imul(slot+1,0x9e3779b9))>>>0;
+ for(let i=0;i<key.length;i++)h=Math.imul(h^key.charCodeAt(i),0x01000193)>>>0;
+ h=Math.imul(h^(h>>>16),0x7feb352d)>>>0;
+ h=Math.imul(h^(h>>>15),0x846ca68b)>>>0;h=(h^(h>>>16))>>>0;
+ return a[h%a.length]
 }
 function opinion(t,n){
  const {fillOver,wrap,uneven}=t.note||{};
