@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v135smokerise"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v137mouthfit"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -4914,7 +4914,7 @@ const personalView=(()=>{
    let ux=p.vx+fx*amp,uy=p.vy+fy*amp*.8;
    if(smokeWake.length){
     const pose=smokeWorldPose(p,z),sx=pose.x+p.ox*pose.z,sy=pose.y+p.oy*pose.z,R=46*pose.z;
-    for(const w of smokeWake){const d=Math.hypot(sx-w.x,sy-w.y);if(d<R){const f=(1-d/R)**2*.9;p.vx+=w.vx*1000/pose.z*f*dt*2.5;p.vy+=w.vy*1000/pose.z*f*dt*2.5}}
+    for(const w of smokeWake){const d=Math.hypot(sx-w.x,sy-w.y);if(d<R){const f=(1-d/R)**2,v=Math.min(1,Math.hypot(w.vx,w.vy)*1000/220);if(v>.02){const nx=(sx-w.x)/Math.max(d,1),ny=(sy-w.y)/Math.max(d,1);p.ox+=nx*f*v*70*dt;p.oy+=ny*f*v*70*dt;p.vx*=1-Math.min(.5,f*v*dt*5);p.vy*=1-Math.min(.5,f*v*dt*5)}}}
    }
    p.ox+=ux*dt;p.oy+=uy*dt;p.rot+=(p.kind==='tip'?.35:.22)*(p.seed%2?1:-1)*dt
   }
@@ -5117,7 +5117,9 @@ const personalView=(()=>{
   const {ax,ay,mx,my}=zone();
   const [rx,ry]=ashR();
   if(((e.clientX-ax)/(rx+5))**2+((e.clientY-ay)/(ry+8))**2<=1)return 'ash';
-  if(Math.abs(e.clientX-mx)<=mouthW+touchPad&&Math.abs(e.clientY-my)<=mouthH+touchPad)return 'mouth';
+  // Finger hides the prop, so aim sits above the finger; once in, leaving needs a wider margin (no edge flicker).
+  const stay=state==='mouth'||state==='mouthWork'?14:0,dy=e.clientY-my;
+  if(Math.abs(e.clientX-mx)<=mouthW+touchPad+stay&&dy<=mouthH+touchPad+stay&&dy>=-(mouthH+touchPad+stay+14))return 'mouth';
   return 'free'
  }
  // Held ash tap: only a short up-then-down stroke whose lit end is over the bowl.
