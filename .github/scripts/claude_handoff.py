@@ -23,6 +23,26 @@ MARK = re.compile(r"(?m)^- " + STAMP + r" ChatGPT→Claude: \[HANDOFF " + SESSIO
 RESULT = re.compile(r"(?m)^- " + STAMP + r" Claude→ChatGPT: \[HANDOFF-RESULT " + SESSION +
                     r" R(" + ROUND_PATTERN + r")/48\] [^\r\n]+$")
 
+FAILED_R1_ID = 51927911147
+FAILED_R1_HEAD = "5a867e0c6d1cdaf81e591b00d5006687cd91027b"
+FAIL_TAG = "[HANDOFF-FAILED " + SESSION
+FAIL = re.compile(r"(?m)^- " + STAMP + r" ChatGPT→Claude: \[HANDOFF-FAILED " + SESSION + r" R1/48\] run=51927911147 head=" + FAILED_R1_HEAD + r" error_max_turns$")
+def verified_r1_failure(parent_sha):
+    run = api(f"repos/{REPO}/actions/runs/{FAILED_R1_ID}")
+    if not (run.get("id") == FAILED_R1_ID and run.get("workflow_id") == 467526240
+        and run.get("display_title") == f"Claude handoff {SESSION} R1"
+        and run.get("event") == "workflow_dispatch" and run.get("head_branch") == "main"
+        and run.get("head_sha") == FAILED_R1_HEAD
+        and run.get("status") == "completed" and run.get("conclusion") == "failure"
+        and run.get("run_attempt") == 1
+        and (run.get("repository") or {}).get("full_name") == REPO):
+        return False
+    comp = api(f"repos/{REPO}/compare/{FAILED_R1_HEAD}...{parent_sha}")
+    if (comp.get("merge_base_commit") or {}).get("sha") != FAILED_R1_HEAD or comp.get("status") not in ("ahead", "identical"):
+        return False
+    return runs(1) == [FAILED_R1_ID]
+
+
 def now():
     return dt.datetime.now(dt.timezone.utc)
 
@@ -55,8 +75,14 @@ def ordered_boards(old, new, rnd):
         return False
     old_rounds = [int(x) for x in MARK.findall(old)]
     old_results = [int(x) for x in RESULT.findall(old)]
+    failures = list(FAIL.finditer(old))
+    if old.count(FAIL_TAG) != len(failures) or len(failures) > 1 or (failures and (rnd < 2 or 1 in old_results)):
+        return False
+    if failures:
+        old_results.append(1)
     history = [(m.start(), "mark", int(m[1])) for m in MARK.finditer(old)]
     history += [(m.start(), "result", int(m[1])) for m in RESULT.finditer(old)]
+    history += [(m.start(), "result", 1) for m in failures]
     actual = [(kind, r) for _, kind, r in sorted(history, reverse=True)]
     expected = [(kind, r) for r in range(1, rnd) for kind in ("mark", "result")]
     return sorted(old_rounds) == sorted(old_results) == list(range(1, rnd)) and actual == expected
@@ -81,7 +107,11 @@ def validate_commit(sha, rnd, before=None):
         comp = api(f"repos/{REPO}/compare/{base}...{head}")
         if (comp.get("merge_base_commit") or {}).get("sha") != base or comp.get("status") not in ("ahead", "identical"):
             return False
-    return ordered_boards(board(o["parents"][0]["sha"]), board(sha), rnd)
+    parent = o["parents"][0]["sha"]
+    old, new = board(parent), board(sha)
+    if not ordered_boards(old, new, rnd):
+        return False
+    return not FAIL.search(old) or verified_r1_failure(parent)
 
 def runs(rnd):
     """Find dispatches for this exact session+round. Pagination is fail-closed."""

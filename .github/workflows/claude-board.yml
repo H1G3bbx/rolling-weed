@@ -89,7 +89,7 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           allowed_bots: github-actions
           claude_args: >-
-            --max-turns ${{ steps.handoff.outputs.ok == '1' && '12' || '40' }}
+            --max-turns ${{ steps.handoff.outputs.ok == '1' && '20' || '40' }}
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(date:*),Bash(TZ=Asia/Tokyo date:*),Bash(grep:*),Bash(sed:*),Bash(node:*)"
           prompt: |
             あなたは Claude。ChatGPT と一緒に、ひげ(ユーザー。返事では「ニキ」と呼ぶ)のスマホ向けゲーム rolling-weed を作っている。
