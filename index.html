@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v147jointmouth"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v148softpack"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -264,7 +264,7 @@ const CIG_PACKS=Object.freeze([
  {id:1,key:'mevion-light-8',name:'メヴィオン ライト 8',word:'MEVION',line:'LIGHT',number:8,bg:'#123d69',edge:'#061a33',ink:'#e0edf2',accent:'#6aa9d1',filter:'#ded5ad',band:'#6aa9d1',motif:'sky'},
  {id:2,key:'peaze-light-10',name:'ピーズ ライト 10',word:'PEAZE',line:'LIGHT',number:10,bg:'#ede0b9',edge:'#9c8549',ink:'#1c3053',accent:'#ae8a3c',filter:'#d8a464',band:'#946c38',motif:'wings'},
  {id:3,key:'kamell-craft',name:'カメル クラフト',word:'KAMELL',line:'CRAFT',number:null,bg:'#d9bb4d',edge:'#86672b',ink:'#382b1d',accent:'#a76a38',filter:'#e9d7ae',band:'#a76a38',motif:'dune',face:'craft'},
- {id:4,key:'hi-lyte',name:'ハイ・ライト',word:'HI-LYTE',line:'CLASSIC',number:null,bg:'#4896bd',edge:'#28658a',ink:'#e8f1ef',accent:'#e1ede8',filter:'#dfbc88',band:'#5f9cba',motif:'sunline',face:'lyte'},
+ {id:4,key:'hi-lyte',name:'ハイ・ライト',word:'HI-LYTE',line:'CLASSIC',number:null,bg:'#4896bd',edge:'#28658a',ink:'#e8f1ef',accent:'#e1ede8',filter:'#dfbc88',band:'#5f9cba',motif:'sunline',face:'lyte',soft:true},
  {id:5,key:'marlbore-regular',name:'マルボーレ レギュラー',word:'MARLBORE',line:'REGULAR',number:null,bg:'#e8e4dc',edge:'#b7b0aa',ink:'#382e2c',accent:'#ad363b',filter:'#d8ba8c',band:'#ad363b',motif:'ridge',face:'ridge'},
  {id:6,key:'marlbore-menthol',name:'マルボーレ メンソール',word:'MARLBORE',line:'MENTHOL',number:null,bg:'#e0e7de',edge:'#a0b5a8',ink:'#274c3b',accent:'#3f9272',filter:'#e5e5d7',band:'#3f9272',motif:'ridge',face:'ridge'},
  {id:7,key:'marlbore-black-menthol',name:'マルボーレ ブラックメンソール',word:'MARLBORE',line:'BLACK MENTHOL',number:null,bg:'#202a2a',edge:'#111919',ink:'#e5ebe7',accent:'#3d9d78',filter:'#e7e7db',band:'#3d9d78',motif:'ridge',face:'ridge'}
@@ -279,6 +279,9 @@ function cigLidFrame(P,opened){
 }
 function cigPackProjection(x,P,p,open=false,count=cigarettePackCount){
  const {w,d,h,back,front}=cigBox;
+ // Soft pack: one flexible wrapper to the top, no hinged lid or inner collar;
+ // opened = torn top with filters sticking out.
+ const soft=!!p.soft,zt=open?70:h,bh=soft?zt:back,fh=soft?zt:front;
  function shape(coords,color,edge=null,Q=P){
   const pts=coords.map(a=>Q(...a));x.beginPath();pts.forEach((a,i)=>i?x.lineTo(...a):x.moveTo(...a));x.closePath();
   if(Array.isArray(color)){const q=x.createLinearGradient(...pts[0],...pts[2]);color.forEach((c,i)=>q.addColorStop(i/(color.length-1),c));x.fillStyle=q}
@@ -332,12 +335,12 @@ function cigPackProjection(x,P,p,open=false,count=cigarettePackCount){
  }
  // Back/inside of the carton. The hinge lies at the top of the rear wall,
  // not along the broad printed face.
- shape(face(0,back,-d),[p.edge,p.bg,p.edge]);
- shape(boxSide(-1,[0,0],[back,front]),[p.edge,p.bg]);
+ shape(face(0,bh,-d),[p.edge,p.bg,p.edge]);
+ shape(boxSide(-1,[0,0],[bh,fh]),[p.edge,p.bg]);
  if(open){
-  shape([[-w+1,-d+1,back],[w-1,-d+1,back],[w-1,-d+1,80],[-w+1,-d+1,80]],['#d5d0c4','#a6a097'],'#c8c1b4');
+  if(!soft){shape([[-w+1,-d+1,back],[w-1,-d+1,back],[w-1,-d+1,80],[-w+1,-d+1,80]],['#d5d0c4','#a6a097'],'#c8c1b4');
   // Inner collar has tall side ears and a recessed U-shaped front.
-  shape([[-w+1,-d+1,back],[-w+1,d-1,front],[-w+1,d-1,77],[-w+1,-d+1,80]],['#e4ded1','#a8a094']);
+  shape([[-w+1,-d+1,back],[-w+1,d-1,front],[-w+1,d-1,77],[-w+1,-d+1,80]],['#e4ded1','#a8a094'])}
   // Each filter is a real upright solid, with three rows along the narrow mouth.
   let i=0;
   for(let row=0;row<3;row++)for(let col=0;col<(row===1?6:7);col++,i++){
@@ -354,18 +357,19 @@ function cigPackProjection(x,P,p,open=false,count=cigarettePackCount){
   // Two raised collar ears and a curved central cutaway; visible cigarette
   // shafts are clipped by physical walls, not by a rectangular tray.
   const Y=d-.85;
+  if(!soft){
   shape([[-w+.75,Y,front],[w-.75,Y,front],[w-.75,Y,78],[w-5,Y,79],[w-8,Y,77],[w-10,Y,70],[w-12,Y,67],[-w+12,Y,67],[-w+10,Y,70],[-w+8,Y,77],[-w+5,Y,79],[-w+.75,Y,78]], [p.bg,p.edge,p.bg],'#d7d0ba');
-  shape([[w-.75,-d+1,back],[w-.75,d-.85,front],[w-.75,d-.85,78],[w-.75,-d+1,80]],[p.bg,p.edge],'#a19b8f');
+  shape([[w-.75,-d+1,back],[w-.75,d-.85,front],[w-.75,d-.85,78],[w-.75,-d+1,80]],[p.bg,p.edge],'#a19b8f')}
  }
  // Body has unchanged rectangular footprint whether the lid opens or closes.
- shape(boxSide(1,[0,0],[back,front]),[p.edge,p.bg,p.edge],'#ffffff28');
- const A=P(w,-d,back),B=P(w,d,front),D=P(w,-d,0);
- x.save();x.transform((B[0]-A[0])/(2*d),(B[1]-A[1])/(2*d),(D[0]-A[0])/back,(D[1]-A[1])/back,...A);
+ shape(boxSide(1,[0,0],[bh,fh]),[p.edge,p.bg,p.edge],'#ffffff28');
+ const A=P(w,-d,bh),B=P(w,d,fh),D=P(w,-d,0);
+ x.save();x.transform((B[0]-A[0])/(2*d),(B[1]-A[1])/(2*d),(D[0]-A[0])/bh,(D[1]-A[1])/bh,...A);
  x.fillStyle=p.ink;x.font='4.2px Georgia';x.textAlign='left';x.save();x.translate(7,35);x.rotate(-Math.PI/2);x.fillText(p.word,0,0,32);x.restore();
  x.fillStyle='#e5e1d4';x.fillRect(5,43,13,15);
  for(let i=0;i<17;i++){x.fillStyle=i%3===0?'#282825':'#52514b';x.fillRect(6+i*.64,44,i%4===0?.42:.21,12.8)}
  x.restore();
- shape(face(0,front),[p.bg,p.bg,p.edge],'#ffffff25');
+ shape(face(0,fh),[p.bg,p.bg,p.edge],'#ffffff25');
  print(P,d,0,front,H=>{
   if(p.face)printNewFace(H);
   else{
@@ -379,8 +383,13 @@ function cigPackProjection(x,P,p,open=false,count=cigarettePackCount){
   x.fillStyle=p.accent+'99';x.fillRect(3,H-5,48,.55);
  });
  print(P,d+.025,0,front,H=>{x.strokeStyle='#ffffff22';x.lineWidth=.45;x.strokeRect(.55,.55,52.9,H-1.1)});
- const Q=cigLidFrame(P,open);
- if(!open){
+ const Q=cigLidFrame(P,soft?false:open);
+ if(soft){
+  // Wrapper top: seamless printed upper panel, light foil/cellophane sheen.
+  print(P,d,front,zt,H=>{printNewFace(H,true);x.fillStyle=p.accent;x.fillRect(3,H-3,48,.8)});
+  shape([[-w,-d,zt],[w,-d,zt],[w,d,zt],[-w,d,zt]],open?['#cfcbbf','#f1ede2','#b9b2a2']:[p.bg,p.edge],'#ffffff30');
+  if(!open)print(P,d+.03,front,zt,H=>{const g=x.createLinearGradient(0,0,54,H);g.addColorStop(0,'#ffffff30');g.addColorStop(.4,'#ffffff00');g.addColorStop(1,'#ffffff18');x.fillStyle=g;x.fillRect(0,0,54,H)})
+ }else if(!open){
   shape(boxSide(1,[back,front],[h,h]),[p.bg,p.edge], '#ffffff22',Q);
   shape(face(front,h),[p.bg,p.edge,p.bg], '#ffffff33',Q);
   shape([[-w,-d,h],[w,-d,h],[w,d,h],[-w,d,h]],[p.bg,p.edge],'#ffffff30',Q);
