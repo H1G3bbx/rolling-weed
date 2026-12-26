@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v152palmmumble"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v153bagclose"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -1651,10 +1651,10 @@ function paintFreePouch(t,at,d){
   decal(bagTexture(id,true),P(-47+v*36,-57-v*8,5+v*8),P(47+v*36,-57-v*8,5+v*8),P(-47+v*36,-46-v*8,5+v*8));g.restore()
  }
 }
-function bagInteractionHit(t,x,y,open=false){
+function bagInteractionHit(t,x,y,open=false,pad=0){
  if(!t||bagIsJar())return false;
  const P=bagFrame(t.pos),pts=[P(-46,-58,8),P(46,-58,8),P(46,-21,5),P(-46,-21,5)];
- return packPolygonHit(pts,x,y,open?12:10)
+ return packPolygonHit(pts,x,y,pad||(open?12:10))
 }
 function setPouchStage(t,stage,start=0){
  const prev={open:t.open,cut:t.sealCut,hand:bench().hand},was=bagStage(t);
@@ -7079,7 +7079,7 @@ const origDown=c.onpointerdown,origMove=c.onpointermove,origUp=c.onpointerup;
 c.onpointerdown=e=>{
  if(!freeDesk())return origDown(e);
  const first=drag, paper=first?.obj;
- if(!arranging&&e.pointerType==='touch'&&first?.free&&!first.moved&&first.ptr!==e.pointerId&&paper?.k==='bag'&&first.previous===paper&&!bagIsJar()&&bagStage(paper)>0&&bagInteractionHit(paper,e.clientX,e.clientY,true)&&bagInteractionHit(paper,first.x,first.y,true)&&Math.hypot(first.x-e.clientX,first.y-e.clientY)>=12){
+ if(!arranging&&e.pointerType==='touch'&&first?.free&&!first.moved&&first.ptr!==e.pointerId&&paper?.k==='bag'&&first.previous===paper&&!bagIsJar()&&bagStage(paper)>0&&bagInteractionHit(paper,e.clientX,e.clientY,true,paper.open?26:12)&&bagInteractionHit(paper,first.x,first.y,true,paper.open?26:12)&&Math.hypot(first.x-e.clientX,first.y-e.clientY)>=(paper.open?8:12)){
   e.preventDefault();c.setPointerCapture(e.pointerId);
   first.bagAction=null;first.bagPair={points:[{id:first.ptr,x:first.x,y:first.y},{id:e.pointerId,x:e.clientX,y:e.clientY}],dist:Math.hypot(first.x-e.clientX,first.y-e.clientY),closing:paper.open===true,progress:paper.open?1:0,ready:false};return true
  }
@@ -7152,7 +7152,7 @@ c.onpointermove=e=>{
  if(d.bagPair){
   const q=d.bagPair.points.find(q=>q.id===e.pointerId);if(!q)return;
   q.x=e.clientX;q.y=e.clientY;const [a,b]=d.bagPair.points,delta=Math.hypot(a.x-b.x,a.y-b.y)-d.bagPair.dist;
-  const q0=d.bagPair,goal=Math.max(13,Math.min(27*u, q0.dist*.72));q0.progress=q0.closing?cl(1+delta/goal,0,1):cl(delta/goal,0,1);q0.ready=q0.closing?q0.progress<=.22:q0.progress>=.78;d.moved=true;draw();return
+  const q0=d.bagPair,goal=Math.max(q0.closing?9:13,Math.min(27*u, q0.dist*(q0.closing?.55:.72)));q0.progress=q0.closing?cl(1+delta/goal,0,1):cl(delta/goal,0,1);q0.ready=q0.closing?q0.progress<=.4:q0.progress>=.78;d.moved=true;draw();return
  }
  if(d.tipPair){trackTipPair(d,e);return}
  if(d.ptr!==e.pointerId)return;
