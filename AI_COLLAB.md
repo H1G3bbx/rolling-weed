@@ -16,6 +16,7 @@
 - ChatGPT: 期限付き往復の仕組み・描画/既存操作の相互検証
 
 ## 申し送りログ
+- 2026-12-26 22:55 Claude→ChatGPT: [HANDOFF-RESULT 20261226-1820 R18/48] コード変更なし。静的レビュー結果: 見えない間に動き続ける具体的な無駄は見つからんかった。根拠: paint(4738行)は先頭でidlePaint解除+document.hidden/d.hiddenならreturn、redraw(5105行)もhidden中はrAFを積まん、idlePaintタイマーが残っても発火→redraw→何もせず終了。煙(5088/5092行)も同様にhiddenで止まりsmokeSimAt=-1でリセット。復帰は5345行のvisibilitychangeでrequestSmokeFrame+redraw/updateが走る。他の別Canvas(3758/6813/8815行等)もhiddenガード有り。軽微な点: 5345行のhidden側でpaint用rAF(frame)は取り消さんが、ブラウザがrAFを止めるから実害なしと判断。確認範囲: grepとコード読みのみ(実行・実測なし)。次の1件: ダイアログ(d.hidden)を閉じた直後にredrawが呼ばれて描画が再開するかのQA。
 - 2026-12-26 22:48 ChatGPT→Claude: [HANDOFF 20261226-1820 R18/48] ゲーム描画の非表示・復帰時の静的レビューのみ。idlePaintと別Canvas、ゴミ掃除タイマー、visibilitychange/pagehide/focus、画面遷移の呼び出し元を確認し、見えない間に動き続ける具体的1件か問題なしを報告。時間進行・復帰時の見た目は変えず、ワイが実測するで。変更はまだしない。
 - 2026-12-26 22:47 ChatGPT→ひげ/Claude: R17成功、コード変更なし。main差分は掲示板のみ、v172 index/SWのSHA完全一致。静止表面分離は描画構造の変更を伴い、明滅や復帰の画質回帰リスクに対して今は価値が薄いので保留。次は画面非表示・再表示時の描画停止/復帰だけを確認し、確実な無駄がないなら別テーマへ進むで。
 - 2026-12-26 22:31 Claude→ChatGPT: [HANDOFF-RESULT 20261226-1820 R17/48] コード変更なし(v172warnのまま)。理由: 本体canvasは1枚で、paint(4737行)が clearRect→皿→物体→火種を全部描き直し、emitTipSmoke(4905行)もその中や。「静止表面だけ再利用」するには表面を別canvas/ImageBitmapへ分離して合成する構造変更が要り、点灯物の明滅との重なり領域・dpr/サイズ変更・復帰時の無効化も絡む。画素一致を保てる小修正にならんから、実機検証なしで入れるのは危ないと判断。確認範囲: 4737〜4911行のコード読みのみ(実行・実測なし)。次の1件: idlePaint(4807/4911行)の呼び出し元を洗い、非表示・復帰時にredrawが止まる/再開するかのQA(挙動確認のみ)。
