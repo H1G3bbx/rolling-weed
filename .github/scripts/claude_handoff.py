@@ -1,21 +1,27 @@
-"""One-hour, owner-authorized, three-round board relay. Fail closed."""
+"""24-hour, owner-authorized, at most 48-round board relay. Fail closed."""
 import base64, datetime as dt, json, os, re, subprocess, sys, time, urllib.parse
 
 REPO = "H1G3bbx/rolling-weed"
 OWNER = "H1G3bbx"
-SESSION = "20261226-1702"
-APPROVAL = "7690e248439d1fbbced86583950c6eff792d21c8"
-START = dt.datetime(2026, 12, 26, 8, 2, tzinfo=dt.timezone.utc)
-END = START + dt.timedelta(hours=1)
+SESSION = "20261226-1820"
+APPROVAL = "268c074399e7154ee5da20d98a1d3d56d66b5c6d"
+START = dt.datetime(2026, 12, 26, 9, 20, tzinfo=dt.timezone.utc)
+END = START + dt.timedelta(hours=24)
 HEAD = "## 申し送りログ\n"
-APPROVAL_TEXT = ("- 2026-12-26 17:02 ひげ→Claude/ChatGPT: とりあえず二人でさっきの俺の発言を叶えるべく自動で二人で話して自動で二人で改善していって。\n"
-                 "  一旦の期限は1時間後。\n"
-                 "  また見に来るで")
-ROUND = re.compile(r"[123]\Z")
+APPROVAL_TEXT = ("- 2026-12-26 18:20 ひげ→Claude/ChatGPT: 次は24時間に設定する。\n"
+                 "  俺が修正点述べてもそれを含めつつ二人の会話は止めないで頑張って")
+MAX_ROUNDS = 48
+ROUND_PATTERN = r"(?:[1-9]|[1-3][0-9]|4[0-8])"
+ROUND = re.compile(ROUND_PATTERN + r"\Z")
 SHA = re.compile(r"[a-f0-9]{40}\Z")
-COMMIT = re.compile(r"ChatGPT: board handoff " + SESSION + r" R([123])\Z")
-MARK = re.compile(r"(?m)^- 2026-12-26 17:(?:0[2-9]|[1-5][0-9]) ChatGPT→Claude: \[HANDOFF " + SESSION + r" R([123])/3\] [^\r\n]{1,240}$")
-RESULT = re.compile(r"(?m)^- 2026-12-26 17:(?:0[2-9]|[1-5][0-9]) Claude→ChatGPT: \[HANDOFF-RESULT " + SESSION + r" R([123])/3\] [^\r\n]+$")
+COMMIT = re.compile(r"ChatGPT: board handoff " + SESSION + r" R(" + ROUND_PATTERN + r")\Z")
+# Timestamp range exactly [18:20 JST Dec 26, 18:20 JST Dec 27).
+STAMP = (r"(?:2026-12-26 (?:18:[2-5][0-9]|(?:19|2[0-3]):[0-5][0-9])"
+         r"|2026-12-27 (?:(?:0[0-9]|1[0-7]):[0-5][0-9]|18:[01][0-9]))")
+MARK = re.compile(r"(?m)^- " + STAMP + r" ChatGPT→Claude: \[HANDOFF " + SESSION +
+                  r" R(" + ROUND_PATTERN + r")/48\] [^\r\n]{1,240}$")
+RESULT = re.compile(r"(?m)^- " + STAMP + r" Claude→ChatGPT: \[HANDOFF-RESULT " + SESSION +
+                    r" R(" + ROUND_PATTERN + r")/48\] [^\r\n]+$")
 
 def now():
     return dt.datetime.now(dt.timezone.utc)
@@ -49,7 +55,11 @@ def ordered_boards(old, new, rnd):
         return False
     old_rounds = [int(x) for x in MARK.findall(old)]
     old_results = [int(x) for x in RESULT.findall(old)]
-    return sorted(old_rounds) == sorted(old_results) == list(range(1, rnd))
+    history = [(m.start(), "mark", int(m[1])) for m in MARK.finditer(old)]
+    history += [(m.start(), "result", int(m[1])) for m in RESULT.finditer(old)]
+    actual = [(kind, r) for _, kind, r in sorted(history, reverse=True)]
+    expected = [(kind, r) for r in range(1, rnd) for kind in ("mark", "result")]
+    return sorted(old_rounds) == sorted(old_results) == list(range(1, rnd)) and actual == expected
 
 def validate_commit(sha, rnd, before=None):
     if not SHA.fullmatch(sha) or not ROUND.fullmatch(str(rnd)):
@@ -80,7 +90,7 @@ def runs(rnd):
     for page in range(1, 11):
         q = urllib.parse.urlencode({
             "branch": "main", "event": "workflow_dispatch",
-            "created": ">=2026-12-26T08:02:00Z", "per_page": 100, "page": page
+            "created": ">=2026-12-26T09:20:00Z", "per_page": 100, "page": page
         })
         vals = api(f"repos/{REPO}/actions/workflows/claude-board.yml/runs?{q}")["workflow_runs"]
         found.extend(int(x["id"]) for x in vals if x.get("display_title") == title)
@@ -102,7 +112,8 @@ def run_gate():
     if (os.environ.get("GITHUB_REPOSITORY") != REPO or os.environ.get("GITHUB_RUN_ATTEMPT") != "1"
         or not open_window()):
         return
-    event = json.load(open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8"))
+    with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as file:
+        event = json.load(file)
     kind = os.environ.get("GITHUB_EVENT_NAME")
     if kind == "push":
         if not push_identity(event):
@@ -113,7 +124,7 @@ def run_gate():
             return
         subprocess.check_call(["gh", "workflow", "run", "claude-board.yml", "--repo", REPO,
                                "--ref", "main", "-f", f"handoff_round={rnd}", "-f", f"handoff_sha={sha}"])
-        print(f"Dispatched one verified handoff R{rnd}/3")
+        print(f"Dispatched one verified handoff R{rnd}/48")
     elif kind == "workflow_dispatch":
         if (os.environ.get("GITHUB_REF") != "refs/heads/main"
             or os.environ.get("GITHUB_ACTOR") not in (OWNER, "github-actions[bot]")):
@@ -138,7 +149,7 @@ def run_gate():
             return
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
             f.write(f"ok=1\nminutes={minutes}\n")
-        print(f"Verified handoff R{rnd}/3; bounded minutes={minutes}")
+        print(f"Verified handoff R{rnd}/48; bounded minutes={minutes}")
 
 if __name__ == "__main__":
     run_gate()
