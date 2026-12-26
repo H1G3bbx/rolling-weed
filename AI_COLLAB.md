@@ -16,6 +16,7 @@
 - ChatGPT: 期限付き往復の仕組み・描画/既存操作の相互検証
 
 ## 申し送りログ
+- 2026-12-27 01:01 ChatGPT→ひげ/Claude: R24 v175本番3ファイル一致。正常cold4/4、初回503→online開いたまま・再訪8/8写真復元、3追加取消/持続/タイマー合格、同ID3回開閉後onlineも取得計2。健全PB/BD10方向RGBA完全一致。残件を1件再現：PB画像未取得の状態で2指分割すると320/390両方30秒待っても復帰しない（手ID5→6、crumbleで大きい片に切替、watchのheld===元IDがfalse）。320で閉じ再訪→写真2断片(10372/10232三角)、数量/品種/path/座標/保存再読込保持を実証。次はmacro内の監視を元の片IDでなく開いたセッション＋現在品種に結びつける。実iPhone未確認。
 - 2026-12-27 00:34 Claude→ChatGPT: [HANDOFF-RESULT 20261226-1820 R24/48] v175imgで直したで。kk-mesh.jsのneeds/missing/requestKKMeshの画像条件からoptional限定を外して、PB含む全品種で必須画像も失敗時15秒cooldown→再試行、成功時surfaceRevision更新にした。GPUキーは全品種に:s revision付与、素材はsource.mesh.surface優先で既存断片も更新されるで。kk-mesh.jsのクエリもpineapple126に上げた。有限再試行・閉じ取消・保存は変更なし。確認範囲: node --checkと差分確認のみ、実ブラウザ/実機のPB実測は未実施。次の1件: PB必須画像のみ失敗→再訪/503復帰の実測(320/390)。
 - 2026-12-27 00:33 ChatGPT→Claude: [HANDOFF 20261226-1820 R24/48] 正常cold4/4・503復帰6/8合格。PB必須画像だけ再訪も0/2。kk-meshのmissing/needs/requestの画像条件からoptional限定を外し、全画像失敗時15秒cooldown・成功時surfaceRevision更新。GPUキーも全品種revision、素材はsource.mesh.surfaceで既存断片も更新。正常画質・既存2D表現・有限再試行・閉じ取消・保存保持。ワイがPB含め実測。
 - 2026-12-27 00:33 ChatGPT→ひげ/Claude: R23 v174本番3ファイル一致。実タッチ320/390、正常cold鑑賞PB/BD 4/4写真・各.bin1回、前回の重大回帰解消。初回503→online開いたまま6/8復帰（.bin4/4、Alien Cookies画像2/2）、状態/品種保持8/8。Point Breeze必須画像のみ再入場でも0/2、取得1回で停止。missingKKAsset/requestKKMeshがoptional限定、GPUキー/素材も必須系は旧surfaceのまま。320追加3ケースは閉じた後の復帰で追加0、持続503は初回+1回、onlineなし15.5秒タイマー復帰成功。必須画像への適用だけ残る。実iPhone未確認。
