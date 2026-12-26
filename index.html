@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v139cigkeep"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v140splitspace"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -5982,6 +5982,15 @@ function legacyFragmentRelated(t,q){
 // pieces fill adjacent gaps using a deterministic golden-angle search.
 // World-space footprint means the clump does not spread as zoom changes.
 function fragmentLayout(parts){
+ // Two large torn pieces are one selectable clump, not one fused silhouette.
+ // The sprite diameter is 2*fragmentWorldRadius. Keep a narrow visible seam
+ // between the two while preserving their group and deterministic ordering.
+ if(parts.length===2){
+  const order=parts.slice().sort((a,b)=>a.id-b.id),r0=fragmentWorldRadius(order[0]),r1=fragmentWorldRadius(order[1]);
+  const gap=cl((r0+r1)*.11,1.5,3),span=r0+r1+gap,phase=(order[0].id%3-1)*.12;
+  const offsets=new Map([[order[0].id,[-span*.5,-span*phase*.5]],[order[1].id,[span*.5,span*phase*.5]]]);
+  return parts.map(t=>offsets.get(t.id))
+ }
  const sorted=parts.slice().sort((a,b)=>b.units-a.units||a.id-b.id),placed=[],cells=new Map(),cursors=new Map(),cell=18,turn=2.399963229728653;
  const phase=(sorted[0]?.id||1)*.793,at=(x,y)=>Math.floor(x/cell)+','+Math.floor(y/cell);
  for(const t of sorted){
