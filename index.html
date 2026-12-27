@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v177swput"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v178smoke"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -4966,7 +4966,13 @@ const personalView=(()=>{
  let smokeSimAt=-1,smokeCost=8;
  const smokeCap=()=>cl(Math.round(260*14/Math.max(8,smokeCost)),90,260);
  function smokeSpawn(anchor,o){
-  if(smokeParts.length>=smokeCap()+40)smokeParts.splice(0,smokeParts.length-smokeCap()-39);
+  // Over the cap, drop the oldest thin tip wisps first so a fresh exhale never wipes the smoke already in the room.
+  const lim=smokeCap()+40+(o.kind==='puff'?160:0);
+  if(smokeParts.length>=lim){
+   let over=smokeParts.length-lim+1;
+   for(let i=0;i<smokeParts.length&&over>0;){if(smokeParts[i].kind==='tip'){smokeParts.splice(i,1);over--}else i++}
+   if(over>0)smokeParts.splice(0,over)
+  }
   smokeParts.push({wx:anchor.wx,wy:anchor.wy,x:anchor.x,y:anchor.y,worldUnit:anchor.worldUnit,age:0,ox:0,oy:0,...o})
  }
  function emitTipSmoke(source,x,y,r,now,parked){
@@ -5054,7 +5060,7 @@ const personalView=(()=>{
   for(const q of smokeTips)tipFilament(smoke,q.x,q.y,q.r,low?q.still:now,q.offset,q.strength,!low);
   for(const q of smokeClouds){const pose=smokeWorldPose(q,z);paintCloud(smoke,{...q,x:pose.x,y:pose.y},(now-q.at)/1000,pose.z)}
   stepSmoke(now);
-  const cap=smokeCap(),skip=smokeParts.length>cap?smokeParts.length/cap:1;
+  const cap=smokeCap()+160,skip=smokeParts.length>cap?smokeParts.length/cap:1;
   for(let j=0;j<smokeParts.length;j+=skip){
    const p=smokeParts[Math.floor(j)];if(p.delay>0)continue;
    const u=p.age/p.life,r=p.r0+p.grow*Math.pow(p.age,.8);
