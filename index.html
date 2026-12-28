@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v180smokejet"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v181smokeaxis"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -5081,7 +5081,7 @@ const personalView=(()=>{
    // Young tip wisps stretch along their motion into a thin ribbon.
    const sp=Math.hypot(p.vx,p.vy),jet=p.kind==='puff'?cl(sp/220,0,1)*(1-cl(p.age/1.3,0,1)):0,st=p.kind==='tip'?1+cl(sp/22,0,.8)*(1-cl(p.age/2.4,0,1)):1+.35*jet;
    // A fresh exhale is sheared along its own flow, then relaxes into a round billow.
-   let ang=p.rot;if(jet>.02){let d=Math.atan2(p.vy,p.vx)-Math.PI/2-ang;d-=6.2832*Math.round(d/6.2832);ang+=d*jet}
+   let ang=p.rot;if(jet>0){const dir=-2.0+(seed(p.seed*1.3)-.5)*1.1,axis=Math.atan2(sn(dir)*.86,cs(dir))-Math.PI/2,base=seed(p.seed)*6.28;let d=axis-base;d-=Math.PI*Math.round(d/Math.PI);ang+=d*jet}
    const c=Math.cos(ang),s=Math.sin(ang);
    smoke.globalAlpha=cl(a,0,.8);smoke.setTransform(c,s,-s,c,x,y);
    smoke.drawImage(smokeTile(p.tile),-rad/st,-rad*st*.85,2*rad/st,1.7*rad*st)
