@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v188glassinput"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v189glasshit"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -8923,12 +8923,14 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
   if(!flow||flow.pointer!==null)return;
   const [x,y]=local(e),model=tubes[bongChoice()[4]];
   const [sx,sy]=flow.sparkPos;
-  // Existing hotspots remain available. A virtual prop has its own non-overlapping drag target.
-  if(Math.abs(x-sx)<19&&Math.abs(y-sy)<22&&Math.hypot(x-model.bowl[0],y-(model.bowl[1]-12))>=19&&Math.hypot(x-model.top[0],y-model.top[1])>=27){
+  // Preserve the full original hit regions even when the movable token overlaps their edges.
+  const bowlHit=Math.hypot(x-model.bowl[0],y-(model.bowl[1]-12))<26;
+  const topHit=Math.hypot(x-model.top[0],y-model.top[1])<34;
+  if(!bowlHit&&!topHit&&Math.abs(x-sx)<19&&Math.abs(y-sy)<22){
    flow.pointer=e.pointerId;flow.on='spark';flow.sparkBefore=flow.sparkPos.slice();flow.sparkOffset=[x-sx,y-sy];
-  }else if(Math.hypot(x-model.bowl[0],y-(model.bowl[1]-12))<26){
+  }else if(bowlHit){
    flow.pointer=e.pointerId;flow.on='bowl';flow.y=y;
-  }else if(Math.hypot(x-model.top[0],y-model.top[1])<34){
+  }else if(topHit){
    if(!flow.loaded){hint.textContent='ボウルは空です';return}
    if(!flow.used&&!spendSample())return;
    flow.used=true;flow.pointer=e.pointerId;flow.on='top';flow.draw=true;hint.textContent='ガラスの中に煙がたまる'
