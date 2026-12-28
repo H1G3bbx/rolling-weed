@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v187glasscloud"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v188glassinput"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -8730,6 +8730,7 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
  const prop=document.createElement('button');prop.id='glassProp';prop.type='button';prop.setAttribute('aria-label','ボングを手元で使う');prop.hidden=true;
  const thumb=document.createElement('canvas');thumb.width=120;thumb.height=146;prop.append(thumb);$('room').append(prop);
  let tab='mill',shownGear=-1,propDrag=null,flow=null,raf=0;
+ const glassSparkArt=new Image();glassSparkArt.onload=()=>{if(lab.open)schedule()};glassSparkArt.src='./big-lighter.png';
  const ink=(ctx,path,col)=>{ctx.fillStyle=col;ctx.fill(path instanceof Path2D?path:new Path2D(path))};
  const stroke=(ctx,path,col,w=1.2)=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke(path instanceof Path2D?path:new Path2D(path))};
  const ell=(ctx,x,y,a,b,c)=>{ctx.beginPath();ctx.ellipse(x,y,a,b,0,0,TAU);ctx.fillStyle=c;ctx.fill()};
@@ -8830,9 +8831,28 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
   stroke(ctx,'M-16 -12Q-11 -1 -6 8V18H4L8 4 16 -12',col+'d3',1.6);
   ell(ctx,0,-12,16,5.8,col+'be');ell(ctx,0,-12,12.5,3.2,f.loaded?'#5a6b41':'#2c3a36');
   if(f.loaded)for(let i=0;i<11;i++)ell(ctx,(seed(i+214)-.5)*21,-12+(seed(i+471)-.5)*4,1,.8,i%2?'#909e52':'#394529');
-  if(f.draw&&f.loaded){ell(ctx,-2,-13,4.8,2.9,'#e68145ac');ell(ctx,-1,-13,1.7,1,'#ffcd8b')}
+  if((f.draw||f.sparked)&&f.loaded){ell(ctx,-2,-13,4.8,2.9,'#e68145ac');ell(ctx,-1,-13,1.7,1,'#ffcd8b')}
   ctx.restore();
-  if(!mini){ctx.font='bold 9px system-ui';ctx.fillStyle=col+'b9';ctx.textAlign='center';ctx.fillText(name.split(' ')[0],shape==='bent'?89:116,shape==='bent'?198:202)}
+  if(!mini){
+   ctx.font='bold 9px system-ui';ctx.fillStyle=col+'b9';ctx.textAlign='center';ctx.fillText(name.split(' ')[0],shape==='bent'?89:116,shape==='bent'?198:202);
+   if(f.sparkPos){
+    const [sx,sy]=f.sparkPos;
+    // Screen-space game token. Its target is an intentionally generous UI region.
+    if(f.on==='spark'&&f.loaded){
+     ctx.save();ctx.strokeStyle='#f4d590a0';ctx.lineWidth=1.4;ctx.setLineDash([3,3]);ctx.beginPath();ctx.ellipse(bx,by-12,22,12,0,0,TAU);ctx.stroke();ctx.restore()
+    }
+    ctx.save();ctx.translate(sx,sy);ell(ctx,0,19,12,3,'#0614117a');
+    if(glassSparkArt.naturalWidth)ctx.drawImage(glassSparkArt,47,65,66,207,-7,-21,14,43);
+    else{
+     const body=ctx.createLinearGradient(-8,0,8,0);body.addColorStop(0,'#612b23');body.addColorStop(.38,'#da6248');body.addColorStop(.65,'#e57b60');body.addColorStop(1,'#913b30');
+     ink(ctx,'M-8 -7Q-9 -10 -5 -10H5Q8 -10 8 -7V15Q8 18 4 18H-4Q-8 18 -8 15Z',body);
+     ink(ctx,'M-7 -11L-7 -18Q0 -21 7 -18V-11Z','#a9b6bd');
+     stroke(ctx,'M-5 -17H4','#f4f6f0',.9)
+    }
+    if(f.on==='spark'){ell(ctx,0,-23,4,6,'#ffbf5780');ell(ctx,0,-24,1.8,3.2,'#fff0a9d6')}
+    ctx.restore()
+   }
+  }
   ctx.restore()
  }
  function drawMillCard(cv,one){
@@ -8886,7 +8906,7 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
  }
  function openLab(){
   if(!bongChoice()||lab.open)return;
-  flow={loaded:false,draw:false,cloud:0,lift:0,pointer:null,now:performance.now(),fxUntil:0};
+  flow={loaded:false,draw:false,cloud:0,lift:0,pointer:null,now:performance.now(),fxUntil:0,sparkPos:[216,261],sparked:false};
   $('glassTitle').textContent=bongChoice()[0];hint.textContent='作業台にある砕いた素材を使える。';lab.showModal();schedule()
  }
  function spendSample(){
@@ -8902,7 +8922,11 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
  labCv.onpointerdown=e=>{
   if(!flow||flow.pointer!==null)return;
   const [x,y]=local(e),model=tubes[bongChoice()[4]];
-  if(Math.hypot(x-model.bowl[0],y-(model.bowl[1]-12))<26){
+  const [sx,sy]=flow.sparkPos;
+  // Existing hotspots remain available. A virtual prop has its own non-overlapping drag target.
+  if(Math.abs(x-sx)<19&&Math.abs(y-sy)<22&&Math.hypot(x-model.bowl[0],y-(model.bowl[1]-12))>=19&&Math.hypot(x-model.top[0],y-model.top[1])>=27){
+   flow.pointer=e.pointerId;flow.on='spark';flow.sparkBefore=flow.sparkPos.slice();flow.sparkOffset=[x-sx,y-sy];
+  }else if(Math.hypot(x-model.bowl[0],y-(model.bowl[1]-12))<26){
    flow.pointer=e.pointerId;flow.on='bowl';flow.y=y;
   }else if(Math.hypot(x-model.top[0],y-model.top[1])<34){
    if(!flow.loaded){hint.textContent='ボウルは空です';return}
@@ -8912,22 +8936,43 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
   e.preventDefault();labCv.setPointerCapture(e.pointerId);schedule()
  };
  labCv.onpointermove=e=>{
-  if(flow?.pointer!==e.pointerId||flow.on!=='bowl')return;
+  if(flow?.pointer!==e.pointerId)return;
+  if(flow.on==='spark'){
+   const [x,y]=local(e),[dx,dy]=flow.sparkOffset;
+   flow.sparkPos=[cl(x-dx,15,225),cl(y-dy,27,276)];schedule();return
+  }
+  if(flow.on!=='bowl')return;
   const lift=cl(flow.y-local(e)[1],0,39);
   if(lift>6||flow.lift){flow.lift=lift;schedule()}
  };
  function letGo(e,ok){
   if(flow?.pointer!==e.pointerId)return;
-  if(flow.on==='bowl'&&ok){
-   if(flow.lift>12&&flow.used){flow.cloud*=.36;flow.loaded=false;flow.used=false;hint.textContent='ボウルを外した'}
+  if(flow.on==='spark'){
+   if(ok){
+    const [x,y]=flow.sparkPos,model=tubes[bongChoice()[4]],bx=model.bowl[0],by=model.bowl[1]-12;
+    // Resolve game UI overlap; don't consume inventory or change the old interaction.
+    const near=Math.hypot(x-bx,y-by)<42;
+    if(near){
+     if(flow.loaded&&bench().items.some(t=>t.k==='pile'&&t.units>0)){flow.sparked=true;hint.textContent='点火した'}
+     else hint.textContent='素材がセットされていません';
+     // Put the token beside the UI target rather than covering the existing hotspot.
+     flow.sparkPos=[cl(bx+39,15,225),cl(by+31,27,276)]
+    }else if(Math.hypot(x-model.top[0],y-model.top[1])<52){
+     // Protect the existing top control from a dropped token.
+     flow.sparkPos=flow.sparkBefore
+    }
+   }else flow.sparkPos=flow.sparkBefore;
+   delete flow.sparkBefore;delete flow.sparkOffset
+  }else if(flow.on==='bowl'&&ok){
+   if(flow.lift>12&&flow.used){flow.cloud*=.36;flow.loaded=false;flow.used=false;flow.sparked=false;hint.textContent='ボウルを外した'}
    else if(flow.lift<5&&!flow.used){
-    flow.loaded=bench().items.some(t=>t.k==='pile'&&t.units>0);
+    flow.loaded=bench().items.some(t=>t.k==='pile'&&t.units>0);if(!flow.loaded)flow.sparked=false;
     hint.textContent=flow.loaded?'素材をセットした':'机に砕いた素材がありません'
    }
   }else if(flow.on==='top'){
    // Cosmetic room burst only after the game's existing successful interaction completes.
    if(ok&&flow.draw&&flow.used)window.rwGlassBurst?.();
-   flow.loaded=false;flow.used=false;hint.textContent='煙がすっと抜ける'
+   flow.loaded=false;flow.used=false;flow.sparked=false;hint.textContent='煙がすっと抜ける'
   }
   flow.draw=false;flow.pointer=null;flow.on=null;flow.lift=0;schedule()
  }
