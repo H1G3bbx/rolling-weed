@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v191undofix"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v192glassmulti"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -8755,7 +8755,7 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
  const gearBtn=document.createElement('button');gearBtn.textContent='道具店';gearBtn.id='gearOpen';$('settingsBody').prepend(gearBtn);
  const prop=document.createElement('button');prop.id='glassProp';prop.type='button';prop.setAttribute('aria-label','ボングを手元で使う');prop.hidden=true;
  const thumb=document.createElement('canvas');thumb.width=120;thumb.height=146;prop.append(thumb);$('room').append(prop);
- let tab='mill',shownGear=-1,propDrag=null,flow=null,raf=0;
+ let tab='mill',shownGear=-1,propDrag=null,flow=null,raf=0,pendingGlass=null;
  const glassSparkArt=new Image();glassSparkArt.onload=()=>{if(lab.open)schedule()};glassSparkArt.src='./big-lighter.png';
  const ink=(ctx,path,col)=>{ctx.fillStyle=col;ctx.fill(path instanceof Path2D?path:new Path2D(path))};
  const stroke=(ctx,path,col,w=1.2)=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke(path instanceof Path2D?path:new Path2D(path))};
@@ -8864,7 +8864,7 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
    if(f.sparkPos){
     const [sx,sy]=f.sparkPos;
     // Screen-space game token. Its target is an intentionally generous UI region.
-    if(f.on==='spark'&&f.loaded){
+    if(f.sparkPointer!=null&&f.loaded){
      ctx.save();ctx.strokeStyle='#f4d590a0';ctx.lineWidth=1.4;ctx.setLineDash([3,3]);ctx.beginPath();ctx.ellipse(bx,by-12,22,12,0,0,TAU);ctx.stroke();ctx.restore()
     }
     ctx.save();ctx.translate(sx,sy);ell(ctx,0,19,12,3,'#0614117a');
@@ -8875,7 +8875,7 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
      ink(ctx,'M-7 -11L-7 -18Q0 -21 7 -18V-11Z','#a9b6bd');
      stroke(ctx,'M-5 -17H4','#f4f6f0',.9)
     }
-    if(f.on==='spark'){ell(ctx,0,-23,4,6,'#ffbf5780');ell(ctx,0,-24,1.8,3.2,'#fff0a9d6')}
+    if(f.sparkPointer!=null){ell(ctx,0,-23,4,6,'#ffbf5780');ell(ctx,0,-24,1.8,3.2,'#fff0a9d6')}
     ctx.restore()
    }
   }
@@ -8932,8 +8932,10 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
  }
  function openLab(){
   if(!bongChoice()||lab.open)return;
-  flow={loaded:false,draw:false,cloud:0,lift:0,pointer:null,now:performance.now(),fxUntil:0,sparkPos:[216,261],sparked:false};
-  $('glassTitle').textContent=bongChoice()[0];hint.textContent='作業台にある砕いた素材を使える。';lab.showModal();schedule()
+  const pending=pendingGlass?.gear===gearState().bong&&bench().items.some(t=>t.id===pendingGlass.pile&&t.k==='pile'&&t.units>0);
+  flow={loaded:!!pending,draw:false,cloud:0,lift:0,pointer:null,sparkPointer:null,now:performance.now(),fxUntil:0,sparkPos:[216,261],sparked:false};
+  pendingGlass=null;
+  $('glassTitle').textContent=bongChoice()[0];hint.textContent=pending?'素材をセットした':'作業台にある砕いた素材を使える。';lab.showModal();schedule()
  }
  function spendSample(){
   const b=bench(),pile=b.items.find(t=>t.k==='pile'&&t.units>0);
@@ -8946,15 +8948,17 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
  }
  const local=e=>{const r=labCv.getBoundingClientRect();return [(e.clientX-r.left)*240/r.width,(e.clientY-r.top)*296/r.height]};
  labCv.onpointerdown=e=>{
-  if(!flow||flow.pointer!==null)return;
+  if(!flow)return;
   const [x,y]=local(e),model=tubes[bongChoice()[4]];
   const [sx,sy]=flow.sparkPos;
   // Preserve the full original hit regions even when the movable token overlaps their edges.
   const bowlHit=Math.hypot(x-model.bowl[0],y-(model.bowl[1]-12))<26;
   const topHit=Math.hypot(x-model.top[0],y-model.top[1])<34;
   if(!bowlHit&&!topHit&&Math.abs(x-sx)<19&&Math.abs(y-sy)<22){
-   flow.pointer=e.pointerId;flow.on='spark';flow.sparkBefore=flow.sparkPos.slice();flow.sparkOffset=[x-sx,y-sy];
-  }else if(bowlHit){
+   if(flow.sparkPointer!==null)return;
+   flow.sparkPointer=e.pointerId;flow.sparkBefore=flow.sparkPos.slice();flow.sparkOffset=[x-sx,y-sy];
+  }else if(flow.pointer!==null)return;
+  else if(bowlHit){
    flow.pointer=e.pointerId;flow.on='bowl';flow.y=y;
   }else if(topHit){
    if(!flow.loaded){hint.textContent='ボウルは空です';return}
@@ -8964,18 +8968,18 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
   e.preventDefault();labCv.setPointerCapture(e.pointerId);schedule()
  };
  labCv.onpointermove=e=>{
-  if(flow?.pointer!==e.pointerId)return;
-  if(flow.on==='spark'){
+  if(!flow)return;
+  if(flow.sparkPointer===e.pointerId){
    const [x,y]=local(e),[dx,dy]=flow.sparkOffset;
    flow.sparkPos=[cl(x-dx,15,225),cl(y-dy,27,276)];schedule();return
   }
-  if(flow.on!=='bowl')return;
+  if(flow.pointer!==e.pointerId||flow.on!=='bowl')return;
   const lift=cl(flow.y-local(e)[1],0,39);
   if(lift>6||flow.lift){flow.lift=lift;schedule()}
  };
  function letGo(e,ok){
-  if(flow?.pointer!==e.pointerId)return;
-  if(flow.on==='spark'){
+  if(!flow)return;
+  if(flow.sparkPointer===e.pointerId){
    if(ok){
     const [x,y]=flow.sparkPos,model=tubes[bongChoice()[4]],bx=model.bowl[0],by=model.bowl[1]-12;
     // Resolve game UI overlap; don't consume inventory or change the old interaction.
@@ -8990,8 +8994,10 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
      flow.sparkPos=flow.sparkBefore
     }
    }else flow.sparkPos=flow.sparkBefore;
-   delete flow.sparkBefore;delete flow.sparkOffset
-  }else if(flow.on==='bowl'&&ok){
+   delete flow.sparkBefore;delete flow.sparkOffset;flow.sparkPointer=null;schedule();return
+  }
+  if(flow.pointer!==e.pointerId)return;
+  if(flow.on==='bowl'&&ok){
    if(flow.lift>12&&flow.used){flow.cloud*=.36;flow.loaded=false;flow.used=false;flow.sparked=false;hint.textContent='ボウルを外した'}
    else if(flow.lift<5&&!flow.used){
     flow.loaded=bench().items.some(t=>t.k==='pile'&&t.units>0);if(!flow.loaded)flow.sparked=false;
@@ -9026,7 +9032,12 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
  gearBtn.onclick=()=>{$('settings').close();showGear();shop.showModal()};
  shop.querySelectorAll('[data-gear]').forEach(b=>b.onclick=()=>{tab=b.dataset.gear;showGear()});
  $('gearDone').onclick=()=>shop.close();$('glassDone').onclick=()=>lab.close();
- lab.onclose=()=>{cancelAnimationFrame(raf);raf=0;flow=null;draw()};
+ lab.onclose=()=>{
+  if(lab.open)return;
+  const pile=flow?.loaded&&!flow.used&&bench().items.find(t=>t.k==='pile'&&t.units>0);
+  pendingGlass=pile?{gear:gearState().bong,pile:pile.id}:null;
+  cancelAnimationFrame(raf);raf=0;flow=null;draw()
+ };
  const base=desk;desk=()=>{base();sync()};
  draw()
 })();
