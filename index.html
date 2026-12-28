@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v193glasspace"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v194undokeep"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -6713,7 +6713,7 @@ function freeTake(t,carry=false,landing=null){
  if(t.k==='cigarette')return takeDeskCigarette(t);
  const b=bench();
  if(t.k==='bag'||t.k==='book'||t.k==='supply'){
-  const packSource=t.k==='bag'&&!bagIsJar(),prior=packSource?{state:s,bench:JSON.parse(JSON.stringify(b))}:null;
+  const packSource=t.k==='bag'&&!bagIsJar(),prior={state:s,bench:JSON.parse(JSON.stringify(b))};
   if(!t.open&&t.k==='bag'&&!bagIsJar())return setPouchStage(t,t.sealCut?2:1);
   if(!t.open&&t.k!=='supply'){t.open=true;b.hand=t.id;tapCarry=carry?t:null;return benchSave()}
   const k={bag:'bud',book:'paper',supply:'tip'}[t.k];
@@ -6730,12 +6730,11 @@ function freeTake(t,carry=false,landing=null){
    else{s.budId=0;s.origin=null;s.mix=null;t.open=false;delete t.sealCut;flash('使い切りました ・ 標準パケに戻りました')}
   }
   b.items.push(o);b.hand=t.id;
-  const undoRec={id:o.id,src:t.id,k:o.k,pre,post:s.garden};deskUndos.push(undoRec);if(deskUndos.length>12)deskUndos.shift();
-  if(packSource){
-   if(!valid(s)||!save()){const ux=deskUndos.indexOf(undoRec);if(ux>=0)deskUndos.splice(ux,1);s={...prior.state,bench:prior.bench};tapCarry=null;ui();flash('保存できなかったので、袋に残した');return false}
-   tapCarry=carry?t:null;rwFx.snap();ui();return true
-  }
-  rwFx.snap()
+  const undoRec={id:o.id,src:t.id,k:o.k,pre,post:s.garden};
+  if(!packSource)motion=lidTween=drag=null;
+  if(!valid(s)||!save()){s={...prior.state,bench:prior.bench};tapCarry=null;ui();flash('保存できなかったので、元の在庫に残した');return false}
+  deskUndos.push(undoRec);if(deskUndos.length>12)deskUndos.shift();
+  tapCarry=carry?t:null;rwFx.snap();ui();return true
  }else if(t.k==='bud'){
   return macro.open(t)
  }else if(t.k==='tip')t.craft.tip=1-t.craft.tip;
@@ -6752,7 +6751,7 @@ function freeTake(t,carry=false,landing=null){
 function deskUndoItem(e){
  const b=s.bench;if(!b||!Array.isArray(b.items))return null;
  const q=b.items.find(x=>x.id===e.id&&x.k===e.k);
- if(!q||q.step||q.craft?.tipPlaced||q.craft?.torn||q.craft?.ground||q.craft?.grind||q.craft?.tip||q.craft?.folds||q.craft?.fill||q.craft?.roll||q.craft?.twist||q.craft?.taps||q.craft?.switches||q.craft?.style||q.craft?.top||(e.k==='bud'&&q.units!==1)||(e.k!=='bud'&&q.units))return null;
+ if(!q||q.step||q.craft?.tipPlaced||(q.craft?.paperCount||1)>1||q.craft?.paperWide||q.craft?.extras?.length||q.craft?.torn||q.craft?.ground||q.craft?.grind||q.craft?.tip||q.craft?.folds||q.craft?.fill||q.craft?.roll||q.craft?.twist||q.craft?.taps||q.craft?.switches||q.craft?.style||q.craft?.top||(e.k==='bud'&&q.units!==1)||(e.k!=='bud'&&q.units))return null;
  return q
 }
 function deskUndoTarget(){
@@ -6764,12 +6763,17 @@ function undoDeskTake(){
  const e=deskUndoTarget();if(!e)return;
  const used=e.post!==e.pre.garden;
  if(used&&s.garden!==e.post){deskUndos.pop();flash('在庫が変わったので戻せません');return ui()}
- const q=deskUndoItem(e);
+ const q=deskUndoItem(e),before=s,b=s.bench,oldItems=b.items,oldHand=b.hand;
+ const src=b.items.find(x=>x.id===e.src),oldOpen=src?.open,oldSeal=src?.sealCut;
  if(used)s={...s,garden:e.pre.garden,budReserved:e.pre.budReserved,mixReserved:e.pre.mixReserved,budId:e.pre.budId,origin:e.pre.origin,mix:e.pre.mix};
- const b=s.bench,src=b.items.find(x=>x.id===e.src);
- b.items=b.items.filter(x=>x!==q);deskUndos.splice(deskUndos.indexOf(e),1);
+ b.items=b.items.filter(x=>x!==q);
  if(src){if(used){src.open=e.pre.open;if(e.pre.sealCut===undefined)delete src.sealCut;else src.sealCut=e.pre.sealCut}b.hand=src.id}else b.hand=0;
- tapCarry=null;benchSave();flash('出した物を戻した')
+ if(!valid(s)||!save()){
+  s=before;b.items=oldItems;b.hand=oldHand;
+  if(src){if(oldOpen===undefined)delete src.open;else src.open=oldOpen;if(oldSeal===undefined)delete src.sealCut;else src.sealCut=oldSeal}
+  ui();flash('保存できなかったので戻せませんでした');return
+ }
+ deskUndos.splice(deskUndos.indexOf(e),1);tapCarry=null;motion=lidTween=drag=null;ui();flash('出した物を戻した')
 }
 function combineLoose(a,t,x,y,qty=a?.units){
  if(!a||!t||a===t)return false;
@@ -7819,7 +7823,7 @@ $('appUpdate').onclick=async()=>{
    seeds:BUDS.map((_,i)=>range(v?.seeds?.[i],9999)?v.seeds[i]:0),
    known:BUDS.map((_,i)=>v?.known?.[i]===true),
    bloodlines:(Array.isArray(v?.bloodlines)?v.bloodlines.slice(0,30):[]).filter(m=>isMix(m)&&validGenes(m)),
-   crossJars:(Array.isArray(v?.crossJars)?v.crossJars.slice(0,24):[]).filter(e=>e&&isMix(e.mix)&&range(e.n,9999)&&e.n),
+   crossJars:(Array.isArray(v?.crossJars)?v.crossJars.slice(0,24):[]).filter(e=>e&&isMix(e.mix)&&range(e.n,9999)&&e.n).map(e=>({...e})),
    hybrids:(Array.isArray(v?.hybrids)?v.hybrids.slice(0,24):[]).filter(isMix),
    jars:BUDS.map((_,i)=>range(v?.jars?.[i],9999)?v.jars[i]:0)};
   for(const key of ['paid','grown'])out[key]=BUDS.map((_,i)=>range(v?.[key]?.[i],9999)?Math.min(v[key][i],out.jars[i]-(key==='grown'?out.paid[i]:0)):0);
