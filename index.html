@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v185palmoffer"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v186glassoptic"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -8736,6 +8736,32 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
   turbine:{d:'M99 33H137V89Q147 100 149 112V140Q148 159 137 166V180Q150 195 151 215V240Q155 259 118 260Q80 259 84 240V214Q86 192 99 180V164Q87 156 86 137V113Q86 98 99 90Z',top:[118,34],bowl:[174,167],water:230},
   loop:{d:'M98 31H134V104Q152 123 147 145L135 162Q152 174 158 199V240Q160 259 119 260Q76 259 78 240V200Q80 176 97 162L86 145Q80 122 98 104Z',top:[116,32],bowl:[185,172],water:228}
  };
+ // Glass material is cached once per desk prop. Retain the existing model bounds and touch points.
+ const glassMaterialCache=new Map();
+ function glassMaterial(shape,p,col){
+  if(glassMaterialCache.has(shape))return glassMaterialCache.get(shape);
+  const im=document.createElement('canvas');im.width=480;im.height=592;
+  const c=im.getContext('2d');c.scale(2,2);c.fillStyle='#fff';c.fill(new Path2D(p.d));
+  const frame=c.getImageData(0,0,480,592),d=frame.data;
+  const tint=col.match(/[\da-f]{2}/gi).map(q=>parseInt(q,16));
+  const ga=(v,m,w)=>Math.exp(-(((v-m)/w)**2));
+  for(let y=0;y<592;y++){
+   let l=480,r=-1;for(let x=0;x<480;x++)if(d[(y*480+x)*4+3]>8){l=Math.min(l,x);r=x}
+   if(r<l)continue;
+   for(let x=l;x<=r;x++){
+    const j=(y*480+x)*4,alpha=d[j+3]/255;if(!alpha)continue;
+    const q=(x-l)/Math.max(1,r-l),edge=Math.min(q,1-q),v=y/592;
+    const hi=.93*ga(q,.116,.041)+.56*ga(q,.79,.046)+.29*ga(q,.183,.081);
+    const fresnel=.69*ga(edge,.017,.025)+.30*ga(edge,.054,.026);
+    const inner=.07+.13*ga(q,.44,.33),foot=.18*ga(v,.865,.021);
+    const acrylic=shape==='acryl'?1.20:1;
+    const luminance=cl(.13+.63*hi+.56*fresnel+foot,0,1);
+    for(let i=0;i<3;i++)d[j+i]=Math.round(mix(tint[i]*.49,245+3*i,luminance));
+    d[j+3]=Math.round(alpha*255*cl((inner+hi*.51+fresnel*.62+foot)*acrylic,0,.94))
+   }
+  }
+  c.putImageData(frame,0,0);glassMaterialCache.set(shape,im);return im
+ }
  function drawGlass(canvas,tool,f={},mini=false){
   const ctx=canvas.getContext('2d'),[name,price,note,col,shape]=tool,p=tubes[shape],path=new Path2D(p.d),[mx,my]=p.top,[bx,by]=p.bowl;
   ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();
@@ -8744,12 +8770,14 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
   ell(ctx,117,263,73,12,'#06131166');
   const glass=ctx.createLinearGradient(45,0,185,0);
   [[0,col+'17'],[.12,col+'9f'],[.27,'#e7faff75'],[.41,col+'21'],[.59,'#9abbc529'],[.74,'#efffff93'],[.9,col+'29'],[1,col+'75']].forEach(([a,c])=>glass.addColorStop(a,c));
-  ink(ctx,path,glass);
+  ctx.drawImage(glassMaterial(shape,p,col),0,0,240,296);
   ctx.save();ctx.clip(path);
-  const wh=p.water,water=ctx.createLinearGradient(0,wh,0,261);water.addColorStop(0,col+'94');water.addColorStop(1,'#34788079');
-  ink(ctx,`M20 ${wh}Q125 ${wh-3} 210 ${wh}V264H20Z`,water);
-  stroke(ctx,`M20 ${wh}Q125 ${wh-3} 210 ${wh}`,'#c3eeedab',1.3);
-  for(let i=0;i<6;i++)stroke(ctx,`M${57+i*21} 11l-13 233`,'#f9ffff1b',i%2?2:5);
+  const wh=p.water,water=ctx.createLinearGradient(0,wh,0,261);water.addColorStop(0,'#b4d8dc36');water.addColorStop(.22,col+'44');water.addColorStop(.82,'#4d879453');water.addColorStop(1,'#c2e3df88');
+  ink(ctx,`M20 ${wh}Q125 ${wh-5} 210 ${wh}V264H20Z`,water);
+  stroke(ctx,`M20 ${wh}Q125 ${wh-5} 210 ${wh}`,'#c3eeed91',1.4);
+  stroke(ctx,`M20 ${wh+2}Q125 ${wh+8} 210 ${wh+2}`,'#deffff4f',.9);
+  // Soft reflections of the base inside the water, not flat painted lines.
+  const waterGlow=ctx.createRadialGradient(112,256,2,112,256,52);waterGlow.addColorStop(0,'#b6e5e744');waterGlow.addColorStop(1,'#b6e5e700');ell(ctx,112,256,62,10,waterGlow);
   const cloud=f.cloud||0,now=f.now||0;
   if(cloud>.015){
    for(let j=0;j<12;j++){
@@ -8782,9 +8810,12 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
    stroke(ctx,'M103 52V143Q87 175 90 207','#e1fff279',3)
   }else if(shape==='beaker')stroke(ctx,'M105 144L69 237Q65 246 82 250','#f7ffff9b',2.5);
   else if(shape==='straight')stroke(ctx,'M97 48V230','#eaffff80',2.7);
-  stroke(ctx,path,col+'bc',1.65);
-  ell(ctx,mx,my,shape==='bent'?11:20,shape==='bent'?4.5:5.4,col+'db');
-  ell(ctx,mx,my+.6,shape==='bent'?7:15,shape==='bent'?2.5:3.2,'#1e353bae');
+  stroke(ctx,path,'#0b23235e',2.1);stroke(ctx,path,col+'7f',.80);
+  const ring=ctx.createLinearGradient(mx-20,my-4,mx+16,my+5);
+  ring.addColorStop(0,'#b4d8e278');ring.addColorStop(.32,'#f2ffffef');ring.addColorStop(.48,'#678c9c8a');ring.addColorStop(.77,'#d6f6ffb5');ring.addColorStop(1,'#54727b8c');
+  ell(ctx,mx,my,shape==='bent'?11:20,shape==='bent'?4.5:5.4,ring);
+  ell(ctx,mx,my+.6,shape==='bent'?7.7:16,shape==='bent'?2.8:3.65,'#101f24d4');
+  ctx.save();ctx.beginPath();ctx.ellipse(mx,my+.2,shape==='bent'?10:19,shape==='bent'?4:4.8,0,.16,2.8);ctx.lineWidth=1.05;ctx.strokeStyle='#f4ffffa8';ctx.stroke();ctx.restore();
   const drawstem=ctx.createLinearGradient(bx-20,by,bx,by+26);
   drawstem.addColorStop(0,'#efffffcd');drawstem.addColorStop(.55,col+'6b');drawstem.addColorStop(1,'#d3ffffaa');
   stroke(ctx,`M${bx-5} ${by+14}L116 ${wh+14}`,drawstem,8.5);stroke(ctx,`M${bx-6} ${by+15}L115 ${wh+12}`,'#52798688',2);
