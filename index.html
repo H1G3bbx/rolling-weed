@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v190deskundo"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v191undofix"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -6718,10 +6718,10 @@ function freeTake(t,carry=false,landing=null){
   if(!t.open&&t.k!=='supply'){t.open=true;b.hand=t.id;tapCarry=carry?t:null;return benchSave()}
   const k={bag:'bud',book:'paper',supply:'tip'}[t.k];
   const limited=k==='bud'&&(s.mixReserved===true||Number.isInteger(s.budReserved));
-  if(k==='bud'&&(s.mixReserved===true||Number.isInteger(s.budReserved))){
+  const pre={garden:s.garden,budReserved:s.budReserved,mixReserved:s.mixReserved,budId:s.budId,origin:s.origin,mix:s.mix,open:t.open,sealCut:t.sealCut};
+  if(limited){
    if(!window.takeHybrid?.())return;
   }
-  const pre={garden:s.garden,budReserved:s.budReserved,mixReserved:s.mixReserved,budId:s.budId,origin:s.origin,mix:s.mix,open:t.open,sealCut:t.sealCut};
   const o=loose(k,++b.seq,[0,0]);o.pos=packSource?landing||pouchTraySpot(o):freeSpot(o);
   if(k==='bud'&&s.mix)o.mix=s.mix
   if(limited){
@@ -6730,9 +6730,9 @@ function freeTake(t,carry=false,landing=null){
    else{s.budId=0;s.origin=null;s.mix=null;t.open=false;delete t.sealCut;flash('使い切りました ・ 標準パケに戻りました')}
   }
   b.items.push(o);b.hand=t.id;
-  deskUndos.push({id:o.id,src:t.id,k:o.k,pre,post:s.garden});if(deskUndos.length>12)deskUndos.shift();
+  const undoRec={id:o.id,src:t.id,k:o.k,pre,post:s.garden};deskUndos.push(undoRec);if(deskUndos.length>12)deskUndos.shift();
   if(packSource){
-   if(!valid(s)||!save()){s={...prior.state,bench:prior.bench};tapCarry=null;ui();flash('保存できなかったので、袋に残した');return false}
+   if(!valid(s)||!save()){const ux=deskUndos.indexOf(undoRec);if(ux>=0)deskUndos.splice(ux,1);s={...prior.state,bench:prior.bench};tapCarry=null;ui();flash('保存できなかったので、袋に残した');return false}
    tapCarry=carry?t:null;rwFx.snap();ui();return true
   }
   rwFx.snap()
@@ -6752,7 +6752,7 @@ function freeTake(t,carry=false,landing=null){
 function deskUndoItem(e){
  const b=s.bench;if(!b||!Array.isArray(b.items))return null;
  const q=b.items.find(x=>x.id===e.id&&x.k===e.k);
- if(!q||q.step||q.craft?.tipPlaced||q.craft?.torn||q.craft?.ground||q.craft?.grind||(e.k==='bud'&&q.units!==1)||(e.k!=='bud'&&q.units))return null;
+ if(!q||q.step||q.craft?.tipPlaced||q.craft?.torn||q.craft?.ground||q.craft?.grind||q.craft?.tip||q.craft?.folds||q.craft?.fill||q.craft?.roll||q.craft?.twist||q.craft?.taps||q.craft?.switches||q.craft?.style||q.craft?.top||(e.k==='bud'&&q.units!==1)||(e.k!=='bud'&&q.units))return null;
  return q
 }
 function deskUndoTarget(){
