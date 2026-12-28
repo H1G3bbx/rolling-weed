@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v184palmlit"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v185palmoffer"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -1118,6 +1118,8 @@ function passPlan(t){
  const p={duration,puffs};if(plans.size>=32)plans.clear();plans.set(key,p);return p
 }
 const passBurn=(p,ms)=>p.puffs.reduce((total,n)=>total+Math.round(passSpent*cl((ms-n)/1300,0,1)),0);
+// A self-made NPC prop is offered lit even if the planned single puff was long ago.
+const palmPassExpiry=(t,p)=>{const last=p.puffs.at(-1)+1300+palmIdle;return !t.shared&&last<p.duration?p.duration+palmIdle:last};
 const passReady=(t,ms=Date.now()-t?.at)=>!!t?.item&&t.pass==='waiting'&&(t.parkedUntil==null?ms>=passPlan(t).duration:t.shared?.burn>=passEnd);
 const palmScene=()=>s.palmShare||s.tasting;
 const palmTarget=document.createElement('span');
@@ -1240,7 +1242,7 @@ function customerExchange(t,ms){
  const x=mix(mix(px,mix(rx,mx,lift),ingress),ox,offer),y=mix(mix(py,mix(ry,my,lift),ingress),oy,offer)-sn(PI*ingress)*10*k;
  const a=mix(-.48,.17,lift)+offer*.33,spent=cl(((t.shared?.burn||0)+passBurn(p,ms))/300000,0,1);
  const len=(q.king?43:34)*k*(1+.13*Math.min(3,(q.paperCount||1)-1))*mix(.94,1.17,offer)*(1-spent*.46),r=(q.note?.fill===2?4.5:3.3)*k;
- const tx=x+cs(a)*len,ty=y+sn(a)*len,last=p.puffs.findLast(n=>n<=ms),glowing=spent<1&&(last==null?!t.shared?.unlit:ms<last+1300+palmIdle);
+ const tx=x+cs(a)*len,ty=y+sn(a)*len,last=p.puffs.findLast(n=>n<=ms),glowing=spent<1&&(last==null?!t.shared?.unlit:ms<last+1300+palmIdle||!t.shared&&ms>=p.duration-950&&ms<palmPassExpiry(t,p));
  const limited=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const top=$('deskZoom').offsetTop+$('deskZoom').offsetHeight+7;
  if(by>=32&&by<=H-140){
@@ -1290,7 +1292,7 @@ function customerExchange(t,ms){
  const next=p.puffs.find(n=>n-550>ms),transition=ms<1200||active!=null||ms>=p.duration-950&&ms<p.duration;
  const delay=transition?(limited?90:40):glowing&&!limited?120:Math.min(ms<1250?1250-ms:ms<2050?2050-ms:Infinity,
   next==null?Infinity:next-550-ms,ms<p.duration-950?p.duration-950-ms:Infinity,
-  last==null?Infinity:last+1300+palmIdle>ms?last+1300+palmIdle-ms:Infinity,!t.shared&&ms<passEnd?passEnd-ms:Infinity);
+  last==null?Infinity:ms>=p.duration-950&&palmPassExpiry(t,p)>ms?palmPassExpiry(t,p)-ms:last+1300+palmIdle>ms?last+1300+palmIdle-ms:Infinity,!t.shared&&ms<passEnd?passEnd-ms:Infinity);
  if(Number.isFinite(delay))puffTimer=setTimeout(draw,Math.max(18,delay))
 }
 let puffTimer;
@@ -5374,7 +5376,7 @@ const personalView=(()=>{
   if(finger||ashDrag||lighterDrag!==null||!passReady(t)||t!==palmScene())return false;
   const previous=s.personal,parked=s.ashRest,share=s.palmShare;
   if(previous&&(parked?.length||0)>=1000){flash('灰皿のストックがいっぱいです');return false}
-  const now=Date.now(),p=passPlan(t),expiresAt=t.at+p.puffs.at(-1)+1300+palmIdle,ashAt=t.shared?.ashAt||0;
+  const now=Date.now(),p=passPlan(t),expiresAt=t.at+palmPassExpiry(t,p),ashAt=t.shared?.ashAt||0;
   const spent=Math.min(lifetime,(t.shared?.burn||0)+passBurn(p,now-t.at));
   const passed={item:t.item,at:now,burn:spent,ashAt,out:spent>=lifetime||now>=expiresAt,expiresAt};
   if(t.shared)delete s.palmShare;else t.pass='taken';
