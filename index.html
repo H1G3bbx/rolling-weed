@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v181smokeaxis"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v182tiptrail"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -5092,8 +5092,11 @@ const personalView=(()=>{
    smoke.setTransform(1,0,0,1,0,0);smoke.lineCap='round';smoke.strokeStyle='rgb(232,232,228)';
    for(const q of smokeRibbons){
     const age=(now-q.at)/1000,pa=smokeWorldPose(q.a,z),pb=smokeWorldPose(q.b,z),rise=age*20*pb.z;
-    smoke.globalAlpha=.05*fade(age/.08)*(1-fade(age/.9));smoke.lineWidth=Math.max(1.5,3.4*pb.z*(1+age*1.2));
-    smoke.beginPath();smoke.moveTo(pa.x,pa.y-rise);smoke.lineTo(pb.x,pb.y-rise);smoke.stroke()
+    // A moving source leaves a faint connected trail immediately, not after a blank frame.
+    smoke.globalAlpha=(.04+.01*fade(age/.08))*(1-fade(age/.9));smoke.lineWidth=Math.max(1.5,3.4*pb.z*(1+age*1.2));
+    const bend=Math.min(3.4*pb.z,Math.hypot(pb.x-pa.x,pb.y-pa.y)*.10);
+    smoke.beginPath();smoke.moveTo(pa.x,pa.y-rise-bend*.55);
+    smoke.quadraticCurveTo((pa.x+pb.x)*.5,(pa.y+pb.y)*.5-rise-bend,pb.x,pb.y-rise);smoke.stroke()
    }
   }
   smoke.setTransform(1,0,0,1,0,0);smoke.globalAlpha=1;
