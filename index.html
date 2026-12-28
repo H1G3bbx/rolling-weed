@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v189glasshit"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v190deskundo"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -126,7 +126,7 @@ body{--os-top-inset:env(safe-area-inset-top,0px);--hud-inset:max(8px,var(--os-to
 <h2><span id="stockTitle">保管庫</span><button id="stockClose" autofocus>閉じる</button></h2>
 <p id="stockStatus" role="status"></p><div id="stockList"></div>
 <button id="sellStock">まとめて納品</button></dialog>
-<dialog id="settings"><div class="settingsTop"><h2>セーブ・ホーム画面</h2><button id="close" type="button" autofocus>机に戻る</button></div><div class="settingsUpdate"><button id="appUpdate" type="button">最新版に更新</button><p id="updateAvailable" role="status" hidden></p><p id="updateStatus" role="status" hidden></p></div><div id="settingsBody"><section id="deskSettings" aria-label="机の操作"><button id="phase" aria-haspopup="dialog"></button><button id="flipPaper" hidden></button><button id="commit" hidden></button><button id="bookLidControl" hidden>ケースを閉じる</button><button id="fine" hidden aria-pressed="false">微調整</button><button id="center" hidden aria-label="視点と道具を元の位置に戻す">整頓</button><button id="arrange" aria-pressed="false">配置</button></section><button id="nursery">部屋移動 ・ 栽培／トリミング／乾燥</button><button id="dabDoor">ダブ工房</button><p>机の余白をスワイプで見回す。ペーパーとクラッチ、各ケースの移動はドラッグだけ。ほかの道具は選んで空き場所をタップしても置けます。作業は選択中の物をなぞる。「配置」では作業中でも移動でき、「微調整」で動きが1/10になります。「整頓」なら進み具合を保ったまま元の配置に戻る。</p>
+<dialog id="settings"><div class="settingsTop"><h2>セーブ・ホーム画面</h2><button id="close" type="button" autofocus>机に戻る</button></div><div class="settingsUpdate"><button id="appUpdate" type="button">最新版に更新</button><p id="updateAvailable" role="status" hidden></p><p id="updateStatus" role="status" hidden></p></div><div id="settingsBody"><section id="deskSettings" aria-label="机の操作"><button id="phase" aria-haspopup="dialog"></button><button id="flipPaper" hidden></button><button id="commit" hidden></button><button id="bookLidControl" hidden>ケースを閉じる</button><button id="fine" hidden aria-pressed="false">微調整</button><button id="center" hidden aria-label="視点と道具を元の位置に戻す">整頓</button><button id="arrange" aria-pressed="false">配置</button><button id="deskUndo" type="button" hidden>出した物を戻す</button></section><button id="nursery">部屋移動 ・ 栽培／トリミング／乾燥</button><button id="dabDoor">ダブ工房</button><p>机の余白をスワイプで見回す。ペーパーとクラッチ、各ケースの移動はドラッグだけ。ほかの道具は選んで空き場所をタップしても置けます。作業は選択中の物をなぞる。「配置」では作業中でも移動でき、「微調整」で動きが1/10になります。「整頓」なら進み具合を保ったまま元の配置に戻る。</p>
 <p>ヒントをオフにしても作業はそのまま。クラッチは最初から準備できます。選択して横スワイプで折り目を足せます。</p><p>iPhone：Safariの共有 → ホーム画面に追加 →「ウェブアプリとして開く」をオンにして追加。</p>
 <p>自動セーブはこの端末内のみ。Safariとホーム画面で続きが出ない時は、元の画面で書き出してから読み込んでね。</p><p id="status"></p><button id="backup">セーブを書き出す</button><button id="restore">セーブを読み込む</button><input hidden id="file" type="file" accept="application/json,.json"><button id="rwSound"></button><button id="rwBuzz" hidden></button><button id="guide" aria-pressed="true">ヒント：ON</button></div></dialog>
 <dialog id="materialsTray" aria-labelledby="trayTitle">
@@ -269,7 +269,7 @@ const CIG_PACKS=Object.freeze([
  {id:6,key:'marlbore-menthol',name:'マルボーレ メンソール',word:'MARLBORE',line:'MENTHOL',number:null,bg:'#e0e7de',edge:'#a0b5a8',ink:'#274c3b',accent:'#3f9272',filter:'#e5e5d7',band:'#3f9272',motif:'ridge',face:'ridge'},
  {id:7,key:'marlbore-black-menthol',name:'マルボーレ ブラックメンソール',word:'MARLBORE',line:'BLACK MENTHOL',number:null,bg:'#202a2a',edge:'#111919',ink:'#e5ebe7',accent:'#3d9d78',filter:'#e7e7db',band:'#3d9d78',motif:'ridge',face:'ridge'}
 ]);
-const maxDeskCigarettes=24,cigarettePackCount=20;
+var deskUndos=[];const maxDeskCigarettes=24,cigarettePackCount=20;
 // Original fictional game prop with rigid paperboard lid and separate inner collar.
 // Fictional game prop: upright rigid carton, diagonal lid joint and recessed inner collar.
 const cigarettePackPrice=30,cigBox={w:27,d:11,h:84,back:64,front:56};
@@ -3948,6 +3948,7 @@ function ui(){
  $('stockCount').textContent=s.stock.length;
  $('cash').textContent=s.coins.toLocaleString()+' CR';
  $('center').hidden=$('fine').hidden=!arranging;
+ $('deskUndo').hidden=arranging||!deskUndoTarget();
  $('arrange').textContent=arranging?'完了':'配置';
  $('arrange').setAttribute('aria-pressed',String(arranging));
  $('fine').setAttribute('aria-pressed',String(fine));
@@ -6720,6 +6721,7 @@ function freeTake(t,carry=false,landing=null){
   if(k==='bud'&&(s.mixReserved===true||Number.isInteger(s.budReserved))){
    if(!window.takeHybrid?.())return;
   }
+  const pre={garden:s.garden,budReserved:s.budReserved,mixReserved:s.mixReserved,budId:s.budId,origin:s.origin,mix:s.mix,open:t.open,sealCut:t.sealCut};
   const o=loose(k,++b.seq,[0,0]);o.pos=packSource?landing||pouchTraySpot(o):freeSpot(o);
   if(k==='bud'&&s.mix)o.mix=s.mix
   if(limited){
@@ -6728,6 +6730,7 @@ function freeTake(t,carry=false,landing=null){
    else{s.budId=0;s.origin=null;s.mix=null;t.open=false;delete t.sealCut;flash('使い切りました ・ 標準パケに戻りました')}
   }
   b.items.push(o);b.hand=t.id;
+  deskUndos.push({id:o.id,src:t.id,k:o.k,pre,post:s.garden});if(deskUndos.length>12)deskUndos.shift();
   if(packSource){
    if(!valid(s)||!save()){s={...prior.state,bench:prior.bench};tapCarry=null;ui();flash('保存できなかったので、袋に残した');return false}
    tapCarry=carry?t:null;rwFx.snap();ui();return true
@@ -6745,6 +6748,28 @@ function freeTake(t,carry=false,landing=null){
  }
  tapCarry=carry?chosen()||null:null;
  benchSave()
+}
+function deskUndoItem(e){
+ const b=s.bench;if(!b||!Array.isArray(b.items))return null;
+ const q=b.items.find(x=>x.id===e.id&&x.k===e.k);
+ if(!q||q.step||q.craft?.tipPlaced||q.craft?.torn||q.craft?.ground||q.craft?.grind||(e.k==='bud'&&q.units!==1)||(e.k!=='bud'&&q.units))return null;
+ return q
+}
+function deskUndoTarget(){
+ for(let i=deskUndos.length-1;i>=0;i--){if(deskUndoItem(deskUndos[i]))return deskUndos[i];deskUndos.splice(i,1)}
+ return null
+}
+function undoDeskTake(){
+ if(drag||ashDrag||lighterDrag!==null)return;
+ const e=deskUndoTarget();if(!e)return;
+ const used=e.post!==e.pre.garden;
+ if(used&&s.garden!==e.post){deskUndos.pop();flash('在庫が変わったので戻せません');return ui()}
+ const q=deskUndoItem(e);
+ if(used)s={...s,garden:e.pre.garden,budReserved:e.pre.budReserved,mixReserved:e.pre.mixReserved,budId:e.pre.budId,origin:e.pre.origin,mix:e.pre.mix};
+ const b=s.bench,src=b.items.find(x=>x.id===e.src);
+ b.items=b.items.filter(x=>x!==q);deskUndos.splice(deskUndos.indexOf(e),1);
+ if(src){if(used){src.open=e.pre.open;if(e.pre.sealCut===undefined)delete src.sealCut;else src.sealCut=e.pre.sealCut}b.hand=src.id}else b.hand=0;
+ tapCarry=null;benchSave();flash('出した物を戻した')
 }
 function combineLoose(a,t,x,y,qty=a?.units){
  if(!a||!t||a===t)return false;
@@ -6851,6 +6876,7 @@ const previousCommit=$('commit').onclick,previousFlip=$('flipPaper').onclick,pre
 $('commit').onclick=()=>{if(freeDesk()){if(chosen())freeTake(chosen(),true);return}previousCommit()};
 $('flipPaper').onclick=()=>{if(freeDesk()){if(chosen()?.k==='paper'){chosen().reverse=!chosen().reverse;benchSave()}return}previousFlip()};
 $('arrange').onclick=()=>{if(s.bench?.focus&&s.step>=10&&s.step<count)return putBack();previousArrange()};
+$('deskUndo').onclick=undoDeskTake;
 $('center').onclick=()=>{
  if(drag||ashDrag||lighterDrag!==null)return;deskZoomTo(0);delete s.ashPos;delete s.lighterPos;
  if(!freeDesk())return previousCenter();
