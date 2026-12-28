@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v182tiptrail"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v183bluetip"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -1159,8 +1159,8 @@ function tipFilament(ctx,x,y,r,ms,offset=0,strength=1,short=false){
   path.bezierCurveTo(x+shift,y-rise*.29,x+bend+shift,y-rise*.44,x+bend+shift,y-rise*.59);
   path.quadraticCurveTo(x+bend+drift*.35+shift,y-rise*.82,x+drift+shift,y-rise);
   const fill=ctx.createLinearGradient(x,y,x,y-rise);
-  fill.addColorStop(0,'#cbd7e8b3');fill.addColorStop(.30,'#c5d3e77d');
-  fill.addColorStop(.72,'#c5d3e72d');fill.addColorStop(1,'#c5d3e700');
+  fill.addColorStop(0,'#9dbbe6b3');fill.addColorStop(.30,'#98b8e67d');
+  fill.addColorStop(.72,'#98b8e62d');fill.addColorStop(1,'#98b8e600');
   ctx.strokeStyle=fill;ctx.globalAlpha=strength*.35;ctx.lineWidth=Math.max(.65,r*(.48+i*.22));ctx.stroke(path)
  }
  ctx.restore()
@@ -4939,6 +4939,14 @@ const personalView=(()=>{
   }
   c.putImageData(p,0,0);smokeArt[n]=im;return im
  }
+ // Lit-tip smoke is thin and bluish; steam-like white belongs to exhaled smoke only.
+ const blueArt=[];
+ function blueTile(n){
+  if(blueArt[n])return blueArt[n];
+  const src=smokeTile(n),c=document.createElement('canvas');c.width=src.width;c.height=src.height;
+  const x=c.getContext('2d');x.drawImage(src,0,0);x.globalCompositeOperation='source-atop';x.fillStyle='rgb(150,182,228)';x.globalAlpha=.85;x.fillRect(0,0,c.width,c.height);
+  return blueArt[n]=c
+ }
  // Elongated low-opacity density maps with tapered curling strands.
  const wispArt=[];
  function wispTile(n){
@@ -4996,7 +5004,7 @@ const personalView=(()=>{
   if(sweep){smokeRibbons.push({a:at(lp.wx,lp.wy),b:cur,at:now});if(smokeRibbons.length>24)smokeRibbons.shift()}
   for(let i=0;i<n;i++){
    const k=++smokeSerial,f=sweep?(i+seed(k*4.7))/n:1,a=sweep?at(lp.wx+(cur.wx-lp.wx)*f,lp.wy+(cur.wy-lp.wy)*f):cur;
-   smokeSpawn(a,{kind:'tip',sid,vx:(seed(k*3.1)-.5)*3,vy:-20-8*seed(k*1.7),oy:-(1-f)*(now-last)/1000*(20+8*seed(k*1.7))*seed(k*9.1),r0:cl(r*.7,1.3,2.8),grow:4.2+2.6*seed(k*5.3),life:(parked?4.6:4.2)*(.8+.4*seed(k*7.9)),a0:(parked?.058:.048)*(.75+.5*seed(k*2.2)),seed:k,buoy:30,drag:.55,turb:1,tile:k%4,rot:seed(k)*6.28})
+   smokeSpawn(a,{kind:'tip',sid,vx:(seed(k*3.1)-.5)*3,vy:-20-8*seed(k*1.7),oy:-(1-f)*(now-last)/1000*(20+8*seed(k*1.7))*seed(k*9.1),r0:cl(r*.7,1.3,2.8),grow:3.0+1.8*seed(k*5.3),life:(parked?4.6:4.2)*(.8+.4*seed(k*7.9)),a0:(parked?.058:.048)*(.75+.5*seed(k*2.2)),seed:k,buoy:30,drag:.55,turb:1,tile:k%4,rot:seed(k)*6.28})
   }
  }
  function blowSmoke(){
@@ -5084,12 +5092,12 @@ const personalView=(()=>{
    let ang=p.rot;if(jet>0){const dir=-2.0+(seed(p.seed*1.3)-.5)*1.1,axis=Math.atan2(sn(dir)*.86,cs(dir))-Math.PI/2,base=seed(p.seed)*6.28;let d=axis-base;d-=Math.PI*Math.round(d/Math.PI);ang+=d*jet}
    const c=Math.cos(ang),s=Math.sin(ang);
    smoke.globalAlpha=cl(a,0,.8);smoke.setTransform(c,s,-s,c,x,y);
-   smoke.drawImage(smokeTile(p.tile),-rad/st,-rad*st*.85,2*rad/st,1.7*rad*st)
+   smoke.drawImage(p.kind==='tip'?blueTile(p.tile):smokeTile(p.tile),-rad/st,-rad*st*.85,2*rad/st,1.7*rad*st)
   }
   // Thin ribbon along the recent tip path bridges the faded-in gap just above a moving tip.
   while(smokeRibbons.length&&now-smokeRibbons[0].at>900)smokeRibbons.shift();
   if(!low&&smokeRibbons.length){
-   smoke.setTransform(1,0,0,1,0,0);smoke.lineCap='round';smoke.strokeStyle='rgb(232,232,228)';
+   smoke.setTransform(1,0,0,1,0,0);smoke.lineCap='round';smoke.strokeStyle='rgb(160,188,230)';
    for(const q of smokeRibbons){
     const age=(now-q.at)/1000,pa=smokeWorldPose(q.a,z),pb=smokeWorldPose(q.b,z),rise=age*20*pb.z;
     // A moving source leaves a faint connected trail immediately, not after a blank frame.
