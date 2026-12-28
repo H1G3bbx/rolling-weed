@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v183bluetip"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v184palmlit"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -1240,7 +1240,7 @@ function customerExchange(t,ms){
  const x=mix(mix(px,mix(rx,mx,lift),ingress),ox,offer),y=mix(mix(py,mix(ry,my,lift),ingress),oy,offer)-sn(PI*ingress)*10*k;
  const a=mix(-.48,.17,lift)+offer*.33,spent=cl(((t.shared?.burn||0)+passBurn(p,ms))/300000,0,1);
  const len=(q.king?43:34)*k*(1+.13*Math.min(3,(q.paperCount||1)-1))*mix(.94,1.17,offer)*(1-spent*.46),r=(q.note?.fill===2?4.5:3.3)*k;
- const tx=x+cs(a)*len,ty=y+sn(a)*len,last=p.puffs.findLast(n=>n<=ms),glowing=spent<1&&(last==null?!!t.shared&&!t.shared.unlit:ms<last+1300+palmIdle);
+ const tx=x+cs(a)*len,ty=y+sn(a)*len,last=p.puffs.findLast(n=>n<=ms),glowing=spent<1&&(last==null?!t.shared?.unlit:ms<last+1300+palmIdle);
  const limited=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const top=$('deskZoom').offsetTop+$('deskZoom').offsetHeight+7;
  if(by>=32&&by<=H-140){
@@ -1254,7 +1254,7 @@ function customerExchange(t,ms){
   g.save();g.translate(x,y);g.rotate(a);
   const paper=PAPERS[q.paperId]||PAPERS[0];
   if(!rollPhoto(g,q,len,r,spent))box(0,-r,len,2*r,2*k,grad(0,-r,0,r,paperTone(paper,66,q.reverse),paperTone(paper,95,q.reverse),paperTone(paper,77,q.reverse)));
-  if(t.shared&&!t.shared.unlit||last!=null)oval(len-1,0,1.4*k,r*.88,'#554940');
+  if(!t.shared?.unlit||last!=null)oval(len-1,0,1.4*k,r*.88,'#554940');
   if(glowing)oval(len,0,1.1*k,r*.63,lift>.5?'#ffbf71':'#d66c47');
   paintGameAsh(g,len,r,gameAshLoad(spent*passEnd,t.shared?.ashAt,false),false,len/Math.max(.54,1-spent*.46));
   if(alpha>0){
