@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v192glassmulti"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v193glasspace"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -5018,20 +5018,20 @@ const personalView=(()=>{
  }
  // Reuse the room's existing bounded visual effect for the large glass-lab cloud.
  // The normal mouth animation stays identical when scale is 1.
- function emitExhale(now,gain,scale=1){
+ function emitExhale(now,gain,scale=1,extent=1){
   const {mx,my}=zone(),anchor=smokeWorldAnchor(mx,my);
-  if(low||scale!==1&&hazeReduced.matches){smokeClouds.push({at:now,...anchor,gain:gain*scale,seed:++smokeSerial*79,duration:1.4,still:true})}
+  if(low||scale!==1&&hazeReduced.matches){smokeClouds.push({at:now,...anchor,gain:gain*scale*extent,seed:++smokeSerial*79,duration:1.4,still:true})}
   else{
    // The exhale leaves the lips over ~half a second, not as one blob.
    const n=Math.round((48+20*gain)*1.2*scale);
    for(let i=0;i<n;i++){
     const k=++smokeSerial,dir=-2.0+(seed(k*1.3)-.5)*1.1,sp=(80+130*seed(k*2.9)**1.5)*gain;
-    smokeSpawn(anchor,{kind:'puff',delay:.5*i/n,vx:cs(dir)*sp,vy:sn(dir)*sp*.86,r0:(4+6*seed(k*4.1))*Math.sqrt(scale),grow:(9+10*seed(k*6.7))*Math.sqrt(scale),life:exhaleDuration*(.45+.55*seed(k*8.3)),a0:(.08+.08*seed(k*3.7))*gain*1.2,seed:k,buoy:26,drag:2.3,turb:2.3,tile:k%4,rot:seed(k)*6.28})
+    smokeSpawn(anchor,{kind:'puff',delay:.5*i/n,vx:cs(dir)*sp,vy:sn(dir)*sp*.86,r0:(4+6*seed(k*4.1))*Math.sqrt(scale)*extent,grow:(9+10*seed(k*6.7))*Math.sqrt(scale)*extent,life:exhaleDuration*(.45+.55*seed(k*8.3)),a0:(.08+.08*seed(k*3.7))*gain*1.2,seed:k,buoy:26,drag:2.3,turb:2.3,tile:k%4,rot:seed(k)*6.28})
    }
   }
-  addRoomHaze(now,gain*scale);requestSmokeFrame();
+  addRoomHaze(now,gain*scale*extent);requestSmokeFrame();
  }
- window.rwGlassBurst=()=>emitExhale(performance.now(),1.11,1.65);
+ window.rwGlassBurst=()=>emitExhale(performance.now(),1.11,1.65,1.27);
  // Stream function of a few drifting waves; its curl is the flow.
  const flowWaves=[[.071,.043,.53,1.9,1],[-.052,.083,.37,4.1,.8],[.113,-.067,.81,.7,.45],[-.149,-.117,1.13,5.3,.28]];
  function smokeFlow(x,y,t){
@@ -8768,6 +8768,15 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
   turbine:{d:'M99 33H137V89Q147 100 149 112V140Q148 159 137 166V180Q150 195 151 215V240Q155 259 118 260Q80 259 84 240V214Q86 192 99 180V164Q87 156 86 137V113Q86 98 99 90Z',top:[118,34],bowl:[174,167],water:230},
   loop:{d:'M98 31H134V104Q152 123 147 145L135 162Q152 174 158 199V240Q160 259 119 260Q76 259 78 240V200Q80 176 97 162L86 145Q80 122 98 104Z',top:[116,32],bowl:[185,172],water:228}
  };
+ const glassGameStyle={acryl:{slots:6,bowlScale:.88,deskSize:.87},beaker:{slots:9,bowlScale:1.06,deskSize:1},bent:{slots:5,bowlScale:.82,deskSize:.81},straight:{slots:10,bowlScale:1.12,deskSize:1.12},turbine:{slots:11,bowlScale:1.17,deskSize:1.15},loop:{slots:12,bowlScale:1.22,deskSize:1.19}};
+ const glassView=(shape,f={})=>{
+  const p=tubes[shape],a=f.approach||0,k=1+.14*a,dx=120-p.top[0],dy=10*a;
+  return {k,x:p.top[0]*(1-k)+dx*.35*a,y:p.top[1]*(1-k)+dy};
+ };
+ const glassTargets=(shape,f={})=>{
+  const p=tubes[shape],v=glassView(shape,f),n=glassGameStyle[shape].bowlScale;
+  return {bowl:[p.bowl[0]*v.k+v.x,(p.bowl[1]-12*n)*v.k+v.y],legacyBowl:[p.bowl[0]*v.k+v.x,(p.bowl[1]-12)*v.k+v.y],legacyR:26*v.k,top:[p.top[0]*v.k+v.x,p.top[1]*v.k+v.y],bowlR:Math.max(26,26*n*v.k),topR:Math.max(34,34*v.k)};
+ };
  // Glass material is cached once per desk prop. Retain the existing model bounds and touch points.
  const glassMaterialCache=new Map();
  function glassMaterial(shape,p,col){
@@ -8799,6 +8808,7 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
   ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();
   const k=Math.min(canvas.width/240,canvas.height/296);
   ctx.translate((canvas.width-240*k)*.5,(canvas.height-296*k)*.5);ctx.scale(k,k);
+  const v=glassView(shape,f),bs=glassGameStyle[shape].bowlScale;ctx.save();ctx.translate(v.x,v.y);ctx.scale(v.k,v.k);
   ell(ctx,117,263,73,12,'#06131166');
   const glass=ctx.createLinearGradient(45,0,185,0);
   [[0,col+'17'],[.12,col+'9f'],[.27,'#e7faff75'],[.41,col+'21'],[.59,'#9abbc529'],[.74,'#efffff93'],[.9,col+'29'],[1,col+'75']].forEach(([a,c])=>glass.addColorStop(a,c));
@@ -8852,20 +8862,27 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
   drawstem.addColorStop(0,'#efffffcd');drawstem.addColorStop(.55,col+'6b');drawstem.addColorStop(1,'#d3ffffaa');
   stroke(ctx,`M${bx-5} ${by+14}L116 ${wh+14}`,drawstem,8.5);stroke(ctx,`M${bx-6} ${by+15}L115 ${wh+12}`,'#52798688',2);
   const lift=f.lift||0,dx=lift*.37,dy=-lift;
-  ctx.save();ctx.translate(bx+dx,by+dy);
+  ctx.save();ctx.translate(bx+dx,by+dy);ctx.scale(bs,bs);
   ink(ctx,'M-16 -12Q0 -19 16 -12L8 4 4 18H-4L-7 4Z',glass);
   stroke(ctx,'M-16 -12Q-11 -1 -6 8V18H4L8 4 16 -12',col+'d3',1.6);
-  ell(ctx,0,-12,16,5.8,col+'be');ell(ctx,0,-12,12.5,3.2,f.loaded?'#5a6b41':'#2c3a36');
-  if(f.loaded)for(let i=0;i<11;i++)ell(ctx,(seed(i+214)-.5)*21,-12+(seed(i+471)-.5)*4,1,.8,i%2?'#909e52':'#394529');
+  const fill=f.loaded?cl((f.remaining??1)/(glassGameStyle[shape].slots/8),0,1):0,spread=Math.sqrt(fill);
+  ell(ctx,0,-12,16,5.8,col+'be');ell(ctx,0,-12,12.5,3.2,'#2c3a36');
+  if(fill>0){
+   ell(ctx,0,-12,12.5*spread,3.2*spread,'#5a6b41');
+   for(let i=0;i<Math.max(2,Math.ceil(11*fill));i++)ell(ctx,(seed(i+214)-.5)*21*spread,-12+(seed(i+471)-.5)*4*spread,1,.8,i%2?'#909e52':'#394529')
+  }
   if((f.draw||f.sparked)&&f.loaded){ell(ctx,-2,-13,4.8,2.9,'#e68145ac');ell(ctx,-1,-13,1.7,1,'#ffcd8b')}
   ctx.restore();
   if(!mini){
    ctx.font='bold 9px system-ui';ctx.fillStyle=col+'b9';ctx.textAlign='center';ctx.fillText(name.split(' ')[0],shape==='bent'?89:116,shape==='bent'?198:202);
+  }
+  ctx.restore();
+  if(!mini){
    if(f.sparkPos){
     const [sx,sy]=f.sparkPos;
     // Screen-space game token. Its target is an intentionally generous UI region.
     if(f.sparkPointer!=null&&f.loaded){
-     ctx.save();ctx.strokeStyle='#f4d590a0';ctx.lineWidth=1.4;ctx.setLineDash([3,3]);ctx.beginPath();ctx.ellipse(bx,by-12,22,12,0,0,TAU);ctx.stroke();ctx.restore()
+     ctx.save();ctx.strokeStyle='#f4d590a0';ctx.lineWidth=1.4;ctx.setLineDash([3,3]);ctx.beginPath();const q=glassTargets(shape,f);ctx.ellipse(q.bowl[0],q.bowl[1],22*bs*v.k,12*bs*v.k,0,0,TAU);ctx.stroke();ctx.restore()
     }
     ctx.save();ctx.translate(sx,sy);ell(ctx,0,19,12,3,'#0614117a');
     if(glassSparkArt.naturalWidth)ctx.drawImage(glassSparkArt,47,65,66,207,-7,-21,14,43);
@@ -8918,42 +8935,53 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
   const tool=bongChoice();prop.hidden=!tool;if(!tool||!u)return;
   if(shownGear!==gearState().bong){shownGear=gearState().bong;drawGlass(thumb,tool,{},true)}
   const [x,y]=project(...(propDrag?.pos||gearState().bongPos||[130,-166]),16);
-  const mag=cl(deskScale(-105),.54,1.35),pw=80*mag,ph=102*mag;
+  const mag=cl(deskScale(-105),.54,1.35)*glassGameStyle[tool[4]].deskSize,pw=80*mag,ph=102*mag;
   Object.assign(prop.style,{left:x+'px',top:(y-ph*.30)+'px',width:pw+'px',height:ph+'px'})
  }
  function schedule(){if(!raf&&lab.open&&!document.hidden)raf=requestAnimationFrame(renderGlass)}
  function renderGlass(now){
   raf=0;if(!flow||!lab.open)return;
-  const step=Math.min(80,now-(flow.now||now));flow.now=now;
-  if(flow.draw)flow.cloud=cl(flow.cloud+step*.00065,0,.97);
+  const dt=Math.max(0,Math.min(250,now-(flow.now||now))),step=Math.min(80,dt);flow.now=now;
+  if(flow.draw){
+   flow.heldMs+=dt;flow.tickMs+=dt;
+   flow.cloud=cl(flow.cloud+step*.00043,0,.97);
+   if(flow.tickMs>=1600){flow.tickMs-=1600;
+    if(!spendSample()){flow.draw=false;flow.blocked=true}
+    else if(!flow.loaded)flow.draw=false
+   }
+  }
   else flow.cloud=Math.max(0,flow.cloud-step*(flow.lift>14?.0022:.0011));
+  const dest=flow.draw?1:0;flow.approach=(flow.approach||0)+(dest-(flow.approach||0))*Math.min(1,step*.012);
+  if(Math.abs(dest-flow.approach)<.01)flow.approach=dest;
   drawGlass(labCv,bongChoice(),flow);
-  if(flow.draw||flow.cloud>0)schedule()
+  if(flow.draw||flow.cloud>0||flow.approach>0)schedule()
  }
  function openLab(){
   if(!bongChoice()||lab.open)return;
-  const pending=pendingGlass?.gear===gearState().bong&&bench().items.some(t=>t.id===pendingGlass.pile&&t.k==='pile'&&t.units>0);
-  flow={loaded:!!pending,draw:false,cloud:0,lift:0,pointer:null,sparkPointer:null,now:performance.now(),fxUntil:0,sparkPos:[216,261],sparked:false};
+  const pending=pendingGlass?.gear===gearState().bong&&bench().items.find(t=>t.id===pendingGlass.pile&&t.k==='pile'&&t.units>0);
+  const remaining=pending?Math.min(pending.units,pendingGlass.remaining):0;
+  flow={loaded:!!remaining,remaining,approach:0,pileId:pending?pending.id:null,draw:false,cloud:0,lift:0,pointer:null,sparkPointer:null,now:performance.now(),fxUntil:0,sparkPos:[216,261],sparked:false,heldMs:0,tickMs:0,spent:0,blocked:false};
   pendingGlass=null;
   $('glassTitle').textContent=bongChoice()[0];hint.textContent=pending?'素材をセットした':'作業台にある砕いた素材を使える。';lab.showModal();schedule()
  }
  function spendSample(){
-  const b=bench(),pile=b.items.find(t=>t.k==='pile'&&t.units>0);
-  if(!pile){hint.textContent='机に砕いた素材がありません';return false}
-  const prev=JSON.stringify(s),portion=Math.min(pile.units,.25);
+  const b=bench(),pile=b.items.find(t=>t.id===flow.pileId&&t.k==='pile'&&t.units>0);
+  if(!pile||!flow.remaining){flow.loaded=false;flow.remaining=0;hint.textContent='机に砕いた素材がありません';return false}
+  const prev=JSON.stringify(s),portion=Math.min(pile.units,flow.remaining,.125);
   const sink=loose('pile',0,pile.pos);shiftLots(pile,sink,portion);
   if(!pile.units){b.items=b.items.filter(t=>t!==pile);if(b.hand===pile.id)b.hand=0}
   if(!save()){s=JSON.parse(prev);ui();hint.textContent='保存できませんでした';return false}
+  flow.remaining=Math.max(0,flow.remaining-portion);flow.loaded=flow.remaining>0;flow.spent+=portion;
   ui();return true
  }
  const local=e=>{const r=labCv.getBoundingClientRect();return [(e.clientX-r.left)*240/r.width,(e.clientY-r.top)*296/r.height]};
  labCv.onpointerdown=e=>{
   if(!flow)return;
-  const [x,y]=local(e),model=tubes[bongChoice()[4]];
+  const [x,y]=local(e),model=glassTargets(bongChoice()[4],flow);
   const [sx,sy]=flow.sparkPos;
   // Preserve the full original hit regions even when the movable token overlaps their edges.
-  const bowlHit=Math.hypot(x-model.bowl[0],y-(model.bowl[1]-12))<26;
-  const topHit=Math.hypot(x-model.top[0],y-model.top[1])<34;
+  const bowlHit=Math.hypot(x-model.bowl[0],y-model.bowl[1])<model.bowlR||Math.hypot(x-model.legacyBowl[0],y-model.legacyBowl[1])<model.legacyR;
+  const topHit=Math.hypot(x-model.top[0],y-model.top[1])<model.topR;
   if(!bowlHit&&!topHit&&Math.abs(x-sx)<19&&Math.abs(y-sy)<22){
    if(flow.sparkPointer!==null)return;
    flow.sparkPointer=e.pointerId;flow.sparkBefore=flow.sparkPos.slice();flow.sparkOffset=[x-sx,y-sy];
@@ -8962,8 +8990,9 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
    flow.pointer=e.pointerId;flow.on='bowl';flow.y=y;
   }else if(topHit){
    if(!flow.loaded){hint.textContent='ボウルは空です';return}
-   if(!flow.used&&!spendSample())return;
-   flow.used=true;flow.pointer=e.pointerId;flow.on='top';flow.draw=true;hint.textContent='ガラスの中に煙がたまる'
+   if(!bench().items.some(t=>t.id===flow.pileId&&t.k==='pile'&&t.units>0)){flow.loaded=false;flow.remaining=0;hint.textContent='素材がありません';return}
+   flow.used=true;flow.heldMs=0;flow.tickMs=0;flow.spent=0;flow.blocked=false;flow.now=performance.now();
+   flow.pointer=e.pointerId;flow.on='top';flow.draw=true;hint.textContent='ガラスの中に煙がたまる'
   }else return;
   e.preventDefault();labCv.setPointerCapture(e.pointerId);schedule()
  };
@@ -8981,7 +9010,7 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
   if(!flow)return;
   if(flow.sparkPointer===e.pointerId){
    if(ok){
-    const [x,y]=flow.sparkPos,model=tubes[bongChoice()[4]],bx=model.bowl[0],by=model.bowl[1]-12;
+    const [x,y]=flow.sparkPos,model=glassTargets(bongChoice()[4],flow),bx=model.bowl[0],by=model.bowl[1];
     // Resolve game UI overlap; don't consume inventory or change the old interaction.
     const near=Math.hypot(x-bx,y-by)<42;
     if(near){
@@ -8998,15 +9027,22 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
   }
   if(flow.pointer!==e.pointerId)return;
   if(flow.on==='bowl'&&ok){
-   if(flow.lift>12&&flow.used){flow.cloud*=.36;flow.loaded=false;flow.used=false;flow.sparked=false;hint.textContent='ボウルを外した'}
-   else if(flow.lift<5&&!flow.used){
-    flow.loaded=bench().items.some(t=>t.k==='pile'&&t.units>0);if(!flow.loaded)flow.sparked=false;
+   if(flow.lift>12&&flow.loaded){flow.cloud*=.36;flow.loaded=false;flow.remaining=0;flow.pileId=null;flow.used=false;flow.sparked=false;hint.textContent='ボウルを外した'}
+   else if(flow.lift<5&&!flow.loaded){
+    const pile=bench().items.find(t=>t.k==='pile'&&t.units>0);
+    flow.remaining=pile?Math.min(glassGameStyle[bongChoice()[4]].slots/8,pile.units):0;flow.pileId=pile?.id??null;flow.loaded=flow.remaining>0;
+    if(!flow.loaded)flow.sparked=false;
     hint.textContent=flow.loaded?'素材をセットした':'机に砕いた素材がありません'
    }
   }else if(flow.on==='top'){
    // Cosmetic room burst only after the game's existing successful interaction completes.
-   if(ok&&flow.draw&&flow.used)window.rwGlassBurst?.();
-   flow.loaded=false;flow.used=false;flow.sparked=false;hint.textContent='煙がすっと抜ける'
+   // A short valid input uses one virtual increment; long holds advance on the render clock.
+   if(ok&&flow.used&&!flow.blocked&&!flow.spent&&flow.heldMs>=250&&flow.loaded){
+    if(!spendSample())flow.blocked=true
+   }
+   if(ok&&flow.used&&flow.spent>0)window.rwGlassBurst?.();
+   flow.used=false;flow.sparked=false;
+   if(!flow.blocked)hint.textContent=flow.loaded?'素材が残っています':'ボウルは空です'
   }
   flow.draw=false;flow.pointer=null;flow.on=null;flow.lift=0;schedule()
  }
@@ -9034,8 +9070,8 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
  $('gearDone').onclick=()=>shop.close();$('glassDone').onclick=()=>lab.close();
  lab.onclose=()=>{
   if(lab.open)return;
-  const pile=flow?.loaded&&!flow.used&&bench().items.find(t=>t.k==='pile'&&t.units>0);
-  pendingGlass=pile?{gear:gearState().bong,pile:pile.id}:null;
+  const pile=flow?.loaded&&bench().items.find(t=>t.id===flow.pileId&&t.k==='pile'&&t.units>0);
+  pendingGlass=pile?{gear:gearState().bong,pile:pile.id,remaining:Math.min(flow.remaining,pile.units)}:null;
   cancelAnimationFrame(raf);raf=0;flow=null;draw()
  };
  const base=desk;desk=()=>{base();sync()};
