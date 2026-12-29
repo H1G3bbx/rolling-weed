@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v195choicekeep"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v196plotkeep"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -7926,10 +7926,12 @@ $('appUpdate').onclick=async()=>{
   });
   $('marketNote').textContent=ok?mixName(mix)+' の種ができました。数値は栽培後に測定できます。':'保存できませんでした';seedOptions();marketDraw()
  };
- function store(){
-  s.garden=a;const ok=save();
+ function persistPlot(fn){
+  // Use the same transactional snapshot as the other garden UI actions.
+  const ok=transact(fn);
   $('plotError').hidden=ok;
-  $('plotError').textContent=ok?'':'保存できません。端末の空きを確認してください。'
+  $('plotError').textContent=ok?'':'保存できません。端末の空きを確認してください。';
+  return ok
  }
  function jarPick(){
   const cross=jars.value.startsWith('c'),[origin,k]=jars.value.split(':'),i=Number(cross?jars.value.slice(1):k);
@@ -8070,9 +8072,14 @@ $('appUpdate').onclick=async()=>{
    else{$('plotError').hidden=false;$('plotError').textContent='保存できませんでした'}
    return
   }
-  a.stage=(a.stage+1)%5;a.at=Date.now();history=[];store();visit(activeRoom())
+  if(persistPlot(n=>{n.stage=(n.stage+1)%5;n.at=Date.now()})){history=[];visit(activeRoom())}
+  else update()
  };
- undo.onclick=()=>{if(history.length){a[a.stage===2?'cut':'off']=history.pop();store();update()}};
+ undo.onclick=()=>{if(history.length){
+  const key=a.stage===2?'cut':'off',previous=history[history.length-1];
+  if(persistPlot(n=>{n[key]=previous}))history.pop();
+  update()
+ }};
  document.addEventListener('visibilitychange',()=>{if(dlg.open){pointers.clear();update()}});
  function request(){if(dlg.open&&!frame)frame=requestAnimationFrame(()=>{frame=0;if(dlg.open)render()})}
  new ResizeObserver(request).observe(cv);
@@ -8129,12 +8136,15 @@ $('appUpdate').onclick=async()=>{
   if(!target||target.key!==key||a[key]&(1<<target.id)){
    $('plotHint').textContent=key==='cut'?'葉の面をタップ ・ ピンチで拡大':'バッズの表面をタップ';return
   }
+  const previous=a[key];
+  if(!persistPlot(n=>{n[key]|=1<<target.id})){update();return}
+  history.push(previous);
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&Element.prototype.animate){
    const mark=document.createElement('i');mark.style.left=x+'px';mark.style.top=y+'px';$('plotStage').append(mark);
    const travel=key==='off';if(travel)mark.className='picked';
    mark.animate([{transform:'scale(.45)',opacity:1},{transform:travel?'translate('+(58-x)+'px,'+(h-40-y)+'px) scale(.65)':'translateY(13px) scale(1.7)',opacity:0}],{duration:travel?350:230,easing:'ease-out'}).onfinish=()=>mark.remove()
   }
-  history.push(a[key]);a[key]|=1<<target.id;store();update()
+  update()
  };
  // Orthographic orbit. The hit stack uses the exact opaque silhouettes in reverse draw order.
  function render(){
