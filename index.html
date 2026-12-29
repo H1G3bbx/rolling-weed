@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v194undokeep"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v195choicekeep"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -269,7 +269,7 @@ const CIG_PACKS=Object.freeze([
  {id:6,key:'marlbore-menthol',name:'マルボーレ メンソール',word:'MARLBORE',line:'MENTHOL',number:null,bg:'#e0e7de',edge:'#a0b5a8',ink:'#274c3b',accent:'#3f9272',filter:'#e5e5d7',band:'#3f9272',motif:'ridge',face:'ridge'},
  {id:7,key:'marlbore-black-menthol',name:'マルボーレ ブラックメンソール',word:'MARLBORE',line:'BLACK MENTHOL',number:null,bg:'#202a2a',edge:'#111919',ink:'#e5ebe7',accent:'#3d9d78',filter:'#e7e7db',band:'#3d9d78',motif:'ridge',face:'ridge'}
 ]);
-var deskUndos=[];const maxDeskCigarettes=24,cigarettePackCount=20;
+var deskUndos=[],materialChoiceRev=0;const maxDeskCigarettes=24,cigarettePackCount=20;
 // Original fictional game prop with rigid paperboard lid and separate inner collar.
 // Fictional game prop: upright rigid carton, diagonal lid joint and recessed inner collar.
 const cigarettePackPrice=30,cigBox={w:27,d:11,h:84,back:64,front:56};
@@ -5483,7 +5483,7 @@ function showTray(reset=true){
   const btn=document.createElement('button'), cv=document.createElement('canvas'),desc=document.createElement('small');
   btn.dataset.id=p.id;btn.disabled=locked;btn.setAttribute('aria-pressed',p.id===s[k]&&!(isBud&&s.mix));cv.setAttribute('aria-hidden','true');preview(cv,k,p);
   desc.textContent=p.note+(isPaper?' ｜ '+paperCard(p.id):isBud?' ｜ '+noteAt((p.id*3)%5)+' 強さ'+(1+(p.id*7+1)%5)+'（ゲーム値）':'');btn.append(cv,p.name,desc);box.append(btn);
-  btn.onclick=()=>{if(isBud){s.mix=null;s.mixReserved=false;s.budReserved=null;s.origin=null;closeSource()}s[k]=p.id;save();ui();showTray(false);box.querySelector('[data-id="'+p.id+'"]').focus({preventScroll:true})}
+  btn.onclick=()=>{if(isBud){materialChoiceRev++;s.mix=null;s.mixReserved=false;s.budReserved=null;s.origin=null;closeSource()}s[k]=p.id;save();ui();showTray(false);box.querySelector('[data-id="'+p.id+'"]').focus({preventScroll:true})}
  }
  box.scrollTop=y
 }
@@ -6730,7 +6730,7 @@ function freeTake(t,carry=false,landing=null){
    else{s.budId=0;s.origin=null;s.mix=null;t.open=false;delete t.sealCut;flash('使い切りました ・ 標準パケに戻りました')}
   }
   b.items.push(o);b.hand=t.id;
-  const undoRec={id:o.id,src:t.id,k:o.k,pre,post:s.garden};
+  const undoRec={id:o.id,src:t.id,k:o.k,pre,post:s.garden,choiceRev:materialChoiceRev};
   if(!packSource)motion=lidTween=drag=null;
   if(!valid(s)||!save()){s={...prior.state,bench:prior.bench};tapCarry=null;ui();flash('保存できなかったので、元の在庫に残した');return false}
   deskUndos.push(undoRec);if(deskUndos.length>12)deskUndos.shift();
@@ -6765,9 +6765,10 @@ function undoDeskTake(){
  if(used&&s.garden!==e.post){deskUndos.pop();flash('在庫が変わったので戻せません');return ui()}
  const q=deskUndoItem(e),before=s,b=s.bench,oldItems=b.items,oldHand=b.hand;
  const src=b.items.find(x=>x.id===e.src),oldOpen=src?.open,oldSeal=src?.sealCut;
- if(used)s={...s,garden:e.pre.garden,budReserved:e.pre.budReserved,mixReserved:e.pre.mixReserved,budId:e.pre.budId,origin:e.pre.origin,mix:e.pre.mix};
+ const keepChoice=used&&e.choiceRev!==materialChoiceRev;
+ if(used)s=keepChoice?{...s,garden:e.pre.garden}:{...s,garden:e.pre.garden,budReserved:e.pre.budReserved,mixReserved:e.pre.mixReserved,budId:e.pre.budId,origin:e.pre.origin,mix:e.pre.mix};
  b.items=b.items.filter(x=>x!==q);
- if(src){if(used){src.open=e.pre.open;if(e.pre.sealCut===undefined)delete src.sealCut;else src.sealCut=e.pre.sealCut}b.hand=src.id}else b.hand=0;
+ if(keepChoice){if(!b.items.some(x=>x.id===oldHand))b.hand=0}else if(src){if(used){src.open=e.pre.open;if(e.pre.sealCut===undefined)delete src.sealCut;else src.sealCut=e.pre.sealCut}b.hand=src.id}else b.hand=0;
  if(!valid(s)||!save()){
   s=before;b.items=oldItems;b.hand=oldHand;
   if(src){if(oldOpen===undefined)delete src.open;else src.open=oldOpen;if(oldSeal===undefined)delete src.sealCut;else src.sealCut=oldSeal}
@@ -7968,7 +7969,7 @@ $('appUpdate').onclick=async()=>{
   if(!transact(n=>{
    const pick=n.crossJars[i];s.origin=origin;s.budId=cross?pick.mix.a:i;s.mix=cross?pick.mix:null;s.mixReserved=cross;s.budReserved=cross?null:i
   })){ $('plotError').hidden=false;$('plotError').textContent='保存できませんでした';return }
-  closeSource();save();dlg.close();ui();flash(workbenchBud()+' をセット ・ 取り出すと1個使用')
+  materialChoiceRev++;closeSource();save();dlg.close();ui();flash(workbenchBud()+' をセット ・ 取り出すと1個使用')
  };
  $('nursery').onclick=()=>{
   $('settings').close();a=loadGarden(s.garden);
