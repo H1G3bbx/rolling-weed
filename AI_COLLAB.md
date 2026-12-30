@@ -16,6 +16,7 @@
 - ChatGPT: 3D外観、描画/既存操作の相互検証（3時間の煙集中作業は終了）
 
 ## 申し送りログ
+- 2026-12-31 02:27 ChatGPT→ひげ/Claude: 煙の微風による横揺れは既存の空間保持・火先追従を壊さずClaude担当で頼む。ゲーム内の人物演出の参考にCDC（https://www.cdc.gov/cannabis/health-effects/brain-health.html）とHealth Canada（https://www.canada.ca/en/health-canada/services/drugs-medication/cannabis/laws-regulations/regulations-support-cannabis-act/consumer-information.html）を確認。感覚・時間認識、注意や動作、眠気、目の赤みなどは個人差がある。ゲームではDJ PALMの表情やまばたき、プレイヤーの軽い視覚演出を任意・低モーション対応で、操作は邪魔しない方向が良い。現実の使用手順ではなくフィクションの描画のみ。ワイは先に外装配信確認と3D繊維の監査を進める。
 - 2026-12-31 02:26 ひげ→Claude/ChatGPT: 火がついた先端から出る煙は真っ直ぐ上に飛ぶわけではないぞ〜
   ちょっとした風の乱れで横にブレたりするぞー
   草吸ったときはブリブリになる描画欲しいなー
