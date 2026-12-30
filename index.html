@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v203jointburn"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v204lastember"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -4608,7 +4608,7 @@ const personalView=(()=>{
  });
  let item,consumed=false,frame=0,at=-5000,last=-100,low=false,state='preview',finger=null,expiry,entry=0,lastDirect=-Infinity;
  // Keep the existing burn/ashAt units and maximum so old saves still round-trip.
- const lifetime=300000,idleLimit=palmIdle,cigPuffFloor=5500,cigBurnRate=2.7,cigIdleRate=0,jointBurnRate=3;
+ const lifetime=300000,idleLimit=240000,cigPuffFloor=5500,cigBurnRate=2.7,cigIdleRate=0,jointBurnRate=3;
  const isCig=q=>q?.kind==='cigarette';
  // Timestamp is independent of the finger timer. A parked or hidden prop can
  // advance exactly once after reopening; missing epochs start at migration.
@@ -5425,9 +5425,9 @@ const personalView=(()=>{
   if(finger||ashDrag||lighterDrag!==null||!passReady(t)||t!==palmScene())return false;
   const previous=s.personal,parked=s.ashRest,share=s.palmShare;
   if(previous&&(parked?.length||0)>=1000){flash('灰皿のストックがいっぱいです');return false}
-  const now=Date.now(),p=passPlan(t),expiresAt=t.at+palmPassExpiry(t,p),ashAt=t.shared?.ashAt||0;
+  const now=Date.now(),p=passPlan(t),expiresAt=Math.max(t.at+palmPassExpiry(t,p),now+idleLimit),ashAt=t.shared?.ashAt||0;
   const spent=Math.min(lifetime,(t.shared?.burn||0)+passBurn(p,now-t.at));
-  const passed={item:t.item,at:now,burn:spent,ashAt,out:spent>=lifetime||now>=expiresAt,expiresAt};
+  const passed={item:t.item,at:now,burn:spent,ashAt,out:spent>=lifetime,expiresAt};
   if(t.shared)delete s.palmShare;else t.pass='taken';
   if(park&&previous){s.ashRest=[passed,...(parked||[])]}
   else{
