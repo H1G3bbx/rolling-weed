@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v210exhale"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v211clutch"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -977,7 +977,7 @@ rollAtlas.onload=()=>{draw();window.syncPersonal?.()};
 rollAtlas.src='joint-shapes.webp';
 function rollPhoto(ctx,item,L,R,burn=0,projection=1){
  if(item.kind==='cigarette'&&CIG_PACKS[item.cigId]){
-  const p=CIG_PACKS[item.cigId],r=Math.max(.8,Math.min(R,L/projection*.065)),filter=Math.min(L*.6,L*.31/Math.max(.47,1-.53*burn));
+  const p=CIG_PACKS[item.cigId],r=Math.max(.8,Math.min(R,L/projection*.065)),filter=Math.min(L*.6,L*.31/Math.max(.2,1-.8*burn));
   ctx.save();
   const body=ctx.createLinearGradient(0,-r,0,r);['#94978f','#e4e5dc','#fffef3','#e5e4da','#aba99d'].forEach((col,i)=>body.addColorStop(i/4,col));
   ctx.fillStyle=body;ctx.fillRect(0,-r,L,2*r);
@@ -4613,7 +4613,7 @@ const personalView=(()=>{
  });
  let item,consumed=false,frame=0,at=-5000,last=-100,low=false,state='preview',finger=null,expiry,entry=0,lastDirect=-Infinity;
  // Keep the existing burn/ashAt units and maximum so old saves still round-trip.
- const lifetime=300000,idleLimit=240000,cigPuffFloor=5500,cigBurnRate=2.7,cigIdleRate=0,jointBurnRate=7;
+ const lifetime=300000,idleLimit=240000,cigPuffFloor=5500,cigBurnRate=4.6,cigIdleRate=0,jointBurnRate=12;
  const isCig=q=>q?.kind==='cigarette';
  // Timestamp is independent of the finger timer. A parked or hidden prop can
  // advance exactly once after reopening; missing epochs start at migration.
@@ -4695,7 +4695,7 @@ const personalView=(()=>{
   if(Math.random()>=chance)return;
   const q=s.personal,cig=isCig(q.item),progress=cl(burn()/lifetime,0,1),rot=-.37;
   const {len,R,end}=personalPropMetrics(q.item,heldPropScale(),progress,1);
-  const length=gameAshLength(R,load,cig,len/Math.max(.47,1-.53*progress));
+  const length=gameAshLength(R,load,cig,len/Math.max(.2,1-.8*progress));
   if(length<2)return;
   const [ax,ay]=anchor(),[rx,ry]=ashR();
   const tx=f.x+cs(rot)*(end-len*.5+length*.44),ty=f.y+sn(rot)*(end-len*.5+length*.44);
@@ -4738,7 +4738,7 @@ const personalView=(()=>{
  const heldPropScale=()=>baseU*760/(760-.55*158);
  function personalPropMetrics(item,unit,progress,charred){
   const cig=item.kind==='cigarette',parts=sheetSize(item),lengthMM=cig?84:propMM.paper[+item.king]*Math.min(parts.length,item.king?1.56:1.86);
-  const len=Math.max(23,lengthMM*unit*(1-.53*progress));
+  const len=Math.max(23,lengthMM*unit*(1-.8*progress));
   const r=cig?Math.min(8,unit*3.6):Math.min(21,unit*(item.note?.fill===2?15:item.note?.fill===0?8:11)*.55*Math.min(2.8,1+.23*((item.paperCount||1)-1)+.20*(item.paperWide||0)+.19*((item.tipCount||1)-1)));
   const R=cig?r:r*rollProfile(item.tipId,1,item.note?.bias)/rollProfile(item.tipId,0,item.note?.bias);
   return {len,r,R,end:cig?len:len*(.91+.035*charred)}
@@ -4834,7 +4834,7 @@ const personalView=(()=>{
    if(!photoR)rect(0,-radius,len,2*radius,3,paperTone(PAPERS[body.paperId]||PAPERS[0],87,body.reverse));
    if(charred){
     oval(end-2,0,2,radius*.63,hot?'#e98941':'#5d534a');
-    paintGameAsh(g,end,radius,gameAshLoad(bodyBurn,extra.ashAt,isCig(body)),isCig(body),len/Math.max(.47,1-.53*used),personalPropMetrics(body,ashSize,0,+charred).end-end);
+    paintGameAsh(g,end,radius,gameAshLoad(bodyBurn,extra.ashAt,isCig(body)),isCig(body),len/Math.max(.2,1-.8*used),personalPropMetrics(body,ashSize,0,+charred).end-end);
    }
    g.restore();
    if(hot){
@@ -4934,7 +4934,7 @@ const personalView=(()=>{
    if(ember)for(let i=0;i<25;i++)oval(end+R*(seed(i)-.5)*.46,R*(seed(75+i)-.5)*1.7,R*.076,R*.112,i%3?'#f35825':'#ffca69');
    if(ember)glow(end,0,R*(1.6+.15*Math.sin(t*.008)),'#ff643179');
    const ash=ashAmount();
-   paintGameAsh(g,end,R,ash,isCig(item),len/Math.max(.47,1-.53*progress),personalPropMetrics(item,unit,0,charred).end-end);
+   paintGameAsh(g,end,R,ash,isCig(item),len/Math.max(.2,1-.8*progress),personalPropMetrics(item,unit,0,charred).end-end);
   }
   g.restore();
   if(parked){
