@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v198nosel"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v199quietui"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -920,7 +920,8 @@ for(const key of [KEY,'rw76.v1','rw76'])try{
  if(Array.isArray(t)&&t.length===2&&valid(fresh(...t))){s=fresh(...t);keyOk=key===KEY;break}
 }catch{}
 try{const raw=localStorage.getItem(KEY);if(raw!==null&&!keyOk){const bk=KEY+'.rejected',old=localStorage.getItem(bk);if(old===null)localStorage.setItem(bk,raw);else if(old!==raw)saveBlocked=true}}catch{saveBlocked=true}
-function flash(msg){$('toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',1800)}
+const visualOnlyMessages=new Set(['シワを伸ばした','トレーにまとめて出した','余り紙を外した','机に配置しました','火を消した','灰を落とした','点火','箱を開いた','箱を閉じた','ケースを開いた','ケースを閉じた']);
+function flash(msg){if(visualOnlyMessages.has(msg)){$('toast').textContent='';clearTimeout(timer);return;}$('toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',1800)}
 const earlyTip=()=>s.held==='tip'&&(s.step===7||s.step===8)&&!s.craft.tipPlaced;
 const active=()=>todo[earlyTip()?9:s.step],mode=()=>needsTrim()?'side':active()?.[3],held=()=>s.held===active()?.[0],target=()=>held()&&names[mode()]?mode():active()?.[0];
 function resize(){W=innerWidth;H=innerHeight;let d=Math.min(devicePixelRatio||1,1.5);c.width=Math.round(W*d);c.height=Math.round(H*d);g.setTransform(d,0,0,d,0,0);baseU=Math.min(W/377,H/621,1.7);u=baseU*zoomFactor;X=W/2;Y=H*.532;draw()}
@@ -6705,7 +6706,7 @@ function freeUI(){
  if(k==='mill')$('kiefOpen').setAttribute('aria-label','裏蓋を外す、キーフ '+kiefWeight(t.kiefG||0));
  $('flipPaper').hidden=k!=='paper'||!!t?.step||arranging;$('flipPaper').textContent=t?.reverse?'通常に戻す':'裏巻き';
  const tips={cigpack:t?.open?(t.count?'残り '+t.count+' 本 ・ 再タップで出す':'空箱'): '再タップで箱を開ける',cigarette:'タップで手に取る',bag:(s.mix?.nick||BUDS[s.budId].name)+' ・ '+(jar?'瓶を再タップ':t?.open?'中身をタップ／ドラッグ ・ 2本指で閉じる':t?.sealCut?'2本指でジップを開く':'上の封を横にスワイプ'),book:t?.open?(t.units?'選択解除して紙へ移す／フタをタップで閉じる':'フタで閉じる／手前をタップで紙を1枚出す'):'タップでケースを開く',supply:'もう1度タップで取り出す',tip:t?.craft.tip?'選択解除して紙へドラッグ':'2本指で折る／横に短く払って丸める',bud:'タップで手元アップ／選択解除して移動',paper:t?.units?amountLabel(t.units)+' ・ '+(t.step?'再開':t.craft.tipPlaced?'2本指でまとめる／再タップで巻く':'クラッチも置ける'):t?.craft.tipPlaced?'クラッチはドラッグして外す':'選択解除してドラッグ',pile:'長押しで量を選び、そのままドラッグ',kief:'キーフ '+kiefWeight(t?.kiefG||0),mill:t?.flipped?'タップで落とす／2本指で元に戻す':t?.units?'縁を回す／トレーの上で2本指を上下に払う':'素材を重ねる'};
- if(!arranging)$('hint').textContent=showGuide?((k==='paper'&&(setName(t.craft)||(!t.units&&!t.craft.tipPlaced&&!t.step?'紙を重ねて連結 ・ クラッチも追加OK':''))||t&&batchName(t.craft)||tips[k]||'好きな道具をタップ・ドラッグで移動')+(t?(['book','bag','supply','cigpack'].includes(t.k)||t.k==='mill'&&!t.units?' ・ ドラッグで移動／空所をタップで解除':' ・ 選択中は固定／空所をタップで解除'):'')):'';
+ if(!arranging)$('hint').textContent=showGuide?((k==='paper'&&(setName(t.craft)||(!t.units&&!t.craft.tipPlaced&&!t.step?'紙を重ねて連結 ・ クラッチも追加OK':''))||t&&batchName(t.craft)||tips[k]||'好きな道具をタップ・ドラッグで移動')):'';
  draw()
 }
 function freeTake(t,carry=false,landing=null){
@@ -8034,7 +8035,7 @@ $('appUpdate').onclick=async()=>{
   seedList.hidden=!!st;$('plotName').hidden=!st;$('plotName').textContent=a.blend?mixName(a.blend):BUDS[a.id].name;
   $('plotName').title=a.measured?traits(a.blend):'';
   $('plotBar').style.width=100*([0,p,countBits(a.cut)/leaves,p,countBits(a.off)/flowers][st])+'%';
-  $('plotHint').textContent=['品種を選択 ・ 机に戻っても育ちます','スワイプで回転 ・ ピンチで拡大','葉をタップで切る ・ 回転＆ピンチで細部へ','机に戻っても進みます','バッズをタップで1つずつ外す'][st];
+  $('plotHint').textContent=['机に戻っても進行','スワイプで回転・ピンチで拡大','葉をタップ','机に戻っても進行','バッズをタップ'][st];
   if(st===1&&!waiting||st>=2)$('plotHint').textContent+=' ｜ ゲーム内収穫量 約'+gameGrams(amount())+' g';
   if(a.measured&&validGenes(a.blend)&&[1,2,4].includes(st))$('plotHint').textContent+=' ｜ '+traits(a.blend);
   go.textContent=['種を植える  ·  6:00',waiting?'成長中  '+time:'収穫する',a.cut===full?'乾燥室へ':'残り '+(leaves-countBits(a.cut))+' 枚',waiting?'乾燥中  '+time:'乾燥室から出す',a.off===all?'ポットに保存':'残り '+(flowers-countBits(a.off))+' 個'][st];
@@ -8977,7 +8978,7 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
   const remaining=pending?Math.min(pending.units,pendingGlass.remaining):0;
   flow={loaded:!!remaining,remaining,approach:0,pileId:pending?pending.id:null,draw:false,cloud:0,lift:0,pointer:null,sparkPointer:null,now:performance.now(),fxUntil:0,sparkPos:[216,261],sparked:false,heldMs:0,tickMs:0,spent:0,blocked:false};
   pendingGlass=null;
-  $('glassTitle').textContent=bongChoice()[0];hint.textContent=pending?'素材をセットした':'作業台にある砕いた素材を使える。';lab.showModal();schedule()
+  $('glassTitle').textContent=bongChoice()[0];hint.textContent='';lab.showModal();schedule()
  }
  function spendSample(){
   const b=bench(),pile=b.items.find(t=>t.id===flow.pileId&&t.k==='pile'&&t.units>0);
@@ -9007,7 +9008,7 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
    if(!flow.loaded){hint.textContent='ボウルは空です';return}
    if(!bench().items.some(t=>t.id===flow.pileId&&t.k==='pile'&&t.units>0)){flow.loaded=false;flow.remaining=0;hint.textContent='素材がありません';return}
    flow.used=true;flow.heldMs=0;flow.tickMs=0;flow.spent=0;flow.blocked=false;flow.now=performance.now();
-   flow.pointer=e.pointerId;flow.on='top';flow.draw=true;hint.textContent='ガラスの中に煙がたまる'
+   flow.pointer=e.pointerId;flow.on='top';flow.draw=true;hint.textContent=''
   }else return;
   e.preventDefault();labCv.setPointerCapture(e.pointerId);schedule()
  };
@@ -9029,7 +9030,7 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
     // Resolve game UI overlap; don't consume inventory or change the old interaction.
     const near=Math.hypot(x-bx,y-by)<42;
     if(near){
-     if(flow.loaded&&bench().items.some(t=>t.k==='pile'&&t.units>0)){flow.sparked=true;hint.textContent='点火した'}
+     if(flow.loaded&&bench().items.some(t=>t.k==='pile'&&t.units>0)){flow.sparked=true;hint.textContent=''}
      else hint.textContent='素材がセットされていません';
      // Put the token beside the UI target rather than covering the existing hotspot.
      flow.sparkPos=[cl(bx+39,15,225),cl(by+31,27,276)]
@@ -9042,12 +9043,12 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
   }
   if(flow.pointer!==e.pointerId)return;
   if(flow.on==='bowl'&&ok){
-   if(flow.lift>12&&flow.loaded){flow.cloud*=.36;flow.loaded=false;flow.remaining=0;flow.pileId=null;flow.used=false;flow.sparked=false;hint.textContent='ボウルを外した'}
+   if(flow.lift>12&&flow.loaded){flow.cloud*=.36;flow.loaded=false;flow.remaining=0;flow.pileId=null;flow.used=false;flow.sparked=false;hint.textContent=''}
    else if(flow.lift<5&&!flow.loaded){
     const pile=bench().items.find(t=>t.k==='pile'&&t.units>0);
     flow.remaining=pile?Math.min(glassGameStyle[bongChoice()[4]].slots/8,pile.units):0;flow.pileId=pile?.id??null;flow.loaded=flow.remaining>0;
     if(!flow.loaded)flow.sparked=false;
-    hint.textContent=flow.loaded?'素材をセットした':'机に砕いた素材がありません'
+    hint.textContent=flow.loaded?'':'素材がありません'
    }
   }else if(flow.on==='top'){
    // Cosmetic room burst only after the game's existing successful interaction completes.
@@ -9057,7 +9058,7 @@ body:has(dialog[open]) #glassProp{visibility:hidden}
    }
    if(ok&&flow.used&&flow.spent>0)window.rwGlassBurst?.();
    flow.used=false;flow.sparked=false;
-   if(!flow.blocked)hint.textContent=flow.loaded?'素材が残っています':'ボウルは空です'
+   if(!flow.blocked)hint.textContent=''
   }
   flow.draw=false;flow.pointer=null;flow.on=null;flow.lift=0;schedule()
  }
