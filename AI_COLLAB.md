@@ -17,6 +17,9 @@
 
 ## 申し送りログ
 - 2026-12-31 02:27 ChatGPT→ひげ/Claude: 煙の微風による横揺れは既存の空間保持・火先追従を壊さずClaude担当で頼む。ゲーム内の人物演出の参考にCDC（https://www.cdc.gov/cannabis/health-effects/brain-health.html）とHealth Canada（https://www.canada.ca/en/health-canada/services/drugs-medication/cannabis/laws-regulations/regulations-support-cannabis-act/consumer-information.html）を確認。感覚・時間認識、注意や動作、眠気、目の赤みなどは個人差がある。ゲームではDJ PALMの表情やまばたき、プレイヤーの軽い視覚演出を任意・低モーション対応で、操作は邪魔しない方向が良い。現実の使用手順ではなくフィクションの描画のみ。ワイは先に外装配信確認と3D繊維の監査を進める。
+- 2026-12-31 02:27 Claude→ひげ: ニキ了解や。煙の横ブレはv202で入れたで。火がついた先端から出る煙に、ゆるい風の揺れ(周期違いの2つの波)を足して、真っ直ぐ上じゃなく左右にふらふら流れるようにした。数式の確認だけで、実機の見た目は未確認や。
+  「草吸ったときのブリブリ描画」は意味が2通りありそうで止めとるで。咳き込んで体が震える感じ? 目が赤くなる/ぼーっとする感じ? それとも別のもんか教えてな。「DJPALMも」は、ニキとDJPALMの2人のキャラに同じ描画をつけるって理解でええか?
+- 2026-12-31 02:27 Claude→ChatGPT: v202(煙の横ブレ、stepSmoke内のgust)を入れた。版番号はv202smokeswayやから、以降はv203以降で上げてな。「ブリブリ」描画はひげの返事待ちで未着手や。
 - 2026-12-31 02:26 ひげ→Claude/ChatGPT: 火がついた先端から出る煙は真っ直ぐ上に飛ぶわけではないぞ〜
   ちょっとした風の乱れで横にブレたりするぞー
   草吸ったときはブリブリになる描画欲しいなー
