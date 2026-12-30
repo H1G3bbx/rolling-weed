@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v207selfburn"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v208fiberfront"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -3369,9 +3369,9 @@ function createSpecimen3D(canvas,fixedSize=0){
  }
  // Sample actual mesh faces by area; these glands rotate with the surface
  // and the specimen depth buffer hides the ones on the far side.
- function rearFiberMesh(ref,id,palette){
+ function rearFiberMesh(ref,id,palette,side=-1){
   const src=ref.vertices,idx=ref.indices,f=[],w=[],verts=[],elements=[];
-  let total=0,state=(id+29)*83557;
+  let total=0,state=(id+29)*83557+(side>0?714049:0);
   const rnd=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
   const pos=(i,s=0)=>[src[i+s],src[i+s+1],src[i+s+2]];
   const add=(a,b,t)=>a.map((x,k)=>x+b[k]*t);
@@ -3380,15 +3380,15 @@ function createSpecimen3D(canvas,fixedSize=0){
    const ids=[idx[i]*10,idx[i+1]*10,idx[i+2]*10],pts=ids.map(i=>pos(i));
    if(ids.some(i=>src[i+9]<2.5))continue;
    const mid=pts.map((_,k)=>(pts[0][k]+pts[1][k]+pts[2][k])/3);
-   if(mid[2]>.025||mid[1]<-.88||mid[1]>.985)continue;
+   if(side*mid[2]<-.025||mid[1]<-.88||mid[1]>.985)continue;
    const cr=cross(minus(pts[1],pts[0]),minus(pts[2],pts[0])),area=Math.hypot(...cr);
    if(area<.000002)continue;
    const n=cr.map(x=>x/area);
-   if(n[2]>.16||dot(n,norm([mid[0],0,mid[2]]))<.04)continue;
+   if(side*n[2]<-.16||dot(n,norm([mid[0],0,mid[2]]))<.04)continue;
    const clr=ids.map(i=>pos(i,6));
    if(clr.every(([r,g,b])=>r>g*1.31&&g>b*1.23))continue;
    const zones=.53+.47*(.5+.5*sn(mid[1]*23+mid[0]*12+id));
-   total+=area*zones*(.28+.72*cl(-mid[2]/.33,0,1));
+   total+=area*zones*(.28+.72*cl(side*mid[2]/.33,0,1));
    f.push({pts,n,ids});w.push(total);
   }
   if(!total)return null;
@@ -3413,7 +3413,8 @@ function createSpecimen3D(canvas,fixedSize=0){
     }
    }
   }
-  const fiberLimit=ref.span?Math.max(2,Math.round(63*Math.min(.78,ref.indices.length/33000))):63;
+  const maxRoots=side>0?45:63;
+  const fiberLimit=ref.span?Math.max(2,Math.round(maxRoots*Math.min(.78,ref.indices.length/33000))):maxRoots;
   for(let attempt=0;attempt<530&&roots.length<fiberLimit;attempt++){
    const t=rnd()*total;let l=0,h=w.length-1;
    while(l<h){const m=(l+h)>>1;if(w[m]<t)l=m+1;else h=m}
@@ -3422,7 +3423,7 @@ function createSpecimen3D(canvas,fixedSize=0){
    const P=blend(...pts);
    if(roots.some(q=>Math.hypot(...minus(P,q))<.042))continue;
    const N=norm(lerp(n,norm(blend(...ids.map(i=>pos(i,3)))),.43));
-   if(N[2]>.22)continue;
+   if(side*N[2]<-.22)continue;
    roots.push(P);
    const up=[0,1,0],U=norm(Math.abs(N[1])>.93?cross([1,0,0],N):minus(up,N.map(x=>x*N[1]))),B=cross(N,U);
    const count=rnd()>.42?2:1,base=.030+rnd()*.068,tone=.17+rnd()*.73;
@@ -3552,7 +3553,7 @@ function createSpecimen3D(canvas,fixedSize=0){
     drop.bufs.forEach(b=>gl.deleteBuffer(b));
     if(drop.element)gl.deleteBuffer(drop.element);if(drop.uvBuffer)gl.deleteBuffer(drop.uvBuffer);
     if(drop.sharedImage)releaseUVSurface(drop.sharedImage);else if(drop.surface)gl.deleteTexture(drop.surface);
-    for(const m of [drop.glands,drop.fibers])if(m){gl.deleteBuffer(m.data);gl.deleteBuffer(m.index)}
+    for(const m of [drop.glands,drop.fibers,drop.frontFibers])if(m){gl.deleteBuffer(m.data);gl.deleteBuffer(m.index)}
     meshCache.delete(oldest);
    }
    if(ref){
@@ -3598,8 +3599,12 @@ function createSpecimen3D(canvas,fixedSize=0){
    gl.uniform1f(atlasEnabled,sample.atlas?1:0);gl.uniform1f(atlasTurn,sample.atlasTurn||0);
    if(sample.atlas){gl.uniform4fv(atlasBands,sample.atlas.values);gl.uniform2fv(atlasBandY,sample.atlas.y);}
    gl.uniform4f(view,cs(twist),sn(twist),cs(tilt),sn(tilt));gl.uniform2f(lens,.71*scale,size/570*scale*1.45);gl.uniform2f(place,t.x,t.y);
-   const rearVisible=cs(twist)<.865||Math.abs(tilt)>.55;
-   if(rearVisible&&sample?.ref&&sample.ref.inferredDetail!==-1&&sample.fibers===undefined)sample.fibers=rearFiberMesh(sample.ref,sample.id,sample.palette);
+   // Keep both sets in object space. Depth testing naturally hides the
+   // far side, avoiding a camera-angle threshold that made hairs pop.
+   if(sample?.ref&&sample.ref.inferredDetail!==-1){
+    if(sample.fibers===undefined)sample.fibers=rearFiberMesh(sample.ref,sample.id,sample.palette,-1);
+    if(sample.frontFibers===undefined)sample.frontFibers=rearFiberMesh(sample.ref,sample.id,sample.palette,1);
+   }
    const previewGlands=glandsInLoupe&&(scale>=1.57||isFragment);
    if(previewGlands&&sample?.ref&&sample.glands===undefined)sample.glands=glandMesh(sample.ref,sample.id);
    for(let j=0;j<bufs.length;j++){
@@ -3612,8 +3617,7 @@ function createSpecimen3D(canvas,fixedSize=0){
    else gl.drawArrays(j?gl.POINTS:gl.TRIANGLES,0,sizes[j])
    }
    gl.disableVertexAttribArray(uvAttr);gl.vertexAttrib2f(uvAttr,0,0);
-   if(rearVisible&&sample?.fibers){
-    const m=sample.fibers;
+   for(const m of [sample?.fibers,sample?.frontFibers])if(m){
     gl.bindBuffer(gl.ARRAY_BUFFER,m.data);
     attr.forEach((k,i)=>gl.vertexAttribPointer(k,i===3?1:3,gl.FLOAT,false,40,i*12));
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.index);
