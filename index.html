@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v208fiberfront"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v209ashfill"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -1104,8 +1104,9 @@ const passEnd=300000,passSpent=24500,palmIdle=90000;
 const gameAshUnit=cig=>cig?68000:30000;
 const gameAshLoad=(spent,ashAt,cig)=>Math.max(0,cl(spent||0,0,passEnd)-cl(ashAt||0,0,passEnd))/gameAshUnit(cig);
 const gameAshLength=(R,load,cig,span)=>Math.min(Math.max(R*2,span*.96),R*load*(cig?4.9:2.15));
-function paintGameAsh(ctx,end,R,load,cig,span){
- const length=gameAshLength(R,load,cig,span);if(length<.45||load<.025)return;
+function paintGameAsh(ctx,end,R,load,cig,span,burned){
+ // Ash only fills paper that has burned away: the ember moves, the old tip spot becomes ash.
+ const length=Math.min(gameAshLength(R,load,cig,span),Math.max(0,burned));if(length<.45||load<.025)return;
  // Broken ridges and different-width segments keep extended ash visibly flaky.
  const seg=cl(Math.ceil(length/Math.max(2,R*.95)),2,22),top=[],bottom=[];
  for(let i=0;i<=seg;i++){
@@ -1242,7 +1243,7 @@ function palmRestDish(t,parked){
   g.save();g.translate(-len*.47,-5);g.rotate(.09);
   const paper=PAPERS[q.paperId]||PAPERS[0];
   if(!rollPhoto(g,q,len,r,spent))box(0,-r,len,2*r,2,grad(0,-r,0,r,paperTone(paper,66,q.reverse),paperTone(paper,95,q.reverse),paperTone(paper,77,q.reverse)));
-  paintGameAsh(g,len,r,gameAshLoad(t.shared.burn,t.shared.ashAt,false),false,len/Math.max(.54,1-spent*.46));g.restore()
+  paintGameAsh(g,len,r,gameAshLoad(t.shared.burn,t.shared.ashAt,false),false,len/Math.max(.54,1-spent*.46),len/Math.max(.54,1-spent*.46)-len);g.restore()
  }
  g.restore()
 }
@@ -1283,7 +1284,7 @@ function customerExchange(t,ms){
   if(!rollPhoto(g,q,len,r,spent))box(0,-r,len,2*r,2*k,grad(0,-r,0,r,paperTone(paper,66,q.reverse),paperTone(paper,95,q.reverse),paperTone(paper,77,q.reverse)));
   if(!t.shared?.unlit||last!=null)oval(len-1,0,1.4*k,r*.88,'#554940');
   if(glowing)oval(len,0,1.1*k,r*.63,lift>.5?'#ffbf71':'#d66c47');
-  paintGameAsh(g,len,r,gameAshLoad(spent*passEnd,t.shared?.ashAt,false),false,len/Math.max(.54,1-spent*.46));
+  paintGameAsh(g,len,r,gameAshLoad(spent*passEnd,t.shared?.ashAt,false),false,len/Math.max(.54,1-spent*.46),len/Math.max(.54,1-spent*.46)-len);
   if(alpha>0){
    g.scale(k,k);g.globalAlpha=alpha;
    g.fillStyle=grad(3,-4,12,6,'#c99670','#a46e52','#694235');g.fill(palmFinger);
@@ -4833,7 +4834,7 @@ const personalView=(()=>{
    if(!photoR)rect(0,-radius,len,2*radius,3,paperTone(PAPERS[body.paperId]||PAPERS[0],87,body.reverse));
    if(charred){
     oval(end-2,0,2,radius*.63,hot?'#e98941':'#5d534a');
-    paintGameAsh(g,end,radius,gameAshLoad(bodyBurn,extra.ashAt,isCig(body)),isCig(body),len/Math.max(.47,1-.53*used));
+    paintGameAsh(g,end,radius,gameAshLoad(bodyBurn,extra.ashAt,isCig(body)),isCig(body),len/Math.max(.47,1-.53*used),personalPropMetrics(body,ashSize,0,+charred).end-end);
    }
    g.restore();
    if(hot){
@@ -4933,7 +4934,7 @@ const personalView=(()=>{
    if(ember)for(let i=0;i<25;i++)oval(end+R*(seed(i)-.5)*.46,R*(seed(75+i)-.5)*1.7,R*.076,R*.112,i%3?'#f35825':'#ffca69');
    if(ember)glow(end,0,R*(1.6+.15*Math.sin(t*.008)),'#ff643179');
    const ash=ashAmount();
-   paintGameAsh(g,end,R,ash,isCig(item),len/Math.max(.47,1-.53*progress));
+   paintGameAsh(g,end,R,ash,isCig(item),len/Math.max(.47,1-.53*progress),personalPropMetrics(item,unit,0,charred).end-end);
   }
   g.restore();
   if(parked){
