@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v199quietui"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v200collection"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -58,6 +58,12 @@ if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&m
 #buyers{max-height:88dvh;overflow:auto}
 #buyerList button{white-space:pre-line;text-align:left;font-size:14px;line-height:1.45}
 #buyerList button[aria-pressed=true]{background:#caf177;color:#152820}
+#collectionCard{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 0;margin:8px 0;border-top:1px solid #fce8b646;border-bottom:1px solid #fce8b646}
+#collectionCard b,#collectionCard small{display:block;line-height:1.4}
+#collectionCard button{width:auto;min-height:44px;min-width:66px;margin:0;padding:8px 10px}
+#collectionError{grid-column:1/-1;margin:0;color:#ffb9a8;font-size:13px}
+#collectionError[hidden],#collectionButton[hidden],#bookGoal[hidden]{display:none}
+#bookGoal{margin:5px 0;padding:7px 10px;border:1px solid #d6f98655;border-radius:8px;color:#d6f986;font-size:13px}
 #receipt{max-height:80dvh;overflow:auto;touch-action:pan-y}
 #receipt #detail{font-size:13px}
 #personalView{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden;color:#fdf6e6}
@@ -112,7 +118,7 @@ body{--os-top-inset:env(safe-area-inset-top,0px);--hud-inset:max(8px,var(--os-to
 #kiefAmount{margin:10px 0;color:#f6e4ae}
 .kiefActions{display:flex;gap:8px}.kiefActions button{margin:0;flex:1;padding:9px;min-height:44px;font-size:13px}
 #kiefTake:not(:disabled){background:#c5d58c;color:#223328}
-</style><dialog id="buyers"><h2>納品先</h2><p id="buyerStatus"></p><div id="buyerList"></div><button onclick="this.closest('dialog').close()">閉じる</button></dialog>
+</style><dialog id="buyers"><h2>納品先</h2><p id="buyerStatus"></p><div id="buyerList"></div><section id="collectionCard" aria-label="任意の依頼"><div><small>コレクション依頼・任意</small><b>SOMA・レギュラー</b><small id="collectionStatus" role="status"></small></div><button id="collectionButton" type="button"></button><p id="collectionError" role="alert" hidden></p></section><button onclick="this.closest('dialog').close()">閉じる</button></dialog>
 <main id="room"><canvas id="desk" aria-label="作業台。空き場所をスワイプして視点を移動。道具はタップで選択、ドラッグで移動。余った材料は机のゴミ箱へドラッグ"></canvas><header><b>Rolling Weed</b><span id="cash"></span><button id="locker" aria-haspopup="dialog">保管庫<span id="stockCount">0</span></button><button id="materials">素材</button><button id="menu" aria-label="セーブ・ホーム画面">☰<span id="menuUpdateBadge" aria-hidden="true" hidden>NEW</span></button></header>
 <div id="deskZoom" role="group" aria-label="机の拡大表示"><button id="deskZoomOut" type="button" aria-label="机を縮小" disabled>−</button><button id="deskZoomReset" type="button" aria-label="机を等倍に戻す" disabled>1×</button><button id="deskZoomIn" type="button" aria-label="机を拡大">＋</button></div>
 <div id="toast" role="status"></div><div id="err"></div>
@@ -826,7 +832,7 @@ function sheetSize(q){
 }
 function setName(q){const {n,k}=sheetSize(q);return n>1||k>1?'紙×'+n+' ・ クラッチ×'+(q.tip||q.tipPlaced?k:0):''}
 function validCraft(f){if(f===undefined)return true;if(f?.refBreak!==undefined&&(typeof f.refBreak!=='string'||!/^[01]{1,13}$/.test(f.refBreak)))return false;const cap={grind:20,switches:100,dir:1,fill:1,folds:tipFoldMax,tip:1,roll:4,lean:1,taps:16,style:1,top:1,twist:1};return f&&['level','core','bias'].every(k=>f[k]===undefined||Number.isFinite(f[k])&&f[k]>=(k==='bias'?-1:0)&&f[k]<=1)&&validSet(f)&&validLots(f.lots)&&(f.amount===undefined||Number.isFinite(f.amount)&&f.amount>0&&f.amount<=1e6)&&(f.tipX===undefined||Number.isFinite(f.tipX)&&Math.abs(f.tipX)<=68&&Number.isFinite(f.tipZ)&&Math.abs(f.tipZ)<=22)&&Object.keys(cap).every(k=>Number.isFinite(f[k])&&Math.abs(f[k])<=cap[k]&&((k==='lean'||k==='dir')||f[k]>=0))}
-function normalize(x){x={stock:[],paperReverse:false,trim:0,...x,...picks(x),king:x.king===true};
+function normalize(x){x={stock:[],collectionGoal:0,paperReverse:false,trim:0,...x,...picks(x),king:x.king===true};
  if(Array.isArray(x.cigReserve)&&x.cigReserve.length>=3&&x.cigReserve.length<CIG_PACKS.length)x.cigReserve=[...x.cigReserve,...CIG_PACKS.slice(x.cigReserve.length).map(()=>-1)];
  if(!x.layoutRev){
   const {mill,book}=x.pos;
@@ -849,7 +855,7 @@ function normalize(x){x={stock:[],paperReverse:false,trim:0,...x,...picks(x),kin
  }
  if(x.craft&&(!(x.step===7||x.step===8)||x.craft.tipPlaced!==true))delete x.craft.tipPlaced;
  if(x.craft)return {...x,grinderAngle:x.grinderAngle||0,jointAngle:x.jointAngle||0};let c=craft(x.step);if(x.step===3)c.grind=x.p*1.5;if(x.step===11)c.roll=x.p*.5;return {...x,craft:c,grinderAngle:x.grinderAngle||0,jointAngle:x.jointAngle||0}}
-function fresh(coins=0,no=0){return {v:3,stock:[],layoutRev:1,deskRev:2,coins,no,paperId:0,tipId:0,budId:0,king:false,step:0,held:'',pos:JSON.parse(JSON.stringify(layout)),pan:[0,0],p:0,quality:[0,0,0],last:0,paperReverse:false,trim:0,grinderAngle:0,jointAngle:0,craft:craft()}}
+function fresh(coins=0,no=0){return {v:3,stock:[],collectionGoal:0,layoutRev:1,deskRev:2,coins,no,paperId:0,tipId:0,budId:0,king:false,step:0,held:'',pos:JSON.parse(JSON.stringify(layout)),pan:[0,0],p:0,quality:[0,0,0],last:0,paperReverse:false,trim:0,grinderAngle:0,jointAngle:0,craft:craft()}}
 let arranging=false,fine=false,selected="",s=fresh(),W,H,u,X,Y,drag=null,shake=0,timer,disabled=false;
 const zoomStops=[1,1.35,1.8,2.35],zoomMax=zoomStops.at(-1);
 let zoomFactor=1,baseU,zoomPan=null,zoomAnim=0;
@@ -904,7 +910,7 @@ function deskZoomTo(direction){
  zoomAnim=requestAnimationFrame(step)
 }
 function valid(v){let n=(x,a,b)=>Number.isFinite(x)&&a<=x&&x<=b,integer=(x,a,b)=>Number.isSafeInteger(x)&&n(x,a,b),pair=(x,a,b)=>Array.isArray(x)&&x.length===2&&n(x[0],-a,a)&&n(x[1],-b,b);
- return v?.v===3&&(v.cigReserve===undefined||Array.isArray(v.cigReserve)&&(v.cigReserve.length>=3&&v.cigReserve.length<=CIG_PACKS.length)&&v.cigReserve.every(q=>integer(q,-1,cigarettePackCount)))&&(v.lighterPos==null||pair(v.lighterPos,1800,720)&&v.lighterPos[1]>=-228)&&(v.ashPos==null||pair(v.ashPos,1800,720)&&v.ashPos[1]>=-228)&&validBench(v.bench)&&(v.palmShare==null||v.palmShare.pass==='waiting'&&(v.palmShare.parkedUntil==null||integer(v.palmShare.parkedUntil,0,Number.MAX_SAFE_INTEGER))&&validStock([v.palmShare.item])&&v.palmShare.shared&&integer(v.palmShare.at,0,Number.MAX_SAFE_INTEGER)&&n(v.palmShare.shared.burn,0,300000)&&n(v.palmShare.shared.ashAt,0,v.palmShare.shared.burn))&&validStock(v.stock)&&(v.personal==null||validStock([v.personal.item])&&integer(v.personal.at,0,Number.MAX_SAFE_INTEGER))&&(v.ashRest===undefined||Array.isArray(v.ashRest)&&v.ashRest.length<=1000&&v.ashRest.every(q=>q&&validStock([q.item])&&integer(q.at,0,Number.MAX_SAFE_INTEGER)))&&(v.paperReverse===undefined||typeof v.paperReverse==='boolean')&&(v.trim===undefined||n(v.trim,0,1))&&(v.grinderAngle===undefined||n(v.grinderAngle,-PI,PI))&&(v.jointAngle===undefined||n(v.jointAngle,-PI,PI))&&validCraft(v.craft)&&integer(v.coins,0,9e15)&&integer(v.no,0,1e9)&&integer(v.step,0,count)&&(!v.held&&v.held===''||keys.includes(v.held))&&keys.every(k=>Array.isArray(v.pos?.[k])&&v.pos[k].length===2&&n(v.pos[k][0],-1800,1800)&&n(v.pos[k][1],-228,720))&&pair(v.pan,116,94)&&n(v.p,0,3)&&Array.isArray(v.quality)&&v.quality.length===3&&v.quality.every(x=>n(x,0,100))&&integer(v.last,0,500)}
+ return v?.v===3&&(v.collectionGoal===undefined||[0,1,2].includes(v.collectionGoal))&&(v.cigReserve===undefined||Array.isArray(v.cigReserve)&&(v.cigReserve.length>=3&&v.cigReserve.length<=CIG_PACKS.length)&&v.cigReserve.every(q=>integer(q,-1,cigarettePackCount)))&&(v.lighterPos==null||pair(v.lighterPos,1800,720)&&v.lighterPos[1]>=-228)&&(v.ashPos==null||pair(v.ashPos,1800,720)&&v.ashPos[1]>=-228)&&validBench(v.bench)&&(v.palmShare==null||v.palmShare.pass==='waiting'&&(v.palmShare.parkedUntil==null||integer(v.palmShare.parkedUntil,0,Number.MAX_SAFE_INTEGER))&&validStock([v.palmShare.item])&&v.palmShare.shared&&integer(v.palmShare.at,0,Number.MAX_SAFE_INTEGER)&&n(v.palmShare.shared.burn,0,300000)&&n(v.palmShare.shared.ashAt,0,v.palmShare.shared.burn))&&validStock(v.stock)&&(v.personal==null||validStock([v.personal.item])&&integer(v.personal.at,0,Number.MAX_SAFE_INTEGER))&&(v.ashRest===undefined||Array.isArray(v.ashRest)&&v.ashRest.length<=1000&&v.ashRest.every(q=>q&&validStock([q.item])&&integer(q.at,0,Number.MAX_SAFE_INTEGER)))&&(v.paperReverse===undefined||typeof v.paperReverse==='boolean')&&(v.trim===undefined||n(v.trim,0,1))&&(v.grinderAngle===undefined||n(v.grinderAngle,-PI,PI))&&(v.jointAngle===undefined||n(v.jointAngle,-PI,PI))&&validCraft(v.craft)&&integer(v.coins,0,9e15)&&integer(v.no,0,1e9)&&integer(v.step,0,count)&&(!v.held&&v.held===''||keys.includes(v.held))&&keys.every(k=>Array.isArray(v.pos?.[k])&&v.pos[k].length===2&&n(v.pos[k][0],-1800,1800)&&n(v.pos[k][1],-228,720))&&pair(v.pan,116,94)&&n(v.p,0,3)&&Array.isArray(v.quality)&&v.quality.length===3&&v.quality.every(x=>n(x,0,100))&&integer(v.last,0,500)}
 let saveBlocked=false,keyOk=false;
 function save(){if(saveBlocked){$('status').textContent=$('err').textContent='自動保存できません。ファイルに書き出してください。';return false}try{window.syncAshSlots?.();localStorage.setItem(KEY,JSON.stringify(s));$('err').textContent='';$('status').textContent='端末に保存済み';return true}catch{$('status').textContent=$('err').textContent='自動保存できません。ファイルに書き出してください。';return false}}
 function legacy(s){
@@ -3926,12 +3932,27 @@ function makeOffer(){
  return {...signal,q,...buyerQuote(q,customerId(),signal)}
 }
 function quoteText(r){return r.name+' ・ '+r.aroma+' '+r.power+'/5 ・ '+'燃焼'+['遅','中','速'][r.tempo]+' ・ ムラ '+(100-r.even)+' ・ 素材 '+r.grade}
+// An optional game-only collection stamp. No deadline, price change or forced tutorial.
+const collectionState=()=>s.collectionGoal||0;
+const collectionEligible=item=>!!item&&item.kind!=='cigarette'&&item.paperId===0&&item.king===false;
+function collectionAfter(items){return collectionState()===1&&items.some(collectionEligible)?2:collectionState()}
+function renderCollection(){
+ const state=collectionState(),btn=$('collectionButton');
+ $('collectionStatus').textContent=['1件納品で図鑑に記録','依頼中・1件納品','図鑑に記録済み ✓'][state];
+ btn.hidden=state===2;btn.textContent=state===1?'取り消す':'受ける';
+}
+$('collectionButton').onclick=()=>{
+ if(!$('buyers').open||collectionState()===2)return;
+ const before=s;s={...s,collectionGoal:collectionState()===1?0:1};
+ if(!valid(s)||!save()){s=before;$('collectionError').hidden=false;$('collectionError').textContent='保存できませんでした';return}
+ $('collectionError').hidden=true;renderCollection()
+};
 function openOffers(){
  if(s.step===count)return;
  cancel();
  const r=makeOffer(),ready=s.step===count-1;
  $('buyerStatus').textContent='ゲーム値 ｜ '+r.aroma+' ・ 強さ '+r.power+'/5 ・ '+paperCard(s.paperId)+(ready?' ｜ 保管時に価格確定':'');
- const box=$('buyerList');box.replaceChildren();
+ const box=$('buyerList');box.replaceChildren();$('collectionError').hidden=true;renderCollection();
  for(let i=0;i<3;i++){
   const [name,aroma,strength,tempo,limit]=customer(i),offer=buyerQuote(r.q,i,r),btn=document.createElement('button');
   btn.textContent=name+(customerId()===i?'　✓':'')+'　'+(ready?offer.price+' CR':'予算 '+limit+' CR')+'\n'+aroma+' ・ 強さ '+strength+'/5 ・ '+['遅','中','速'][tempo]+(ready?' ｜ 相性 '+offer.match+'/5':'');
@@ -4000,9 +4021,10 @@ function finish(from,store=false){
   }
   const tasting=passNote(item),hand=Array.isArray(from)?from:grip();
   tasting.fromX=hand[0]/W;tasting.fromY=hand[1]/H;
-  motion=null;s={...nextOrder(),coins:s.coins+s.last,no:s.no+1,tasting};
+  const stamp=collectionAfter([item]),earned=collectionState()===1&&stamp===2;
+  motion=null;s={...nextOrder(),coins:s.coins+s.last,no:s.no+1,tasting,collectionGoal:stamp};
   if(!valid(s)||!save()){s=before;ui();return flash('納品を保存できません。完成品は机に残しました')}
-  return ui()
+  if(earned)flash('コレクション依頼 達成');return ui()
  }
  if(s.step===5||s.step===7||s.step===9||s.step===16)flash(['','','','','','トレーに移した','','紙を広げた','','紙にのせた','','','','','','','完成！'][s.step]);
  if(!save()&&reserving){s=reserving;flash("保存できなかったので素材は消費していません")}ui()
@@ -4399,7 +4421,7 @@ c.onpointercancel=c.onlostpointercapture=e=>{if(drag?.ptr===e.pointerId||drag?.p
 $('arrange').onclick=()=>{if(drag)return;motion=lidTween=null;arranging=!arranging;selected='';fine=false;ui()};
 $('fine').onclick=()=>{if(!drag){fine=!fine;ui()}};
 $('center').onclick=()=>{if(drag)return;s.pan=[0,0];s.pos=fresh().pos;save();ui()};
-function nextOrder(){return {...fresh(s.coins,s.no),cigReserve:cigaretteReserve(),client:customerId(),workGear:s.workGear,tasting:s.tasting,palmShare:s.palmShare,personal:s.personal,ashRest:s.ashRest,ashPos:s.ashPos,lighterPos:s.lighterPos,ashBits:s.ashBits,pos:s.pos,...picks(s),king:s.king,stock:s.stock,garden:s.garden,rosin:s.rosin,rosinLots:s.rosinLots}}
+function nextOrder(){return {...fresh(s.coins,s.no),collectionGoal:collectionState(),cigReserve:cigaretteReserve(),client:customerId(),workGear:s.workGear,tasting:s.tasting,palmShare:s.palmShare,personal:s.personal,ashRest:s.ashRest,ashPos:s.ashPos,lighterPos:s.lighterPos,ashBits:s.ashBits,pos:s.pos,...picks(s),king:s.king,stock:s.stock,garden:s.garden,rosin:s.rosin,rosinLots:s.rosinLots}}
 function validStock(items){
  if(items===undefined)return true;
  return Array.isArray(items)&&items.length<=1000&&items.every(t=>{
@@ -5439,7 +5461,7 @@ function showStock(message=''){
   while(cursor>end){
    const item=items[--cursor],avg=item.quality.reduce((a,b)=>a+b)/3;
    const row=document.createElement('article'),title=document.createElement('b'),sell=document.createElement('button'),details=document.createElement('p');
-   title.textContent='RANK '+(avg>=92?'S':avg>=80?'A':avg>=60?'B':'C')+'　'+item.price+' CR';
+   title.textContent='RANK '+(avg>=92?'S':avg>=80?'A':avg>=60?'B':'C')+'　'+item.price+' CR'+(collectionState()===1&&collectionEligible(item)?' ・ 依頼対象':'');
    details.textContent=(item.signal?quoteText({...item.signal,name:customer(item.buyer)[0]})+' ｜ ':'')+item.recipe;
    sell.textContent='納品';sell.onclick=()=>deliverStock(item);
    const use=document.createElement('button');use.textContent='取り出す';
@@ -5453,9 +5475,10 @@ function deliverStock(item){
  if(!$('stockDialog').open||!s.stock.length||(item&&!s.stock.includes(item)))return;
  const sold=item?[item]:s.stock,price=sold.reduce((a,b)=>a+b.price,0),before=s;
  const sample=sold[sold.length-1],tasting=passNote(sample);
- s={...s,tasting,coins:s.coins+price,no:s.no+sold.length,stock:item?s.stock.filter(t=>t!==item):[]};
+ const stamp=collectionAfter(sold),earned=collectionState()===1&&stamp===2;
+ s={...s,tasting,coins:s.coins+price,no:s.no+sold.length,stock:item?s.stock.filter(t=>t!==item):[],collectionGoal:stamp};
  if(!valid(s)||!save()){s=before;return showStock('保存できないため納品を中止しました')}
- $('stockDialog').close();window.checkPersonal?.();ui()
+ $('stockDialog').close();window.checkPersonal?.();if(earned)flash('コレクション依頼 達成');ui()
 }
 $('locker').onclick=()=>{cancel();showStock();$('stockDialog').showModal();$('stockList').scrollTop=0};
 $('stockClose').onclick=()=>$('stockDialog').close();
@@ -7718,7 +7741,7 @@ $('appUpdate').onclick=async()=>{
 <section><button id="plotUndo">1つ戻す</button><button id="plotGo"></button></section>
 <section id="plotJars" hidden><canvas id="jarArt" class="editionArt" width="288" height="348" aria-label="選択した在庫"></canvas><small id="jarCaption"></small><select id="jarType" aria-label="保存ポット"></select><button id="jarUse" class="pAccent">机で使う</button></section>
 <section id="measureBox" hidden><input id="nick" aria-label="交配品種の名前" maxlength="24" placeholder="品種名（任意）" style="font-size:16px;min-width:0;flex:1"><button id="measure">測定する</button></section>
-<section id="compendium" hidden style="display:block"><small id="bookTotal"></small><select id="bookPage" aria-label="図鑑ページ"></select><ol id="bookEntries" style="max-height:26dvh;overflow:auto;line-height:1.6"></ol></section>
+<section id="compendium" hidden style="display:block"><small id="bookTotal"></small><div id="bookGoal" hidden></div><select id="bookPage" aria-label="図鑑ページ"></select><ol id="bookEntries" style="max-height:26dvh;overflow:auto;line-height:1.6"></ol></section>
 <small id="plotError" hidden></small>
 <section id="market" hidden style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
  <small id="marketInfo" role="status" style="grid-column:span 2"></small>
@@ -7989,6 +8012,7 @@ $('appUpdate').onclick=async()=>{
  const progress=()=>cl((Date.now()-a.at+(a.stage===1?a.boost:0))/(a.stage===1?duration():dryMs),0,1);
  function showBook(){
   const custom=a.bloodlines;
+  const goal=$('bookGoal'),status=collectionState();goal.hidden=status===0;goal.textContent=status===2?'✓ SOMA・レギュラー　達成':'SOMA・レギュラー　依頼中';
   const pages=Math.ceil(BUDS.length/25);
   if(!$('bookPage').length)for(let i=0;i<=pages;i++)$('bookPage').add(new Option(i===pages?'交配品種':(1+i*25)+'〜'+Math.min(BUDS.length,25+i*25),i));
   const page=+$('bookPage').value, entries=$('bookEntries');entries.replaceChildren();entries.start=page===pages?1:1+25*page;
