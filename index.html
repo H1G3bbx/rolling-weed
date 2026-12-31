@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v212amberart"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="studio76-build" content="studio76-v213bigpuff"><meta name="theme-color" content="#142721"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preload" href="./big-lighter-fx.png" as="image"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><title>Rolling Weed • Studio 76</title><script>
 /* iOS Home Screen web apps can blur content below the reported safe area. */
 if(navigator.standalone===true||(/iPhone|iPad|iPod/.test(navigator.userAgent)&&matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-home');
 </script>
@@ -1141,9 +1141,9 @@ function passPlan(t){
  const duration=key<0?4700:120000+Math.floor(key/5)%60001,n=key<0?1:1+key%5;
  const puffs=Array.from({length:n},(_,i)=>i===0?(key<0?1600:2300):i===n-1?duration-5200:
   Math.round(2300+(duration-7500)*(i+(seed(key+i*719)-.5)*.40)/(n-1)));
- const p={duration,puffs};if(plans.size>=32)plans.clear();plans.set(key,p);return p
+ const p={duration,puffs,big:puffs.map((_,i)=>key>=0&&n>1&&i>0&&seed(key+i*331+17)>.7)};if(plans.size>=32)plans.clear();plans.set(key,p);return p
 }
-const passBurn=(p,ms)=>p.puffs.reduce((total,n)=>total+Math.round(passSpent*cl((ms-n)/1300,0,1)),0);
+const passBurn=(p,ms)=>p.puffs.reduce((total,n,i)=>total+Math.round(passSpent*(p.big?.[i]?1.7:1)*cl((ms-n)/1300,0,1)),0);
 // A self-made NPC prop is offered lit even if the planned single puff was long ago.
 const palmPassExpiry=(t,p)=>{const last=p.puffs.at(-1)+1300+palmIdle;return !t.shared&&last<p.duration?p.duration+palmIdle:last};
 const passReady=(t,ms=Date.now()-t?.at)=>!!t?.item&&t.pass==='waiting'&&(t.parkedUntil==null?ms>=passPlan(t).duration:t.shared?.burn>=passEnd);
@@ -1295,11 +1295,12 @@ function customerExchange(t,ms){
   if(glowing)tipVapor(g,tx,ty,Math.max(1.5,2.5*k),limited?940:ms,0,1,0);
   if(dt>=1320&&dt<2900&&!limited){
    paintSoftSmoke(g,0,H,smoke=>{
-    for(let i=0;i<7;i++){
-     const j=cl((dt-1320-i*58)/1210,0,1);if(!j||j===1)continue;
-     const sx=mx-(7+27*j)*k+i*1.5,sy=my-(4+33*j)*k,rad=(4+10*j)*k;
+    const bigPuff=!!p.big?.[p.puffs.indexOf(active)],cnt=bigPuff?16:7,sz=bigPuff?1.9:1;
+    for(let i=0;i<cnt;i++){
+     const j=cl((dt-1320-i*(bigPuff?36:58))/(bigPuff?1180:1210),0,1);if(!j||j===1)continue;
+     const sx=mx-(7+27*j*sz)*k+i*1.5,sy=my-(4+33*j*sz)*k+(bigPuff?(seed(i+91)-.5)*14*k*j:0),rad=(4+10*j)*sz*k;
      const fill=smoke.createRadialGradient(sx,sy,0,sx,sy,rad);fill.addColorStop(0,'#e8edf5');fill.addColorStop(1,'#dae5f600');
-     smoke.globalAlpha=sn(j*PI)*.26;smoke.fillStyle=fill;smoke.beginPath();smoke.ellipse(sx,sy,rad,rad,0,0,TAU);smoke.fill()
+     smoke.globalAlpha=sn(j*PI)*(bigPuff?.34:.26);smoke.fillStyle=fill;smoke.beginPath();smoke.ellipse(sx,sy,rad,rad,0,0,TAU);smoke.fill()
     }
    })
   }
